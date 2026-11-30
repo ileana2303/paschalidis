@@ -27,7 +27,7 @@ import {
     useSubmitEndoBasketOrderMutation,
     useUpdateEndoListQtyMutation,
 } from "@/hooks/queries/useApiMutations";
-import { normalizeBranchCode } from "@/lib/auth/branches";
+import { normalizeBranchCode, resolveBranchName } from "@/lib/auth/branches";
 import { getBranchColor } from "@/lib/branch-colors";
 import { useAuthStore } from "@/stores/authStore";
 import type {
@@ -785,9 +785,7 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                                                     }
 
                                                     if (column === "BRANCH" || column === "TO_BRANCH") {
-                                                        const branchCode = String(
-                                                            row[column] ?? ""
-                                                        ).trim();
+                                                        const branchCode = normalizeBranchCode(row[column]);
 
                                                         return (
                                                             <td
@@ -798,7 +796,7 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                                                                     <span
                                                                         className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${getBranchColor(branchCode)}`}
                                                                     >
-                                                                        {branchCode}
+                                                                        {resolveBranchName(branchCode)}
                                                                     </span>
                                                                 ) : (
                                                                     "—"

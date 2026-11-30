@@ -752,6 +752,7 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
                           <div className={stockTableLayout.availabilityGrid}>
                             {availabilityFields.map(({ key, branch }) => {
                               const isLoggedInBranch = branch === currentBranchCode;
+                              const branchName = resolveBranchName(branch);
 
                               return (
                                 <div
@@ -762,17 +763,17 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
                                       ? getBranchColor(branch)
                                       : "bg-gray-50 dark:bg-gray-800/70",
                                   ].join(" ")}
-                                  title={`${key} · ${resolveBranchName(branch)}`}
+                                  title={branchName}
                                 >
                                   <p
                                     className={[
-                                      "truncate text-[10px] font-medium",
+                                      stockTableLayout.availabilityLabel,
                                       isLoggedInBranch
                                         ? "opacity-75"
                                         : "text-gray-400 dark:text-gray-500",
                                     ].join(" ")}
                                   >
-                                    {key}
+                                    {branchName}
                                   </p>
                                   <p
                                     className={[
@@ -788,7 +789,7 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
                               );
                             })}
                             <div className="flex min-w-0 flex-col items-center rounded-lg bg-brand-50 px-1.5 py-1.5 text-center dark:bg-brand-500/10">
-                              <p className="text-[10px] font-medium text-brand-500 dark:text-brand-300">
+                              <p className={`${stockTableLayout.availabilityLabel} text-brand-500 dark:text-brand-300`}>
                                 TOTAL
                               </p>
                               <NumberBadge
