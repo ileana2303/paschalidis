@@ -1,6 +1,9 @@
 import type { ICustomerInfo, IItem } from "@/lib/interface";
 import PartCardPriceLadder from "@/components/parts/part-card-price-ladder";
-import { getCustomerActivePriceLadderLabel } from "@/lib/utils/customer-price-tier";
+import {
+    formatCustomerSearchPrice,
+    getCustomerActivePriceLadderLabel,
+} from "@/lib/utils/customer-price-tier";
 
 interface PartCardDetailsProps {
     item: IItem;
@@ -17,6 +20,7 @@ export default function PartCardDetails({
     customer = null,
     showPrices = true,
 }: PartCardDetailsProps) {
+    const retailOnlyPrices = !customer;
     const activePriceLabel = getCustomerActivePriceLadderLabel(customer);
     const isWholesaleActive = activePriceLabel === "Χονδρική";
     return (
@@ -155,7 +159,7 @@ export default function PartCardDetails({
                                 </span>
                             </div>
 
-                            {showPrices && (
+                            {showPrices && !retailOnlyPrices && (
                             <>
                             <div className="flex justify-between">
                                 <span className="text-gray-400">Req. Τιμή</span>
@@ -181,44 +185,45 @@ export default function PartCardDetails({
                                 Τιμές
                             </div>
 
-                            {item.PRICE_MESSAGE && item.PRICE_MESSAGE !== "0" && (
+                            {!retailOnlyPrices && item.PRICE_MESSAGE && item.PRICE_MESSAGE !== "0" && (
                                 <div className="mb-2 rounded-md bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
                                     {item.PRICE_MESSAGE}
                                 </div>
                             )}
 
-                            <div
-                                className={`mb-3 flex min-w-0 items-center justify-between gap-2 rounded-lg text-xs ${
-                                    isWholesaleActive
-                                        ? "bg-brand-50/80 px-2 py-1 ring-1 ring-inset ring-brand-300 dark:bg-brand-500/10 dark:ring-brand-500/40"
-                                        : ""
-                                }`}
-                            >
-                                <span
-                                    className={
-                                        isWholesaleActive
-                                            ? "font-semibold text-brand-700 dark:text-brand-300"
-                                            : "text-gray-400"
-                                    }
-                                >
-                                    Χονδρική
-                                </span>
-                                <span
-                                    className={`shrink-0 tabular-nums ${
-                                        isWholesaleActive
-                                            ? "font-semibold text-brand-800 dark:text-brand-200"
-                                            : "text-gray-700 dark:text-gray-300"
-                                    }`}
-                                >
-                                    {formatPrice(item.PRICE_WHOLE)}
-                                </span>
-                            </div>
+                            {retailOnlyPrices ? (
+                                <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-brand-50/80 px-2 py-1 text-xs ring-1 ring-inset ring-brand-300 dark:bg-brand-500/10 dark:ring-brand-500/40">
+                                    <span className="font-semibold text-brand-700 dark:text-brand-300">
+                                        Τιμή λιανικής
+                                    </span>
+                                    <span className="shrink-0 font-semibold tabular-nums text-brand-800 dark:text-brand-200">
+                                        {formatCustomerSearchPrice(item.PRICE_RETAIL)}
+                                    </span>
+                                </div>
+                            ) : (
+                                <>
+                                    <div
+                                        className={`mb-3 flex min-w-0 items-center justify-between gap-2 rounded-lg text-xs ${
+                                            isWholesaleActive
+                                                ? "bg-brand-50/80 px-2 py-1 ring-1 ring-inset ring-brand-300 dark:bg-brand-500/10 dark:ring-brand-500/40"
+                                                : ""
+                                        }`}
+                                    >
+                                        <span className={isWholesaleActive ? "font-semibold text-brand-700 dark:text-brand-300" : "text-gray-400"}>
+                                            Χονδρική
+                                        </span>
+                                        <span className={`shrink-0 tabular-nums ${isWholesaleActive ? "font-semibold text-brand-800 dark:text-brand-200" : "text-gray-700 dark:text-gray-300"}`}>
+                                            {formatPrice(item.PRICE_WHOLE)}
+                                        </span>
+                                    </div>
 
-                            <PartCardPriceLadder
-                                item={item}
-                                formatPrice={formatPrice}
-                                activeLabel={activePriceLabel}
-                            />
+                                    <PartCardPriceLadder
+                                        item={item}
+                                        formatPrice={formatPrice}
+                                        activeLabel={activePriceLabel}
+                                    />
+                                </>
+                            )}
                         </div>
                     )}
                 </div>

@@ -15,6 +15,7 @@ import {
     getCustomerBasketUnitPrice,
     getCustomerUnitListPrice,
     getCustomerUnitPriceLabel,
+    isRetailCustomer,
 } from "@/lib/utils/customer-price-tier";
 import type { EndoBranchOption } from "@/components/endo/request-endo-card";
 import QuantityControl from "@/components/ui/quantity-control";
@@ -156,6 +157,7 @@ export default function PartResults({
     const itemDescription = String(item.ITEM_DESCR ?? "").trim();
     const unitListPrice = getCustomerUnitListPrice(item, customer);
     const unitPriceLabel = getCustomerUnitPriceLabel(customer);
+    const retailOnlyPrices = !customer || isRetailCustomer(customer);
     const locatedTier = String(item.LOCATED_TIER ?? "").trim();
     const basketQuantity = basketItem != null
         ? Math.max(1, getBasketItemQty(basketItem))
@@ -430,7 +432,7 @@ export default function PartResults({
                                         )}
                                     </div>
 
-                                    {hasCustomer && (
+                                    {hasCustomer && !retailOnlyPrices && (
                                         <div className="flex items-baseline gap-1.5 whitespace-nowrap text-gray-400 dark:text-gray-500">
                                             <span className="text-[10px] font-semibold uppercase tracking-wide">
                                                 Λιανική
@@ -514,7 +516,7 @@ export default function PartResults({
                     isExpanded={canExpandDetails && isExpanded}
                     formatPrice={formatPrice}
                     customer={customer}
-                    showPrices={canSeePrices && !hasCustomer}
+                    showPrices={canSeePrices}
                 />
 
             </div>

@@ -9,10 +9,13 @@ import SearchBar from "@/components/search/search-bar";
 import { SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS } from "@/components/search/search-layout";
 import CustomerResults from "@/components/customer/customer-results";
 import { useSearchCustomersMutation } from "@/hooks/queries/useApiMutations";
+import CreateRetailCustomerModal from "@/components/customer/create-retail-customer-modal";
+import { ArrowRight, Plus } from "@/lib/icons/lucide";
 
 export default function SearchCustomerClient() {
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
+    const [isCreateRetailOpen, setIsCreateRetailOpen] = useState(false);
     const search = useCustomerSearchStore((state) => state.search);
     const customers = useCustomerSearchStore((state) => state.customers);
     const hasSearched = useCustomerSearchStore((state) => state.hasSearched);
@@ -86,6 +89,22 @@ export default function SearchCustomerClient() {
                             loading={loading}
                             containerClassName="mt-6"
                         />
+                        <button
+                            type="button"
+                            onClick={() => setIsCreateRetailOpen(true)}
+                            className="group mt-3 flex w-full items-center gap-2.5 rounded-lg border border-dashed border-gray-200 bg-white px-3.5 py-2.5 text-left transition hover:border-gray-300 hover:bg-gray-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/20 dark:border-gray-800 dark:bg-white/[0.02] dark:hover:border-gray-700 dark:hover:bg-white/[0.04]"
+                        >
+                            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-gray-400 ring-1 ring-gray-200 transition group-hover:text-brand-500 dark:bg-gray-900 dark:ring-gray-800 dark:group-hover:text-brand-400">
+                                <Plus className="h-4 w-4" />
+                            </span>
+                            <span className="min-w-0 flex-1 text-sm text-gray-600 dark:text-gray-300">
+                                Δεν είναι καταχωρημένος ο πελάτης;{" "}
+                                <span className="font-semibold text-brand-600 group-hover:text-brand-700 dark:text-brand-400 dark:group-hover:text-brand-300">
+                                    Δημιουργία πελάτη λιανικής
+                                </span>
+                            </span>
+                            <ArrowRight className="h-4 w-4 shrink-0 text-gray-300 transition-transform group-hover:translate-x-0.5 group-hover:text-brand-500 dark:text-gray-600 dark:group-hover:text-brand-400" />
+                        </button>
                     </div>
                 </div>
 
@@ -119,6 +138,17 @@ export default function SearchCustomerClient() {
                     </div>
                 </div>
             </div>
+
+            {isCreateRetailOpen && (
+                <CreateRetailCustomerModal
+                    onClose={() => setIsCreateRetailOpen(false)}
+                    onCreated={(customer) => {
+                        setCustomer(customer);
+                        setIsCreateRetailOpen(false);
+                        router.push(`/search-parts?trdr=${customer.TRDR}`);
+                    }}
+                />
+            )}
         </div>
     );
 }

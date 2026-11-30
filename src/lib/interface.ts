@@ -35,6 +35,22 @@ export interface ICustomerInfo {
     GROUP_NAME?: string;
     NUMBER_OF_BRANCHES: string;
     INDEX_SEARCH: string;
+    IS_RETAIL_CUSTOMER?: boolean;
+}
+
+export interface CreateRetailCustomerPayload {
+    branch: string;
+    name: string;
+    phone: string;
+    address: string;
+    zip: string;
+    city: string;
+}
+
+export interface CreateRetailCustomerResponse {
+    success: boolean;
+    id?: string;
+    message?: string;
 }
 
 // SEARCH ITEM :: Search items without customer - no basket info.

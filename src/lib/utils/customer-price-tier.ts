@@ -11,6 +11,20 @@ const CATALOG_PRICE_KEYS = [
 
 export type CatalogPriceKey = (typeof CATALOG_PRICE_KEYS)[number];
 
+export function isRetailCustomer(
+    customer: ICustomerInfo | null | undefined
+): boolean {
+    if (!customer) return false;
+
+    const afm = String(customer.AFM ?? "").trim();
+    return (
+        afm === "" ||
+        afm === "000000000" ||
+        customer.IS_RETAIL_CUSTOMER === true ||
+        String(customer.PRICE_TIER ?? "").trim().toUpperCase() === "RETAIL"
+    );
+}
+
 export function getCustomerPriceTier(
     customer: ICustomerInfo | null | undefined
 ): string | null {
@@ -46,22 +60,11 @@ export function getCustomerUnitListPrice(
     item: IItem,
     customer: ICustomerInfo | null | undefined
 ): string | number | null | undefined {
-    if (customer) {
-        return item.FINAL_CUSTOMER_PRICE_BASED_ON_TIER;
+    if (!customer || isRetailCustomer(customer)) {
+        return item.PRICE_RETAIL;
     }
 
-    const tier = getCustomerPriceTier(customer);
-    const catalogKey = getCatalogPriceKeyForTier(tier);
-
-    if (catalogKey) {
-        const catalogPrice = getItemCatalogPrice(item, catalogKey);
-
-        if (catalogPrice != null) {
-            return catalogPrice;
-        }
-    }
-
-    return item.PRICE_WHOLE;
+    return item.FINAL_CUSTOMER_PRICE_BASED_ON_TIER;
 }
 
 export function getCustomerBasketUnitPrice(
@@ -70,32 +73,17 @@ export function getCustomerBasketUnitPrice(
 ): number {
     const unitPrice = parseSoftOneNumber(getCustomerUnitListPrice(item, customer));
 
-    if (unitPrice != null && unitPrice > 0) {
-        return unitPrice;
-    }
-
-    if (customer) {
-        return 0;
-    }
-
-    const fallback = parseSoftOneNumber(item.PRICE_WHOLE);
-    return fallback != null && fallback > 0 ? fallback : 0;
+    return unitPrice != null && unitPrice > 0 ? unitPrice : 0;
 }
 
 export function getCustomerUnitPriceLabel(
     customer: ICustomerInfo | null | undefined
 ): string {
-    if (customer) {
-        return "Τιμή πελάτη";
+    if (!customer || isRetailCustomer(customer)) {
+        return "Τιμή λιανικής";
     }
 
-    const tier = getCustomerPriceTier(customer);
-
-    if (isNamedPriceTier(tier)) {
-        return `Τιμοκ. ${tier.padStart(2, "0")}`;
-    }
-
-    return "Τιμή μονάδας";
+    return "Τιμή πελάτη";
 }
 
 export function formatCustomerSearchPrice(
@@ -115,8 +103,8 @@ export function formatCustomerSearchPrice(
 export function getCustomerActivePriceLadderLabel(
     customer: ICustomerInfo | null | undefined
 ): string | null {
-    if (!customer) {
-        return null;
+    if (!customer || isRetailCustomer(customer)) {
+        return "Λιανική";
     }
 
     const tier = getCustomerPriceTier(customer);

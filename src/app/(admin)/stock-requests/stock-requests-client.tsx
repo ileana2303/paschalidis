@@ -768,7 +768,7 @@ export default function StockRequestsClient({
                             icon={<Check className="h-7 w-7" />}
                             title={
                                 rows.length === 0
-                                    ? "Δεν υπάρχουν αιτήματα ανατροφοδοσίας"
+                                    ? "Δεν υπάρχουν αιτήματα Ανατροφοδοσίας"
                                     : pendingRows.length === 0
                                         ? "Δεν υπάρχουν εκκρεμή αιτήματα"
                                         : "Δεν βρέθηκαν αποτελέσματα"

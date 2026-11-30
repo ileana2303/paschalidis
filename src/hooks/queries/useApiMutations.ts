@@ -10,6 +10,7 @@ import type {
     BasketSubmitRoutePayload,
     BasketUpdateRoutePayload,
     CompanyStockRoutePayload,
+    CreateRetailCustomerPayload,
     ItemForensicsRoutePayload,
     CustomerByTrdrRoutePayload,
     EndoBasketAddRoutePayload,
@@ -46,7 +47,11 @@ import {
     submitEndoPriorityOrder,
     updateEndoListQty,
 } from "@/lib/api-client/endo";
-import { fetchCustomerByTrdr, searchCustomers } from "@/lib/api-client/customers";
+import {
+    createRetailCustomer,
+    fetchCustomerByTrdr,
+    searchCustomers,
+} from "@/lib/api-client/customers";
 import { searchSuppliers } from "@/lib/api-client/suppliers";
 import {
     fetchStockFeedback,
@@ -69,6 +74,12 @@ import type { PartInsightsRoutePayload } from "@/lib/part-insights";
 export const useSearchCustomersMutation = () =>
     useMutation({
         mutationFn: (search: string) => searchCustomers(search),
+    });
+
+export const useCreateRetailCustomerMutation = () =>
+    useMutation({
+        mutationFn: (payload: CreateRetailCustomerPayload) =>
+            createRetailCustomer(payload),
     });
 
 export const useSearchSuppliersMutation = () =>

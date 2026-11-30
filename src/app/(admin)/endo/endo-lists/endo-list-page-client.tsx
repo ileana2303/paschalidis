@@ -574,7 +574,7 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                     ) : rows.length === 0 ? (
                         <DataTableEmptyState
                             icon={<Check className="h-7 w-7" />}
-                            title="Δεν υπάρχουν εγγραφές"
+                            title="Δεν υπάρχουν ενεργά αιτήματα Ενδοδιακίνησης"
                             description="Δεν υπάρχουν διαθέσιμες γραμμές ενδοδιακίνησης για το επιλεγμένο scope."
                         />
                     ) : filteredRows.length === 0 ? (

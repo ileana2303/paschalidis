@@ -4,6 +4,8 @@ import {
     ApiResponse,
     CustomerByTrdrResponse,
     CustomerByTrdrRoutePayload,
+    CreateRetailCustomerPayload,
+    CreateRetailCustomerResponse,
 } from "@/lib/interface";
 import { httpClient } from "@/lib/http/client";
 
@@ -39,6 +41,36 @@ export async function searchCustomers(
         totalcount: rows.length,
         rows,
     };
+}
+
+export async function createRetailCustomer(
+    payload: CreateRetailCustomerPayload
+): Promise<CreateRetailCustomerResponse> {
+    try {
+        const { data } = await httpClient.post<CreateRetailCustomerResponse>(
+            "/api/customers/retail",
+            payload
+        );
+
+        if (!data?.success || !String(data.id ?? "").trim()) {
+            throw new Error(data?.message ?? "Αποτυχία δημιουργίας πελάτη λιανικής.");
+        }
+
+        return { ...data, id: String(data.id).trim() };
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            const message = (error.response?.data as CreateRetailCustomerResponse | undefined)
+                ?.message;
+
+            throw new Error(
+                typeof message === "string" && message.trim()
+                    ? message
+                    : "Αποτυχία δημιουργίας πελάτη λιανικής."
+            );
+        }
+
+        throw error;
+    }
 }
 
 // Fetches the complete customer record for a TRDR. The name is only a hint that
