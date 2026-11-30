@@ -17,6 +17,7 @@ import {
 } from "@/hooks/queries/useApiMutations";
 import type { IItem, ItemEditFields } from "@/lib/interface";
 import { useEditItemsSearchStore } from "@/stores/editItemsSearchStore";
+import CopyCodeButton from "@/components/ui/copy-code-button";
 import {
     DISABLED_ITEM_FIELDS,
     EDIT_ITEM_CATALOG_PRICE_PAIRS,
@@ -531,17 +532,27 @@ export default function EditItemsClient() {
                                 <span className="text-right">Κωδικός 2</span>
                             </div>
                             {searchResults.map((item) => (
-                                <button
+                                <div
                                     key={item.MTRL}
-                                    type="button"
                                     onClick={() => handleItemSelect(item)}
+                                    onKeyDown={(event) => {
+                                        if (event.key === "Enter" || event.key === " ") {
+                                            event.preventDefault();
+                                            handleItemSelect(item);
+                                        }
+                                    }}
+                                    role="button"
+                                    tabIndex={0}
                                     className="grid w-full gap-2 rounded-xl border border-gray-200 p-4 text-left transition hover:border-brand-300 hover:bg-brand-50/40 dark:border-gray-800 dark:hover:border-brand-800 dark:hover:bg-brand-950/20 sm:grid-cols-[11rem_minmax(0,1fr)_11rem] sm:items-start sm:gap-4"
                                 >
                                     <div className="min-w-0">
                                         <p className="text-xs text-gray-500 sm:hidden">Κωδικός</p>
-                                        <p className="font-semibold text-gray-900 dark:text-white">
-                                            {item.ITEM_CODE || "—"}
-                                        </p>
+                                        <div className="flex min-w-0 items-center gap-1.5">
+                                            <p className="min-w-0 truncate font-semibold text-gray-900 dark:text-white">
+                                                {item.ITEM_CODE || "—"}
+                                            </p>
+                                            <CopyCodeButton code={item.ITEM_CODE} className="h-6 w-6" />
+                                        </div>
                                     </div>
                                     <div className="min-w-0">
                                         <p className="text-xs text-gray-500 sm:hidden">Περιγραφή</p>
@@ -555,7 +566,7 @@ export default function EditItemsClient() {
                                             {item.ITEM_CODE2 || "—"}
                                         </p>
                                     </div>
-                                </button>
+                                </div>
                             ))}
                         </div>
                     )}

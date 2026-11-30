@@ -16,6 +16,7 @@ import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-sta
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
 import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
+import CopyCodeButton from "@/components/ui/copy-code-button";
 import NumberBadge from "@/components/ui/data-table/number-badge";
 import StatusBadge from "@/components/ui/data-table/status-badge";
 import {
@@ -382,15 +383,18 @@ function PickingOrderDetailsPanel({
                 <span className="text-center text-xs tabular-nums text-gray-500 dark:text-gray-400">{index + 1}</span>
               )}
 
-              <span
-                className={[
-                  "break-all font-mono text-sm font-bold",
-                  picked
-                    ? "text-gray-400 line-through dark:text-gray-500"
-                    : "text-gray-900 dark:text-white",
-                ].join(" ")}
-              >
-                {detail.code || "—"}
+              <span className="flex min-w-0 items-center gap-1.5">
+                <span
+                  className={[
+                    "min-w-0 break-all font-mono text-sm font-bold",
+                    picked
+                      ? "text-gray-400 line-through dark:text-gray-500"
+                      : "text-gray-900 dark:text-white",
+                  ].join(" ")}
+                >
+                  {detail.code || "—"}
+                </span>
+                <CopyCodeButton code={detail.code} className="h-6 w-6" />
               </span>
 
               <span

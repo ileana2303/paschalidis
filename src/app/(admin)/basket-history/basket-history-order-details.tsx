@@ -11,6 +11,7 @@ import {
   type BasketHistoryOrderResponse,
 } from "@/lib/basket-history";
 import { formatEuro } from "@/lib/utils/number";
+import CopyCodeButton from "@/components/ui/copy-code-button";
 
 async function fetchOrder(findoc: string, source: string, signal: AbortSignal) {
   const query = new URLSearchParams({ source });
@@ -107,7 +108,12 @@ export default function BasketHistoryOrderDetails({
               <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
                 {lines.map(({ code, quantity, price }, index) => (
                   <tr key={index}>
-                    <td className="px-3 py-2 font-medium">{code || "—"}</td>
+                    <td className="px-3 py-2 font-medium">
+                      <span className="inline-flex items-center gap-1.5">
+                        <span>{code || "—"}</span>
+                        <CopyCodeButton code={code} className="h-6 w-6" />
+                      </span>
+                    </td>
                     <td className="px-3 py-2 text-right tabular-nums">{quantity || "—"}</td>
                     {showPrices && (
                       <td className="px-3 py-2 text-right tabular-nums">

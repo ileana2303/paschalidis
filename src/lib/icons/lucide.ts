@@ -12,6 +12,7 @@ export {
   ChartColumn,
   Check,
   Crown,
+  Copy,
   ChevronDown,
   ChevronLeft,
   Circle,

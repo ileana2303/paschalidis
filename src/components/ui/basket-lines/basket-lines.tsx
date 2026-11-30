@@ -8,6 +8,7 @@ import {
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
 import RequestPriceBox from "@/components/ui/request-price-box";
 import QuantitySelect from "@/components/ui/quantity-select";
+import CopyCodeButton from "@/components/ui/copy-code-button";
 import {
     getBasketItemApprovalStatus,
     getBasketItemBasePrice,
@@ -222,6 +223,10 @@ export default function BasketLines({
                                                         {item.ITEM_CODE || item.CODE2 || item.CODE || "-"}
                                                     </p>
                                                 )}
+                                                <CopyCodeButton
+                                                    code={item.ITEM_CODE || item.CODE2 || item.CODE}
+                                                    className="h-6 w-6 self-center"
+                                                />
 
                                                 <p
                                                     className="min-w-0 flex-1 truncate text-[11px] font-medium text-gray-500 2xl:text-xs dark:text-gray-400"

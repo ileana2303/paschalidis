@@ -1,11 +1,13 @@
 interface ItemCodeBadgeProps {
   code: string | number | null | undefined;
   className?: string;
+  wrap?: boolean;
 }
 
 export default function ItemCodeBadge({
   code,
   className = "",
+  wrap = false,
 }: ItemCodeBadgeProps) {
   const value = String(code ?? "").trim() || "—";
 
@@ -20,7 +22,9 @@ export default function ItemCodeBadge({
         className,
       ].join(" ")}
     >
-      <span className="overflow-hidden text-ellipsis whitespace-nowrap">{value}</span>
+      <span className={wrap ? "min-w-0 whitespace-normal [overflow-wrap:anywhere]" : "overflow-hidden text-ellipsis whitespace-nowrap"}>
+        {value}
+      </span>
     </span>
   );
 }

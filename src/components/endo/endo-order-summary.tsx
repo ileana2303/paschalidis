@@ -15,6 +15,7 @@ import SummaryMetricGrid from "@/components/ui/summary-panel/summary-metric-grid
 import SummaryPrimaryAction from "@/components/ui/summary-panel/summary-primary-action";
 import QuantitySelect from "@/components/ui/quantity-select";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
+import CopyCodeButton from "@/components/ui/copy-code-button";
 
 export interface EndoBasketUiItem {
     uid: string;
@@ -295,9 +296,12 @@ export default function EndoOrderSummary({
                                             <div className="min-w-0 flex-1">
                                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
                                                     <div className="min-w-0">
-                                                        <p className="truncate text-sm font-semibold text-gray-800 dark:text-white/90">
-                                                            {item.itemCode || String(item.mtrl)}
-                                                        </p>
+                                                        <div className="flex min-w-0 items-center gap-1.5">
+                                                            <p className="truncate text-sm font-semibold text-gray-800 dark:text-white/90">
+                                                                {item.itemCode || String(item.mtrl)}
+                                                            </p>
+                                                            <CopyCodeButton code={item.itemCode || item.mtrl} className="h-6 w-6" />
+                                                        </div>
 
                                                         <p className="mt-1 line-clamp-2 text-xs leading-5 text-gray-500 dark:text-gray-400">
                                                             {item.itemDescr || "—"} 

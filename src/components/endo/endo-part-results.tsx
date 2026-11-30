@@ -8,6 +8,7 @@ import {
     Warehouse,
 } from "@/lib/icons/lucide";
 import type { IItem } from "@/lib/interface";
+import CopyCodeButton from "@/components/ui/copy-code-button";
 
 function getStatusBadgeClassName(statusNow: string) {
     if (statusNow === "1") {
@@ -68,22 +69,28 @@ export default function EndoPartResults({
                 : "border-gray-200 hover:border-brand-300 dark:border-gray-800 dark:hover:border-brand-500/40"
                 }`}
         >
-            <button
-                type="button"
-                onClick={onToggleExpanded}
-                aria-expanded={isExpanded}
-                aria-controls={detailsId}
-                className={`group flex w-full items-center gap-2 border-b px-3 py-2 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500/40 ${isExpanded
+            <div
+                className={`group relative flex items-center gap-2 border-b px-3 py-2 transition-colors ${isExpanded
                     ? "border-brand-200 bg-brand-50/70 dark:border-brand-500/30 dark:bg-brand-500/10"
                     : "border-gray-100 bg-gray-50/80 hover:bg-brand-50/60 dark:border-gray-800 dark:bg-white/[0.02] dark:hover:bg-brand-500/5"
                     }`}
             >
-                <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                        <span className="text-sm font-bold text-brand-600 dark:text-brand-400">
-                            {item.ITEM_CODE}
-                        </span>
+                <div className="flex min-w-0 max-w-[60%] items-center gap-1">
+                    <span className="min-w-0 break-all text-sm font-bold text-brand-600 dark:text-brand-400">
+                        {item.ITEM_CODE}
+                    </span>
+                    <CopyCodeButton code={item.ITEM_CODE} className="relative z-10" />
+                </div>
 
+                <button
+                    type="button"
+                    onClick={onToggleExpanded}
+                    aria-expanded={isExpanded}
+                    aria-controls={detailsId}
+                    aria-label={`Λεπτομέρειες είδους ${item.ITEM_CODE}`}
+                    className="flex min-w-0 flex-1 items-center justify-between gap-2 text-left after:absolute after:inset-0 after:content-[''] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-brand-500/40"
+                >
+                    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
                         {(description || manufacturer) && (
                             <span className="min-w-0 text-sm text-gray-700 dark:text-gray-200">
                                 {description}
@@ -114,17 +121,15 @@ export default function EndoPartResults({
                                 Στο καλάθι: {totalInBasket} τεμ.
                             </span>
                         )}
-                    </div>
-                </div>
+                    </span>
 
-                <div className="flex shrink-0 items-center">
-                    <span className="grid h-7 w-7 place-items-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-theme-xs transition group-hover:border-brand-300 group-hover:text-brand-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:group-hover:border-brand-500 dark:group-hover:text-brand-400">
+                    <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-theme-xs transition group-hover:border-brand-300 group-hover:text-brand-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:group-hover:border-brand-500 dark:group-hover:text-brand-400">
                         <ChevronDown
                             className={`h-3.5 w-3.5 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""}`}
                         />
                     </span>
-                </div>
-            </button>
+                </button>
+            </div>
 
             <div className="grid gap-3 p-4 xl:grid-cols-[minmax(200px,240px)_minmax(0,1fr)]">
                 <div className="flex h-full flex-col rounded-xl border border-gray-100 bg-gray-50/70 p-3 dark:border-gray-800 dark:bg-white/[0.02]">

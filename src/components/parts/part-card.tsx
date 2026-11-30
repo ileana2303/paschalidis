@@ -23,6 +23,7 @@ import RequestPriceBox from "@/components/ui/request-price-box";
 import { useCan } from "@/hooks/usePermissions";
 import PartCardDetails from "./part-card-details";
 import PartStockQuantityContainer from "../stock/request-stock-card";
+import CopyCodeButton from "@/components/ui/copy-code-button";
 
 type StockBranchCode = "1000" | "1006" | "1007";
 type StockKey = "YP1000" | "YP1006" | "YP1007";
@@ -325,6 +326,7 @@ export default function PartResults({
                             {item.ITEM_CODE}
                         </span>
                     )}
+                    <CopyCodeButton code={item.ITEM_CODE} />
 
                     <button
                         type="button"

@@ -7,6 +7,7 @@ import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-sta
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
 import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
+import CopyCodeButton from "@/components/ui/copy-code-button";
 import QuantitySelect from "@/components/ui/quantity-select";
 import {
     ChevronDown,
@@ -656,9 +657,10 @@ export default function CompanyStockRequestsClient() {
                                                                     </button>
                                                                 </td>
                                                                 <td className="px-3 py-4">
-                                                                    <ItemCodeBadge
-                                                                        code={row.ITEM_CODE || row.MTRL}
-                                                                    />
+                                                                    <span className="inline-flex items-center gap-1.5">
+                                                                        <ItemCodeBadge code={row.ITEM_CODE || row.MTRL} />
+                                                                        <CopyCodeButton code={row.ITEM_CODE || row.MTRL} />
+                                                                    </span>
                                                                 </td>
                                                                 <td className="px-3 py-4">
                                                                     <div className="font-medium text-gray-800 dark:text-gray-100">

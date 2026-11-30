@@ -13,6 +13,7 @@ import {
 import { useSearchSetSimilarStore } from "@/stores/searchSetSimilarStore";
 import toast from "react-hot-toast";
 import { value } from "@/lib/utils/search-set-similar";
+import CopyCodeButton from "@/components/ui/copy-code-button";
 
 type SearchSide = "left" | "right";
 
@@ -21,9 +22,12 @@ function ItemDetails({ item }: { item: IItem }) {
         <>
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
-                    <p className="font-semibold text-gray-900 dark:text-white">
-                        {value(item.ITEM_CODE) || "—"}
-                    </p>
+                    <div className="flex min-w-0 items-center gap-1.5">
+                        <p className="min-w-0 truncate font-semibold text-gray-900 dark:text-white">
+                            {value(item.ITEM_CODE) || "—"}
+                        </p>
+                        <CopyCodeButton code={item.ITEM_CODE} className="h-6 w-6" />
+                    </div>
                     <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
                         {value(item.ITEM_DESCR) || "Χωρίς περιγραφή"}
                     </p>
@@ -309,14 +313,23 @@ export default function SearchSetSimilarClient() {
                                                 const selected =
                                                     value(selectedLeft?.MTRL) === value(item.MTRL);
                                                 return (
-                                                    <button
+                                                    <div
                                                         key={itemKey}
-                                                        type="button"
                                                         onClick={() => {
                                                             setSelectedLeft(item);
                                                             setError("");
                                                             setSuccess("");
                                                         }}
+                                                        onKeyDown={(event) => {
+                                                            if (event.key === "Enter" || event.key === " ") {
+                                                                event.preventDefault();
+                                                                setSelectedLeft(item);
+                                                                setError("");
+                                                                setSuccess("");
+                                                            }
+                                                        }}
+                                                        role="button"
+                                                        tabIndex={0}
                                                         className={`relative rounded-xl border p-4 text-left transition ${
                                                             selected
                                                                 ? "border-brand-500 bg-brand-50/60 ring-2 ring-brand-500/15 dark:bg-brand-950/20"
@@ -329,7 +342,7 @@ export default function SearchSetSimilarClient() {
                                                             </span>
                                                         )}
                                                         <ItemDetails item={item} />
-                                                    </button>
+                                                    </div>
                                                 );
                                             })}
                                         </div>

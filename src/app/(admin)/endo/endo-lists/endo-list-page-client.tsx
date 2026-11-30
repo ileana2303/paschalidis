@@ -11,6 +11,7 @@ import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-se
 import QuantitySelect from "@/components/ui/quantity-select";
 import NumberBadge from "@/components/ui/data-table/number-badge";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
+import CopyCodeButton from "@/components/ui/copy-code-button";
 import QuantityControl from "@/components/ui/quantity-control";
 import StatusBadge from "@/components/ui/data-table/status-badge";
 import {
@@ -812,9 +813,10 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                                                                 key={`${rowKey}-${column}`}
                                                                 className="whitespace-nowrap px-4 py-3 align-middle"
                                                             >
-                                                                <ItemCodeBadge
-                                                                    code={row[column]}
-                                                                />
+                                                                <span className="inline-flex items-center gap-1.5">
+                                                                    <ItemCodeBadge code={row[column]} />
+                                                                    <CopyCodeButton code={row[column]} />
+                                                                </span>
                                                             </td>
                                                         );
                                                     }

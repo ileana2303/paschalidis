@@ -15,6 +15,7 @@ import DataTableHeader from "@/components/ui/data-table/data-table-header";
 import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
 import NumberBadge from "@/components/ui/data-table/number-badge";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
+import CopyCodeButton from "@/components/ui/copy-code-button";
 import QuantityControl from "@/components/ui/quantity-control";
 import {
   useFetchCompanyStockMutation,
@@ -885,6 +886,7 @@ export default function CompanyStockClient() {
                       className="transition hover:bg-gray-50 dark:hover:bg-white/[0.04]"
                     >
                       <td className="px-3 py-2 align-middle">
+                        <div className="flex items-start gap-1">
                         <button
                           type="button"
                           onClick={() => setSelectedForensicsItem(row)}
@@ -906,6 +908,8 @@ export default function CompanyStockClient() {
                             </span>
                           ) : null}
                         </button>
+                        <CopyCodeButton code={row.CODE} className="mt-2" />
+                        </div>
                       </td>
                       <td className="px-5 py-4 align-middle">
                         <p className="break-words font-medium leading-5 text-gray-900 dark:text-white">

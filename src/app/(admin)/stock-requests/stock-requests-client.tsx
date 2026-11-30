@@ -22,6 +22,8 @@ import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
 import NumberBadge from "@/components/ui/data-table/number-badge";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
+import { stockTableLayout } from "@/components/stock/stock-table-layout";
+import CopyCodeButton from "@/components/ui/copy-code-button";
 import QuantitySelect from "@/components/ui/quantity-select";
 import type {
     IStockRequestListRow,
@@ -784,10 +786,10 @@ export default function StockRequestsClient({
                         />
                     ) : (
                         <div className="@container min-h-0 min-w-0 w-full max-w-full flex-1 overflow-auto overscroll-contain">
-                            <table className="w-full min-w-[1280px] table-fixed divide-y divide-gray-100 text-sm dark:divide-gray-800">
+                            <table className={`w-full min-w-[1280px] table-fixed divide-y divide-gray-100 text-sm dark:divide-gray-800 ${isStockList ? stockTableLayout.table : ""}`}>
                                 <thead className="bg-gray-50 shadow-sm dark:bg-gray-900 [&_th]:sticky [&_th]:top-0 [&_th]:z-20 [&_th]:bg-gray-50 dark:[&_th]:bg-gray-900">
                                     <tr>
-                                        <th className="!sticky !left-0 !z-30 w-11 px-3 py-3 text-left">
+                                        <th className={`!sticky !z-30 w-11 px-3 py-3 text-left ${isStockList ? "@xl:!left-0" : "!left-0"}`}>
                                             <DataTableSelectionCheckbox
                                                 ariaLabel="Επιλογή όλων των ορατών γραμμών"
                                                 checked={allVisibleRowsSelected}
@@ -796,7 +798,7 @@ export default function StockRequestsClient({
                                                 disabled={deletingSelectedRows}
                                             />
                                         </th>
-                                        <th className="!sticky !left-11 !z-30 w-32 border-r border-gray-200 px-2 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] @md:w-48 @md:px-3 dark:border-gray-700 dark:text-gray-400">
+                                        <th className={`!sticky !z-30 border-r border-gray-200 px-2 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] @md:px-3 dark:border-gray-700 dark:text-gray-400 ${isStockList ? `@xl:!left-11 ${stockTableLayout.code}` : "!left-11 w-32 @md:w-48"}`}>
                                             <div className="flex items-center gap-2">
                                                 <button
                                                     type="button"
@@ -816,15 +818,15 @@ export default function StockRequestsClient({
                                             </div>
                                         </th>
 
-                                        <th className="w-60 px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                                        <th className={`py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 ${isStockList ? `px-3 ${stockTableLayout.item}` : "w-60 px-5"}`}>
                                             Είδος
                                         </th>
 
-                                        <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                                        <th className={`py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 ${isStockList ? `px-3 ${stockTableLayout.availability}` : "px-4"}`}>
                                             Διαθεσιμότητα
                                         </th>
 
-                                        <th className="w-42 px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                                        <th className={`px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 ${isStockList ? "" : "w-42"}`}>
                                             Δεσμεύσεις
                                         </th>
 
@@ -851,7 +853,7 @@ export default function StockRequestsClient({
                                         return (
                                             <Fragment key={row.BASKETID}>
                                                 <tr className="group transition hover:bg-gray-50 dark:hover:bg-white/[0.04]">
-                                                    <td className="sticky left-0 z-10 bg-white px-3 py-3 align-middle transition group-hover:bg-gray-50 dark:bg-gray-950 dark:group-hover:bg-gray-900">
+                                                    <td className={`bg-white px-3 py-3 align-middle transition group-hover:bg-gray-50 dark:bg-gray-950 dark:group-hover:bg-gray-900 ${isStockList ? "@xl:sticky @xl:left-0 @xl:z-10" : "sticky left-0 z-10"}`}>
                                                         <DataTableSelectionCheckbox
                                                             ariaLabel={`Επιλογή αιτήματος ${row.BASKETID}`}
                                                             checked={selectedTableBasketIds.has(
@@ -868,7 +870,7 @@ export default function StockRequestsClient({
                                                             }
                                                         />
                                                     </td>
-                                                    <td className="sticky left-11 z-10 border-r border-gray-200 bg-white px-2 py-2 align-middle shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] transition group-hover:bg-gray-50 @md:px-3 dark:border-gray-700 dark:bg-gray-950 dark:group-hover:bg-gray-900">
+                                                    <td className={`border-r border-gray-200 bg-white px-2 py-2 align-middle shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] transition group-hover:bg-gray-50 @md:px-3 dark:border-gray-700 dark:bg-gray-950 dark:group-hover:bg-gray-900 ${isStockList ? "@xl:sticky @xl:left-11 @xl:z-10" : "sticky left-11 z-10"}`}>
                                                         <div className="flex min-w-0 items-center gap-2">
                                                             <button
                                                                 type="button"
@@ -884,7 +886,10 @@ export default function StockRequestsClient({
                                                                 />
                                                             </button>
                                                             {isStockList ? (
-                                                                <ItemCodeBadge code={row.ITEM_CODE} className="min-w-0" />
+                                                                <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+                                                                    <ItemCodeBadge code={row.ITEM_CODE} className="min-w-0" wrap />
+                                                                    <CopyCodeButton code={row.ITEM_CODE} />
+                                                                </span>
                                                             ) : (
                                                                 <ItemForensicsButton
                                                                     code={row.ITEM_CODE}
@@ -894,14 +899,14 @@ export default function StockRequestsClient({
                                                         </div>
                                                     </td>
 
-                                                    <td className="px-5 py-4 align-middle">
+                                                    <td className={`py-4 align-middle ${isStockList ? "px-3 [overflow-wrap:anywhere]" : "px-5"}`}>
                                                         <p className="break-words font-medium leading-5 text-gray-900 dark:text-white">
                                                             {row.ITEM_NAME || "—"}
                                                         </p>
                                                     </td>
 
-                                                    <td className="px-4 py-4 align-middle">
-                                                        <div className="grid grid-cols-4 gap-1.5">
+                                                    <td className={`py-4 align-middle ${isStockList ? "px-3" : "px-4"}`}>
+                                                        <div className={stockTableLayout.availabilityGrid}>
                                                             {orderedStockBranchColumns.map((branchColumn) => {
                                                                 const isSelectedBranch = branchColumn.code === selectedBranchCode;
 
