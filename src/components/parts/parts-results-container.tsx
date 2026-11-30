@@ -190,7 +190,7 @@ export default function PartsResultsContainer({
         statusFilterSelection.size < availableStatusLabels.length;
 
     const filteredItems = useMemo(() => {
-        return items.filter((item) => {
+        const matches = items.filter((item) => {
             const statusLabel = String(item.STATUS_LABEL ?? "").trim();
 
             if (
@@ -215,7 +215,21 @@ export default function PartsResultsContainer({
                 manufacturerDescr.includes(normalizedTextFilter)
             );
         });
-    }, [items, isStatusFilterActive, normalizedTextFilter, selectedStatusLabels]);
+        if (currentBranchCode) {
+            matches.sort((a, b) =>
+                Number(getStoreStock(b) > 0) - Number(getStoreStock(a) > 0)
+            );
+        }
+
+        return matches;
+    }, [
+        items,
+        isStatusFilterActive,
+        normalizedTextFilter,
+        selectedStatusLabels,
+        currentBranchCode,
+        getStoreStock,
+    ]);
 
     const hasActiveFilters = normalizedTextFilter.length > 0 || isStatusFilterActive;
 
