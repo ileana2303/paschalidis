@@ -1,3 +1,4 @@
+import ItemCodeBadge from "@/components/ui/item-code-badge";
 import { useId } from "react";
 import { ChevronDown, Layers2, Loader2, ShoppingCart } from "@/lib/icons/lucide";
 import GroupBadge from "@/components/ui/group-badge";
@@ -300,7 +301,7 @@ export default function PartResults({
         </span>
     );
 
-    const itemCodeClassName = "min-w-0 max-w-[65%] shrink-0 text-left text-base font-bold leading-tight text-brand-600 [overflow-wrap:anywhere] dark:text-brand-400";
+    const itemCodeClassName = "min-w-0 max-w-[65%] shrink-0";
     const requestCardColumns = showStockFeedback
         ? "xl:grid-cols-[minmax(0,1fr)_26rem] min-[1800px]:grid-cols-[minmax(0,1fr)_32rem]"
         : "xl:grid-cols-[minmax(0,1fr)_16.5rem] min-[1800px]:grid-cols-[minmax(0,1fr)_20.5rem]";
@@ -330,14 +331,12 @@ export default function PartResults({
                                 disabled={!hasCustomer}
                                 title={hasCustomer ? "Στατιστικά και ανταγωνισμός" : "Επιλέξτε πρώτα πελάτη"}
                                 aria-label={`Στατιστικά και ανταγωνισμός για ${item.ITEM_CODE}`}
-                                className={`${itemCodeClassName} transition hover:text-brand-700 hover:underline focus-visible:rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:text-gray-400 disabled:no-underline dark:hover:text-brand-300 dark:disabled:text-gray-600`}
+                                className={`${itemCodeClassName} rounded-2xl transition enabled:hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-60`}
                             >
-                                {item.ITEM_CODE}
+                                <ItemCodeBadge code={item.ITEM_CODE} showTooltip={false} wrap />
                             </button>
                         ) : (
-                            <span className={itemCodeClassName}>
-                                {item.ITEM_CODE}
-                            </span>
+                            <ItemCodeBadge code={item.ITEM_CODE} className={itemCodeClassName} wrap />
                         )}
                         <CopyCodeButton code={item.ITEM_CODE} />
 

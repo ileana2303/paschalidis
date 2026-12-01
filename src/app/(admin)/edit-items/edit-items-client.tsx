@@ -1,5 +1,6 @@
 "use client";
 
+import ItemCodeBadge from "@/components/ui/item-code-badge";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import flatpickr from "flatpickr";
 import type { Instance as FlatpickrInstance } from "flatpickr/dist/types/instance";
@@ -548,9 +549,7 @@ export default function EditItemsClient() {
                                     <div className="min-w-0">
                                         <p className="text-xs text-gray-500 sm:hidden">Κωδικός</p>
                                         <div className="flex min-w-0 items-center gap-1.5">
-                                            <p className="min-w-0 truncate font-semibold text-gray-900 dark:text-white">
-                                                {item.ITEM_CODE || "—"}
-                                            </p>
+                                            <ItemCodeBadge code={item.ITEM_CODE} wrap />
                                             <CopyCodeButton code={item.ITEM_CODE} className="h-6 w-6" />
                                         </div>
                                     </div>
@@ -562,9 +561,7 @@ export default function EditItemsClient() {
                                     </div>
                                     <div className="min-w-0 sm:text-right">
                                         <p className="text-xs text-gray-500 sm:hidden">Κωδικός 2</p>
-                                        <p className="text-sm text-gray-700 dark:text-gray-300">
-                                            {item.ITEM_CODE2 || "—"}
-                                        </p>
+                                        <ItemCodeBadge code={item.ITEM_CODE2} wrap />
                                     </div>
                                 </div>
                             ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import ItemCodeBadge from "@/components/ui/item-code-badge";
 import {
     Fragment,
     useCallback,
@@ -110,7 +111,7 @@ function LineGrid({
                         return (
                             <tr key={line.MTRL + line.CODE}>
                                 <td className="px-3 py-2 font-medium text-gray-900 dark:text-white">
-                                    {line.CODE}
+                                    <ItemCodeBadge code={line.CODE} wrap />
                                     {line.FALLBACK_PCT === "1" ? (
                                         <span
                                             className="ml-2 rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-bold uppercase text-violet-800 dark:bg-violet-500/20 dark:text-violet-200"

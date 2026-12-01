@@ -1,5 +1,6 @@
 "use client";
 
+import ItemCodeBadge from "@/components/ui/item-code-badge";
 import {
     Loader2,
     ShoppingCart,
@@ -214,14 +215,12 @@ export default function BasketLines({
                                                     <button
                                                         type="button"
                                                         onClick={() => onOpenItem(item)}
-                                                        className="max-w-[45%] shrink-0 truncate text-left font-mono text-xs font-bold tracking-wide text-gray-900 transition hover:text-brand-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 2xl:text-sm dark:text-white dark:hover:text-brand-400"
+                                                        className="min-w-0 max-w-[45%] shrink-0 rounded-2xl text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
                                                     >
-                                                        {item.ITEM_CODE || item.CODE2 || item.CODE || "-"}
+                                                        <ItemCodeBadge code={item.ITEM_CODE || item.CODE2 || item.CODE} wrap />
                                                     </button>
                                                 ) : (
-                                                    <p className="truncate font-mono text-xs font-bold tracking-wide text-gray-900 2xl:text-sm dark:text-white">
-                                                        {item.ITEM_CODE || item.CODE2 || item.CODE || "-"}
-                                                    </p>
+                                                    <ItemCodeBadge code={item.ITEM_CODE || item.CODE2 || item.CODE} wrap />
                                                 )}
                                                 <CopyCodeButton
                                                     code={item.ITEM_CODE || item.CODE2 || item.CODE}

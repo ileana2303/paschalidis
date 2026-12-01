@@ -1,3 +1,4 @@
+import ItemCodeBadge from "@/components/ui/item-code-badge";
 import type { IBasketItem } from "@/lib/interface";
 
 interface BasketItemDetailsProps {
@@ -8,6 +9,7 @@ interface BasketItemDetailsProps {
 type BasketItemDetailField = {
     label: string;
     getValue: (item: IBasketItem) => unknown;
+    isItemCode?: boolean;
 };
 
 const DETAIL_FIELDS: BasketItemDetailField[] = [
@@ -17,13 +19,12 @@ const DETAIL_FIELDS: BasketItemDetailField[] = [
     { label: "IS_APROVED", getValue: (item) => item.IS_APROVED },
     { label: "ADDED", getValue: (item) => item.BASKET_DATE },
     { label: "COMPANY", getValue: (item) => item.COMPANY },
-    { label: "CODE", getValue: (item) => item.CODE },
+      { label: "CODE", getValue: (item) => item.CODE },
     { label: "CODE2", getValue: (item) => item.CODE2 },
     { label: "BASKET_QTY", getValue: (item) => item.BASKET_QTY },
     { label: "BASKET_ERP_PRICE", getValue: (item) => item.BASKET_ERP_PRICE },
     { label: "BASKET_REQ_PRICE", getValue: (item) => item.BASKET_REQ_PRICE },
     { label: "BargainStatus", getValue: (item) => item.BargainStatus },
-    { label: "ITEM_CODE", getValue: (item) => item.ITEM_CODE },
 ];
 
 function formatDetailValue(value: unknown) {
@@ -49,7 +50,11 @@ export default function BasketItemDetails({
                 >
                     <div className="text-[10px] text-gray-400">{field.label}</div>
                     <div className="mt-0.5 break-words text-gray-800 dark:text-gray-200">
-                        {formatDetailValue(field.getValue(item))}
+                        {field.isItemCode ? (
+                            <ItemCodeBadge code={String(field.getValue(item) ?? "")} wrap />
+                        ) : (
+                            formatDetailValue(field.getValue(item))
+                        )}
                     </div>
                 </div>
             ))}

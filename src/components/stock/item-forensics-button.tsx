@@ -26,11 +26,7 @@ export default function ItemForensicsButton({
         title="Προβολή ιστορικού πωλήσεων"
       >
         <span className="inline-flex max-w-full items-center gap-1 @md:gap-2">
-          <ItemCodeBadge
-            code={code}
-            wrap={wrapCode}
-            className="min-w-0 transition group-hover/item:border-brand-300 group-hover/item:bg-white dark:group-hover/item:border-brand-400 dark:group-hover/item:bg-gray-900"
-          />
+          <ItemCodeBadge code={code} wrap={wrapCode} />
           <ChartColumn className="h-4 w-4 shrink-0 text-gray-300 transition group-hover/item:text-brand-500 dark:text-gray-600" />
         </span>
         {children}

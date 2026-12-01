@@ -1,5 +1,6 @@
 "use client";
 
+import ItemCodeBadge from "@/components/ui/item-code-badge";
 import { useCallback, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
@@ -635,7 +636,7 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
             />
           ) : (
             <div className="@container min-h-0 w-full flex-1 overflow-auto overscroll-contain">
-              <table className={`w-full min-w-[1500px] table-fixed divide-y divide-gray-100 text-sm dark:divide-gray-800 ${stockTableLayout.table}`}>
+              <table className="w-full min-w-[1500px] table-fixed divide-y divide-gray-100 text-sm [--stock-code-width:12rem] @xl:[--stock-code-width:13rem] dark:divide-gray-800">
                 <thead className="bg-gray-50 shadow-sm dark:bg-gray-900 [&_th]:sticky [&_th]:top-0 [&_th]:z-20 [&_th]:bg-gray-50 dark:[&_th]:bg-gray-900">
                   <tr>
                     <th className={`!sticky @xl:!left-0 !z-30 bg-gray-50 px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:bg-gray-900 dark:text-gray-400 ${stockTableLayout.code}`}>
@@ -644,7 +645,7 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
                     <th className="!sticky @xl:!left-[var(--stock-code-width)] !z-30 w-[52px] border-r border-gray-200 bg-gray-50 py-3 text-center text-[9px] font-semibold uppercase text-gray-500 shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] @md:w-[90px] @md:text-xs dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400">
                       Πωλήσεις
                     </th>
-                    <th className={`px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 ${stockTableLayout.item}`}>
+                    <th className="w-56 px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 @xl:w-64 dark:text-gray-400">
                       Είδος
                     </th>
                     <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
@@ -702,7 +703,7 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
                             {row.NAME || "—"}
                           </p>
                           <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-500 dark:text-gray-400">
-                            <span>CODE1: <strong className="font-medium text-gray-700 dark:text-gray-300">{row.CODE1 || "—"}</strong></span>
+                           <span>CODE1: <strong className="font-medium text-gray-700 dark:text-gray-300">{row.CODE1 || "—"}</strong></span>
                             <span>SUFFIX: <strong className="font-medium text-gray-700 dark:text-gray-300">{row.CCCSUFIX || "—"}</strong></span>
                             <span>GROUP: <strong className="font-medium text-gray-700 dark:text-gray-300">{row.ZGROUP_CODE || "—"}</strong></span>
                             <span>B2B: <strong className="font-medium text-gray-700 dark:text-gray-300">{row.ZB2B_CODE || "—"}</strong></span>

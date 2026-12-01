@@ -1,5 +1,6 @@
 "use client";
 
+import ItemCodeBadge from "@/components/ui/item-code-badge";
 import {
   useCallback,
   useEffect,
@@ -386,16 +387,7 @@ function PickingOrderDetailsPanel({
               )}
 
               <span className="flex min-w-0 items-center gap-1.5">
-                <span
-                  className={[
-                    "min-w-0 break-all font-mono text-sm font-bold",
-                    picked
-                      ? "text-gray-400 line-through dark:text-gray-500"
-                      : "text-gray-900 dark:text-white",
-                  ].join(" ")}
-                >
-                  {detail.code || "—"}
-                </span>
+                <ItemCodeBadge code={detail.code} className={picked ? "line-through opacity-60" : undefined} wrap />
                 <CopyCodeButton code={detail.code} className="h-6 w-6" />
               </span>
 
@@ -612,11 +604,15 @@ export function PickingListPrintView({
                           </td>
                           <td
                             className={[
-                              "break-all px-2 py-2 align-top font-mono text-[11px] font-bold",
+                              "px-2 py-2 align-top",
                               picked ? "line-through" : "",
                             ].join(" ")}
                           >
-                            {detail.code || "—"}
+                            <ItemCodeBadge
+                              code={detail.code}
+                              className="print:text-black"
+                              wrap
+                            />
                           </td>
                           <td className="px-2 py-2 text-right align-top text-[12px] font-bold tabular-nums">
                             {detail.quantity || "0"}

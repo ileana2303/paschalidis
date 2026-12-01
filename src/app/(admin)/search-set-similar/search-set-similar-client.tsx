@@ -1,5 +1,6 @@
 "use client";
 
+import ItemCodeBadge from "@/components/ui/item-code-badge";
 import { useLayoutEffect, useMemo, useState } from "react";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
 import SearchBar from "@/components/search/search-bar";
@@ -23,9 +24,7 @@ function ItemDetails({ item }: { item: IItem }) {
             <div className="flex flex-wrap items-start justify-between gap-2">
                 <div className="min-w-0">
                     <div className="flex min-w-0 items-center gap-1.5">
-                        <p className="min-w-0 truncate font-semibold text-gray-900 dark:text-white">
-                            {value(item.ITEM_CODE) || "—"}
-                        </p>
+                        <ItemCodeBadge code={item.ITEM_CODE} wrap />
                         <CopyCodeButton code={item.ITEM_CODE} className="h-6 w-6" />
                     </div>
                     <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">

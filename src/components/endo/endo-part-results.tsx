@@ -1,3 +1,4 @@
+import ItemCodeBadge from "@/components/ui/item-code-badge";
 import RequestEndoCard, {
     type EndoBranchOption,
 } from "@/components/endo/request-endo-card";
@@ -76,9 +77,7 @@ export default function EndoPartResults({
                     }`}
             >
                 <div className="flex min-w-0 max-w-[60%] items-center gap-1">
-                    <span className="min-w-0 break-all text-sm font-bold text-brand-600 dark:text-brand-400">
-                        {item.ITEM_CODE}
-                    </span>
+                    <ItemCodeBadge code={item.ITEM_CODE} wrap />
                     <CopyCodeButton code={item.ITEM_CODE} className="relative z-10" />
                 </div>
 

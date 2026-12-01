@@ -1,8 +1,11 @@
 "use client";
 
+import ItemCodeBadge from "@/components/ui/item-code-badge";
+import CopyCodeButton from "@/components/ui/copy-code-button";
+import ItemForensicsDrawer from "@/components/stock/item-forensics-drawer";
 import { useCallback, useMemo, useState } from "react";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
-import { Check, Loader2 } from "@/lib/icons/lucide";
+import { ChartColumn, Check, Loader2 } from "@/lib/icons/lucide";
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableActions, {
     RowActionGroup,
@@ -20,7 +23,7 @@ import {
 import { useRequestListIntervalRefresh } from "@/hooks/queries/useRequestListIntervalRefresh";
 import { useSessionState } from "@/hooks/useSessionState";
 import { useLoadOnChange } from "@/hooks/useLoadOnChange";
-import { resolveBranchName } from "@/lib/auth/branches";
+import { normalizeBranchCode, resolveBranchName } from "@/lib/auth/branches";
 import { getBranchColor } from "@/lib/branch-colors";
 import {
     formatPrice,
@@ -40,7 +43,34 @@ type PriceRequestRowProps = {
     onCancelEdit: () => void;
     onApprove: (row: IRequestedPriceListRow) => void;
     onReject: (row: IRequestedPriceListRow) => void;
+    onOpenForensics: (row: IRequestedPriceListRow) => void;
 };
+
+function PriceRequestItemCode({
+    row,
+    onOpenForensics,
+}: Pick<PriceRequestRowProps, "row" | "onOpenForensics">) {
+    const mtrl = String(row.MTRL ?? "").trim();
+    const branch = normalizeBranchCode(row.KATASTIMA);
+    const canOpenForensics = /^\d+$/.test(mtrl) && Number(mtrl) > 0 && /^\d+$/.test(branch);
+
+    return (
+        <span className="inline-flex min-w-0 max-w-full items-center gap-1">
+            <ItemCodeBadge code={row.ITEM_CODE} wrap />
+            <button
+                type="button"
+                onClick={() => onOpenForensics(row)}
+                disabled={!canOpenForensics}
+                aria-label={`Προβολή ιστορικού πωλήσεων για τον κωδικό ${row.ITEM_CODE || "—"}`}
+                title={canOpenForensics ? "Προβολή ιστορικού πωλήσεων" : "Λείπει έγκυρο είδος ή υποκατάστημα"}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-500 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 enabled:hover:bg-brand-500/10 enabled:hover:text-brand-700 disabled:opacity-40 dark:text-gray-400 dark:enabled:hover:text-brand-300"
+            >
+                <ChartColumn className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <CopyCodeButton code={row.ITEM_CODE} />
+        </span>
+    );
+}
 
 function PriceRequestMobileCard({
     row,
@@ -54,6 +84,7 @@ function PriceRequestMobileCard({
     onCancelEdit,
     onApprove,
     onReject,
+    onOpenForensics,
 }: PriceRequestRowProps) {
     return (
         <article
@@ -78,9 +109,7 @@ function PriceRequestMobileCard({
             </p>
 
             <div className="mt-4 rounded-xl bg-gray-50 px-3 py-3 dark:bg-gray-950">
-                <p className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                    {row.ITEM_CODE}
-                </p>
+                <PriceRequestItemCode row={row} onOpenForensics={onOpenForensics} />
                 <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
                     {row.ITEM_DESCR}
                 </p>
@@ -184,6 +213,8 @@ export default function PriceRequestsClient() {
         useUpdateRequestedPriceRequestMutation();
 
     const [rows, setRows] = useState<IRequestedPriceListRow[]>([]);
+    const [selectedForensicsItem, setSelectedForensicsItem] = useState<IRequestedPriceListRow | null>(null);
+    const closeForensicsDrawer = useCallback(() => setSelectedForensicsItem(null), []);
     const [loading, setLoading] = useState(true);
 
     const [updatingId, setUpdatingId] = useState("");
@@ -420,6 +451,7 @@ export default function PriceRequestsClient() {
                                         onCancelEdit={handleCancelEdit}
                                         onApprove={handleApprove}
                                         onReject={handleReject}
+                                        onOpenForensics={setSelectedForensicsItem}
                                     />
                                 );
                             })}
@@ -427,9 +459,9 @@ export default function PriceRequestsClient() {
 
                         <table className="hidden w-full table-fixed divide-y divide-gray-100 text-sm lg:table dark:divide-gray-800">
                             <colgroup>
-                                <col className="w-[20%]" />
-                                <col className="w-[12%]" />
-                                <col className="w-[22%]" />
+                                <col className="w-[18%]" />
+                                <col className="w-[17%]" />
+                                <col className="w-[19%]" />
                                 <col className="w-[8%]" />
                                 <col className="w-[10%]" />
                                 <col className="w-[12%]" />
@@ -466,7 +498,9 @@ export default function PriceRequestsClient() {
                                             ].join(" ")}
                                         >
                                             <td className="truncate px-4 py-3 text-sm text-gray-700 dark:text-gray-200" title={row.CUSTOMER_NAME}>{row.CUSTOMER_NAME}</td>
-                                            <td className="whitespace-nowrap px-4 py-3 text-sm text-gray-700 dark:text-gray-200">{row.ITEM_CODE}</td>
+                                            <td className="px-3 py-3">
+                                                <PriceRequestItemCode row={row} onOpenForensics={setSelectedForensicsItem} />
+                                            </td>
                                             <td className="truncate px-4 py-3 text-sm text-gray-700 dark:text-gray-200" title={row.ITEM_DESCR}>{row.ITEM_DESCR}</td>
                                             <td className="px-2 py-3 text-center text-sm">
                                                 <span
@@ -560,6 +594,18 @@ export default function PriceRequestsClient() {
                     </div>
                 )}
             </DataTable>
+            {selectedForensicsItem && (
+                <ItemForensicsDrawer
+                    item={{
+                        MTRL: String(selectedForensicsItem.MTRL).trim(),
+                        CODE: selectedForensicsItem.ITEM_CODE,
+                        NAME: selectedForensicsItem.ITEM_DESCR,
+                    }}
+                    days={1}
+                    branch={normalizeBranchCode(selectedForensicsItem.KATASTIMA)}
+                    onClose={closeForensicsDrawer}
+                />
+            )}
         </div>
     );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import ItemCodeBadge from "@/components/ui/item-code-badge";
 import {
     Loader2,
     RefreshCw,
@@ -16,6 +17,7 @@ import SummaryPrimaryAction from "@/components/ui/summary-panel/summary-primary-
 import QuantitySelect from "@/components/ui/quantity-select";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
 import CopyCodeButton from "@/components/ui/copy-code-button";
+import { formatBranchLabel } from "@/lib/auth/branches";
 
 export interface EndoBasketUiItem {
     uid: string;
@@ -297,9 +299,7 @@ export default function EndoOrderSummary({
                                                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
                                                     <div className="min-w-0">
                                                         <div className="flex min-w-0 items-center gap-1.5">
-                                                            <p className="truncate text-sm font-semibold text-gray-800 dark:text-white/90">
-                                                                {item.itemCode || String(item.mtrl)}
-                                                            </p>
+                                                            <ItemCodeBadge code={item.itemCode || item.mtrl} wrap />
                                                             <CopyCodeButton code={item.itemCode || item.mtrl} className="h-6 w-6" />
                                                         </div>
 
@@ -390,8 +390,8 @@ export default function EndoOrderSummary({
                                                             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-400">
                                                                 Αίτημα από
                                                             </p>
-                                                            <p className="mt-1 truncate text-sm font-semibold text-gray-700 dark:text-white/90">
-                                                                {item.fromBranch || "-"}
+                                                            <p className="mt-1 text-sm font-semibold text-gray-700 [overflow-wrap:anywhere] dark:text-white/90">
+                                                                {formatBranchLabel(item.fromBranch)}
                                                             </p>
                                                         </div>
 
@@ -403,8 +403,8 @@ export default function EndoOrderSummary({
                                                             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-400">
                                                                 Προς
                                                             </p>
-                                                            <p className="mt-1 truncate text-sm font-semibold text-gray-700 dark:text-white/90">
-                                                                {item.toBranch || "-"}
+                                                            <p className="mt-1 text-sm font-semibold text-gray-700 [overflow-wrap:anywhere] dark:text-white/90">
+                                                                {formatBranchLabel(item.toBranch)}
                                                             </p>
                                                         </div>
                                                     </div>

@@ -437,11 +437,11 @@ export default function CompanyStockClient() {
         current.map((row) =>
           String(row.CCCSUFIX ?? "").trim() === suffix.trim()
             ? {
-                ...row,
-                SUGGESTED_TRDR: supplier.trdr,
-                SUGGESTED_TRDR_CODE: supplier.code,
-                SUGGESTED_TRDR_NAME: supplier.name,
-              }
+              ...row,
+              SUGGESTED_TRDR: supplier.trdr,
+              SUGGESTED_TRDR_CODE: supplier.code,
+              SUGGESTED_TRDR_NAME: supplier.name,
+            }
             : row
         )
       );
@@ -449,11 +449,11 @@ export default function CompanyStockClient() {
         current.map((row) =>
           String(row.CCCSUFIX ?? "").trim() === suffix.trim()
             ? {
-                ...row,
-                SUGGESTED_TRDR: supplier.trdr,
-                SUGGESTED_TRDR_CODE: supplier.code,
-                SUGGESTED_TRDR_NAME: supplier.name,
-              }
+              ...row,
+              SUGGESTED_TRDR: supplier.trdr,
+              SUGGESTED_TRDR_CODE: supplier.code,
+              SUGGESTED_TRDR_NAME: supplier.name,
+            }
             : row
         )
       );
@@ -578,7 +578,7 @@ export default function CompanyStockClient() {
       );
       const confirmed = window.confirm(
         `Αποστολή SoftOne για ${supplierName};\n` +
-          `${selectedRows.length} γραμμές · ${totalQuantity} τεμ.`
+        `${selectedRows.length} γραμμές · ${totalQuantity} τεμ.`
       );
 
       if (!confirmed) {
@@ -754,325 +754,321 @@ export default function CompanyStockClient() {
 
       <div className="mt-4 flex min-h-0 min-w-0 max-w-full flex-1 flex-col gap-5 xl:flex-row xl:min-h-0">
         <DataTable className="flex h-[60dvh] min-h-[20rem] min-w-0 max-w-full shrink-0 flex-col overflow-hidden xl:h-auto xl:min-h-0 xl:max-h-full xl:flex-1 xl:basis-3/4 xl:shrink">
-        <DataTableHeader
-          className="shrink-0"
-          title="Πωλήσεις και Κεντρικό Απόθεμα"
-          description={`${filteredRows.length} από ${availableRows.length} είδη · Τελευταίες ${formatDaysLabel(days)}`}
-          action={(
-            <div className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row lg:items-center">
-              <label className="flex h-10 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
-                Περίοδος:
-                <select
-                  value={days}
-                  onChange={(event) =>
-                    handleDaysChange(Number(event.target.value))
-                  }
-                  disabled={loading}
-                  aria-label="Ημέρες δεδομένων πωλήσεων"
-                  className="min-w-[110px] border-0 bg-transparent text-xs font-semibold text-gray-700 outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-200"
-                >
-                  {DAY_OPTIONS.map((option) => (
-                    <option key={option} value={option}>
-                      {formatDaysLabel(option)}
-                    </option>
-                  ))}
-                </select>
-              </label>
-
-              <DataTableSearchBar
-                value={searchTerm}
-                onChange={handleSearchTermChange}
-                onSubmit={() => void handleItemSearch()}
-                onClear={() => handleSearchTermChange("")}
-                onRefresh={refreshRows}
-                isRefreshing={loading}
-                isSubmitting={searchingItems}
-                refreshDisabled={loading}
-                submitDisabled={loading}
-                placeholder="Κωδικός ή περιγραφή · Enter για ERP..."
-              />
-            </div>
-          )}
-        />
-
-        {loading ? (
-          <div className="min-h-0 flex-1 overflow-auto">
-            <TableSkeleton />
-          </div>
-        ) : error ? (
-          <DataTableEmptyState
-            className="min-h-0 flex-1"
-            icon={<AlertCircle className="h-7 w-7" />}
-            title="Αποτυχία φόρτωσης δεδομένων"
-            description={error}
+          <DataTableHeader
+            className="shrink-0"
+            title="Πωλήσεις και Κεντρικό Απόθεμα"
+            description={`${filteredRows.length} από ${availableRows.length} είδη · Τελευταίες ${formatDaysLabel(days)}`}
             action={(
-              <button
-                type="button"
-                onClick={refreshRows}
-                className="inline-flex h-9 items-center gap-2 rounded-xl bg-brand-500 px-4 text-xs font-semibold text-white transition hover:bg-brand-600"
-              >
-                <RefreshCw className="h-3.5 w-3.5" />
-                Νέα προσπάθεια
-              </button>
+              <div className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row lg:items-center">
+                <label className="flex h-10 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
+                  Περίοδος:
+                  <select
+                    value={days}
+                    onChange={(event) =>
+                      handleDaysChange(Number(event.target.value))
+                    }
+                    disabled={loading}
+                    aria-label="Ημέρες δεδομένων πωλήσεων"
+                    className="min-w-[110px] border-0 bg-transparent text-xs font-semibold text-gray-700 outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-200"
+                  >
+                    {DAY_OPTIONS.map((option) => (
+                      <option key={option} value={option}>
+                        {formatDaysLabel(option)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+
+                <DataTableSearchBar
+                  value={searchTerm}
+                  onChange={handleSearchTermChange}
+                  onSubmit={() => void handleItemSearch()}
+                  onClear={() => handleSearchTermChange("")}
+                  onRefresh={refreshRows}
+                  isRefreshing={loading}
+                  isSubmitting={searchingItems}
+                  refreshDisabled={loading}
+                  submitDisabled={loading}
+                  placeholder="Κωδικός ή περιγραφή · Enter για ERP..."
+                />
+              </div>
             )}
           />
-        ) : filteredRows.length === 0 ? (
-          <DataTableEmptyState
-            className="min-h-0 flex-1"
-            icon={<Package className="h-7 w-7" />}
-            title="Δεν βρέθηκαν είδη"
-            description="Δεν υπάρχουν δεδομένα για την επιλεγμένη περίοδο. Πατήστε «Αναζήτηση ERP» για είδη εκτός της λίστας πωλήσεων."
-          />
-        ) : (
-          <div className="min-h-0 min-w-0 w-full max-w-full flex-1 overflow-x-auto overflow-y-auto">
-            <table className="w-full min-w-[1500px] table-fixed divide-y divide-gray-100 text-sm dark:divide-gray-800">
-              <colgroup>
-                <col className="w-[12%]" />
-                <col className="w-[14%]" />
-                <col className="w-[6%]" />
-                <col className="w-[22%]" />
-                <col className="w-[5%]" />
-                <col className="w-[18%]" />
-                <col className="w-[13%]" />
-                <col className="w-[10%]" />
-              </colgroup>
 
-              <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-950">
-                <tr>
-                  <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                    Κωδικός
-                  </th>
-                  <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                    Είδος
-                  </th>
-                  <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                    Πωλήσεις
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                    Ιστορικό πωλήσεων
-                  </th>
-                  <th className="px-1 py-3 text-center text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                    Σε Εξέλξη
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                    Διαθεσιμότητα
-                  </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                    Προτεινόμενος Προμηθευτής
-                  </th>
-                  <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                    Προσθήκη
-                  </th>
-                </tr>
-              </thead>
+          {loading ? (
+            <div className="min-h-0 flex-1 overflow-auto">
+              <TableSkeleton />
+            </div>
+          ) : error ? (
+            <DataTableEmptyState
+              className="min-h-0 flex-1"
+              icon={<AlertCircle className="h-7 w-7" />}
+              title="Αποτυχία φόρτωσης δεδομένων"
+              description={error}
+              action={(
+                <button
+                  type="button"
+                  onClick={refreshRows}
+                  className="inline-flex h-9 items-center gap-2 rounded-xl bg-brand-500 px-4 text-xs font-semibold text-white transition hover:bg-brand-600"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  Νέα προσπάθεια
+                </button>
+              )}
+            />
+          ) : filteredRows.length === 0 ? (
+            <DataTableEmptyState
+              className="min-h-0 flex-1"
+              icon={<Package className="h-7 w-7" />}
+              title="Δεν βρέθηκαν είδη"
+              description="Δεν υπάρχουν δεδομένα για την επιλεγμένη περίοδο. Πατήστε «Αναζήτηση ERP» για είδη εκτός της λίστας πωλήσεων."
+            />
+          ) : (
+            <div className="min-h-0 min-w-0 w-full max-w-full flex-1 overflow-x-auto overflow-y-auto">
+              <table className="w-full min-w-[1500px] table-fixed divide-y divide-gray-100 text-sm dark:divide-gray-800">
+                <colgroup>
+                  <col className="w-[12%]" />
+                  <col className="w-[14%]" />
+                  <col className="w-[6%]" />
+                  <col className="w-[22%]" />
+                  <col className="w-[5%]" />
+                  <col className="w-[18%]" />
+                  <col className="w-[13%]" />
+                  <col className="w-[10%]" />
+                </colgroup>
 
-              <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {filteredRows.map((row, index) => {
-                  const itemKey = String(row.MTRL || row.CODE || index);
-                  const quantity = quantities[itemKey] ?? 0;
-                  const totalAvailable = toNumber(row.TOTAL_AVAIL);
-                  const addError = addErrors[itemKey] ?? "";
-                  const isAddingItem = addingItems.has(itemKey);
-                  const persistedSupplier = getSuggestedSupplier(row);
-                  const selectedSupplier =
-                    supplierOverrides[itemKey] ?? persistedSupplier;
-                  const isItemSearchResult =
-                    itemSearchMtrls.has(String(row.MTRL)) &&
-                    !salesMtrls.has(String(row.MTRL));
+                <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-950">
+                  <tr>
+                    <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      Κωδικός
+                    </th>
+                    <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      Είδος
+                    </th>
+                    <th className="px-4 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      Πωλήσεις
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      Ιστορικό πωλήσεων
+                    </th>
+                    <th className="px-1 py-3 text-center text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      Σε Εξέλξη
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      Διαθεσιμότητα
+                    </th>
+                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      Προτεινόμενος Προμηθευτής
+                    </th>
+                    <th className="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                      Προσθήκη
+                    </th>
+                  </tr>
+                </thead>
 
-                  return (
-                    <tr
-                      key={`${itemKey}-${row.CODE}-${index}`}
-                      className="transition hover:bg-gray-50 dark:hover:bg-white/[0.04]"
-                    >
-                      <td className="px-3 py-2 align-middle">
-                        <div className="flex items-start gap-1">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedForensicsItem(row)}
-                          className="group/item inline-flex max-w-full flex-col items-start gap-1.5 rounded-xl px-2 py-2 text-left transition hover:bg-brand-50 focus:outline-none focus:ring-2 focus:ring-brand-500 dark:hover:bg-brand-500/10"
-                          aria-label={`Προβολή ιστορικού πωλήσεων για τον κωδικό ${row.CODE || "—"}`}
-                          title="Προβολή ιστορικού πωλήσεων"
-                        >
-                          <span className="inline-flex max-w-full items-center gap-2">
-                            <ItemCodeBadge
-                              code={row.CODE}
-                              className="transition group-hover/item:border-brand-300 group-hover/item:bg-white dark:group-hover/item:border-brand-400 dark:group-hover/item:bg-gray-900"
-                            />
-                            <ChartColumn className="h-4 w-4 shrink-0 text-gray-300 transition group-hover/item:text-brand-500 dark:text-gray-600" />
-                          </span>
-                          {isItemSearchResult ? (
-                            <span className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-2 py-1 text-[10px] font-medium leading-tight text-gray-500 shadow-xs transition group-hover/item:border-gray-300 group-hover/item:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:group-hover/item:border-gray-600 dark:group-hover/item:bg-gray-800">
-                              <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" aria-hidden="true" />
-                              Αποτέλεσμα αναζήτησης ERP
-                            </span>
-                          ) : null}
-                        </button>
-                        <CopyCodeButton code={row.CODE} className="mt-2" />
-                        </div>
-                      </td>
-                      <td className="px-5 py-4 align-middle">
-                        <p className="break-words font-medium leading-5 text-gray-900 dark:text-white">
-                          {row.NAME || "—"}
-                        </p>
+                <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
+                  {filteredRows.map((row, index) => {
+                    const itemKey = String(row.MTRL || row.CODE || index);
+                    const quantity = quantities[itemKey] ?? 0;
+                    const totalAvailable = toNumber(row.TOTAL_AVAIL);
+                    const addError = addErrors[itemKey] ?? "";
+                    const isAddingItem = addingItems.has(itemKey);
+                    const persistedSupplier = getSuggestedSupplier(row);
+                    const selectedSupplier =
+                      supplierOverrides[itemKey] ?? persistedSupplier;
+                    const isItemSearchResult =
+                      itemSearchMtrls.has(String(row.MTRL)) &&
+                      !salesMtrls.has(String(row.MTRL));
+
+                    return (
+                      <tr
+                        key={`${itemKey}-${row.CODE}-${index}`}
+                        className="transition hover:bg-gray-50 dark:hover:bg-white/[0.04]"
+                      >
+                        <td className="px-3 py-2 align-middle">
+                          <div className="flex items-start gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setSelectedForensicsItem(row)}
+                              className="group/item inline-flex max-w-full flex-col items-start gap-1.5 rounded-xl px-2 py-2 text-left transition hover:bg-brand-50 focus:outline-none focus:ring-2 focus:ring-brand-500 dark:hover:bg-brand-500/10"
+                              aria-label={`Προβολή ιστορικού πωλήσεων για τον κωδικό ${row.CODE || "—"}`}
+                              title="Προβολή ιστορικού πωλήσεων"
+                            >
+                              <span className="inline-flex max-w-full items-center gap-2">
+                                <ItemCodeBadge code={row.CODE} />
+                                <ChartColumn className="h-4 w-4 shrink-0 text-gray-300 transition group-hover/item:text-brand-500 dark:text-gray-600" />
+                              </span>
+                              {isItemSearchResult ? (
+                                <span className="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-2 py-1 text-[10px] font-medium leading-tight text-gray-500 shadow-xs transition group-hover/item:border-gray-300 group-hover/item:bg-gray-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-400 dark:group-hover/item:border-gray-600 dark:group-hover/item:bg-gray-800">
+                                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" aria-hidden="true" />
+                                  Αποτέλεσμα αναζήτησης ERP
+                                </span>
+                              ) : null}
+                            </button>
+                            <CopyCodeButton code={row.CODE} className="mt-2" />
+                          </div>
+                        </td>
+                        <td className="px-5 py-4 align-middle">
+                          <p className="break-words font-medium leading-5 text-gray-900 dark:text-white">
+                            {row.NAME || "—"}
+                          </p>
                           <span className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-gray-500 dark:text-gray-400">
-                            <span>CODE1: <strong className="font-medium text-gray-700 dark:text-gray-300">{row.CODE1 || "—"}</strong></span>
-                            <span>SUFFIX: <strong className="font-medium text-gray-700 dark:text-gray-300">{row.CCCSUFIX || "—"}</strong></span>
+                            <span>CODE1: <strong className="font-medium text-gray-700 dark:text-gray-300">{row.CODE1 || "—"}</strong></span>                            <span>SUFFIX: <strong className="font-medium text-gray-700 dark:text-gray-300">{row.CCCSUFIX || "—"}</strong></span>
                             <span>GROUP: <strong className="font-medium text-gray-700 dark:text-gray-300">{row.ZGROUP_CODE || "—"}</strong></span>
                             <span>B2B: <strong className="font-medium text-gray-700 dark:text-gray-300">{row.ZB2B_CODE || "—"}</strong></span>
                           </span>
-                      </td>
+                        </td>
 
-                      <td className="whitespace-nowrap px-4 py-4 text-center align-middle tabular-nums font-semibold text-gray-900 dark:text-white">
-                        {formatNumber(row.QTY_WIN)}
-                      </td>
+                        <td className="whitespace-nowrap px-4 py-4 text-center align-middle tabular-nums font-semibold text-gray-900 dark:text-white">
+                          {formatNumber(row.QTY_WIN)}
+                        </td>
 
-                      <td className="px-4 py-4 align-middle">
-                        {isItemSearchResult ? (
-                          <p className="text-center text-xs text-gray-400 dark:text-gray-500">
-                            Δεν παρέχεται από την αναζήτηση ERP
-                          </p>
-                        ) : (
-                          <div className="grid grid-cols-5 gap-1.5">
-                          {SALES_HISTORY_FIELDS.map(({ sales, monthlyRate }, historyIndex) => {
-                            const year = currentYear - historyIndex;
+                        <td className="px-4 py-4 align-middle">
+                          {isItemSearchResult ? (
+                            <p className="text-center text-xs text-gray-400 dark:text-gray-500">
+                              Δεν παρέχεται από την αναζήτηση ERP
+                            </p>
+                          ) : (
+                            <div className="grid grid-cols-5 gap-1.5">
+                              {SALES_HISTORY_FIELDS.map(({ sales, monthlyRate }, historyIndex) => {
+                                const year = currentYear - historyIndex;
 
-                            return (
+                                return (
+                                  <div
+                                    key={sales}
+                                    className="min-w-0 rounded-lg bg-gray-50 px-1.5 py-1.5 text-center dark:bg-gray-800/70"
+                                    title={`${sales}-${year} · ${monthlyRate}`}
+                                  >
+                                    <p
+                                      className="whitespace-nowrap text-[10px] font-medium leading-tight text-gray-400 dark:text-gray-500"
+                                    >
+                                      {year}
+                                    </p>
+                                    <p className="mt-0.5 text-sm font-semibold tabular-nums leading-tight text-gray-800 dark:text-gray-100">
+                                      {formatNumber(row[sales])}
+                                    </p>
+                                    <p
+                                      className="mt-1 whitespace-nowrap text-[10px] font-medium leading-tight text-gray-400 dark:text-gray-500"
+                                    >
+                                      Ρυθμός/μήνα
+                                    </p>
+                                    <p className="mt-0.5 text-xs font-medium tabular-nums leading-tight text-gray-600 dark:text-gray-300">
+                                      {formatNumber(row[monthlyRate])}
+                                    </p>
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </td>
+
+                        <td className="whitespace-nowrap px-1 py-4 text-center align-middle text-xs tabular-nums text-gray-700 dark:text-gray-200">
+                          {formatNumber(row.ONGOING)}
+                        </td>
+
+                        <td className="px-4 py-4 align-middle">
+                          <div className="grid grid-cols-4 gap-1.5">
+                            {AVAILABILITY_FIELDS.map(({ key, branch }) => (
                               <div
-                                key={sales}
+                                key={key}
                                 className="min-w-0 rounded-lg bg-gray-50 px-1.5 py-1.5 text-center dark:bg-gray-800/70"
-                                title={`${sales}-${year} · ${monthlyRate}`}
+                                title={`${key} · ${resolveBranchName(branch)}`}
                               >
-                                <p
-                                  className="whitespace-nowrap text-[10px] font-medium leading-tight text-gray-400 dark:text-gray-500"
-                                >
-                                  {year}
+                                <p className="truncate text-[10px] font-medium text-gray-400 dark:text-gray-500">
+                                  {key}
                                 </p>
-                                <p className="mt-0.5 text-sm font-semibold tabular-nums leading-tight text-gray-800 dark:text-gray-100">
-                                  {formatNumber(row[sales])}
-                                </p>
-                                <p
-                                  className="mt-1 whitespace-nowrap text-[10px] font-medium leading-tight text-gray-400 dark:text-gray-500"
-                                >
-                                  Ρυθμός/μήνα
-                                </p>
-                                <p className="mt-0.5 text-xs font-medium tabular-nums leading-tight text-gray-600 dark:text-gray-300">
-                                  {formatNumber(row[monthlyRate])}
+                                <p className="mt-0.5 font-semibold tabular-nums text-gray-800 dark:text-gray-100">
+                                  {formatNumber(row[key])}
                                 </p>
                               </div>
-                            );
-                          })}
-                          </div>
-                        )}
-                      </td>
-
-                      <td className="whitespace-nowrap px-1 py-4 text-center align-middle text-xs tabular-nums text-gray-700 dark:text-gray-200">
-                        {formatNumber(row.ONGOING)}
-                      </td>
-
-                      <td className="px-4 py-4 align-middle">
-                        <div className="grid grid-cols-4 gap-1.5">
-                          {AVAILABILITY_FIELDS.map(({ key, branch }) => (
-                            <div
-                              key={key}
-                              className="min-w-0 rounded-lg bg-gray-50 px-1.5 py-1.5 text-center dark:bg-gray-800/70"
-                              title={`${key} · ${resolveBranchName(branch)}`}
-                            >
-                              <p className="truncate text-[10px] font-medium text-gray-400 dark:text-gray-500">
-                                {key}
+                            ))}
+                            <div className="flex min-w-0 flex-col items-center rounded-lg bg-brand-50 px-1.5 py-1.5 text-center dark:bg-brand-500/10">
+                              <p className="text-[10px] font-medium text-brand-500 dark:text-brand-300">
+                                TOTAL
                               </p>
-                              <p className="mt-0.5 font-semibold tabular-nums text-gray-800 dark:text-gray-100">
-                                {formatNumber(row[key])}
-                              </p>
+                              <NumberBadge
+                                value={formatNumber(totalAvailable)}
+                                variant={totalAvailable > 0 ? "success" : "danger"}
+                                className="mt-0.5 min-w-0 px-2 py-0.5"
+                              />
                             </div>
-                          ))}
-                          <div className="flex min-w-0 flex-col items-center rounded-lg bg-brand-50 px-1.5 py-1.5 text-center dark:bg-brand-500/10">
-                            <p className="text-[10px] font-medium text-brand-500 dark:text-brand-300">
-                              TOTAL
-                            </p>
-                            <NumberBadge
-                              value={formatNumber(totalAvailable)}
-                              variant={totalAvailable > 0 ? "success" : "danger"}
-                              className="mt-0.5 min-w-0 px-2 py-0.5"
-                            />
                           </div>
-                        </div>
-                      </td>
+                        </td>
 
-                      <td className="px-2 py-3 align-middle">
-                        <SuggestedSupplierCell
-                          suffix={row.CCCSUFIX}
-                          persistedSupplier={persistedSupplier}
-                          value={selectedSupplier}
-                          disabled={isAddingItem}
-                          onChange={(supplier) =>
-                            handleSuggestedSupplierChange(itemKey, supplier)
-                          }
-                          onSaved={(supplier) =>
-                            handleSuggestedSupplierSaved(
-                              itemKey,
-                              row.CCCSUFIX,
-                              supplier
-                            )
-                          }
-                        />
-                      </td>
+                        <td className="px-2 py-3 align-middle">
+                          <SuggestedSupplierCell
+                            suffix={row.CCCSUFIX}
+                            persistedSupplier={persistedSupplier}
+                            value={selectedSupplier}
+                            disabled={isAddingItem}
+                            onChange={(supplier) =>
+                              handleSuggestedSupplierChange(itemKey, supplier)
+                            }
+                            onSaved={(supplier) =>
+                              handleSuggestedSupplierSaved(
+                                itemKey,
+                                row.CCCSUFIX,
+                                supplier
+                              )
+                            }
+                          />
+                        </td>
 
-                      <td className="px-2 py-3 align-middle">
-                        <div className="flex min-w-0 flex-col items-stretch justify-center gap-2">
-                          <div className="flex min-w-0 flex-col gap-2">
-                            <QuantityControl
-                              value={quantity}
-                              onChange={(nextQuantity) => {
-                                setQuantity(itemKey, nextQuantity);
-                                setAddErrors((current) => ({
-                                  ...current,
-                                  [itemKey]: "",
-                                }));
-                              }}
-                              min={0}
-                              size="sm"
-                              fullWidth
-                              disabled={isAddingItem}
-                              displayZeroAsEmpty
-                              placeholder="0"
-                              inputLabel={`Ποσότητα για ${row.CODE}`}
-                              decrementLabel={`Μείωση ποσότητας για ${row.CODE}`}
-                              incrementLabel={`Αύξηση ποσότητας για ${row.CODE}`}
-                            />
-                            <button
-                              type="button"
-                              onClick={() => void handleAddToCompanyBasket(row)}
-                              disabled={
-                                isAddingItem ||
-                                quantity <= 0 ||
-                                !currentBranchCode
-                              }
-                              className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-2 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 dark:disabled:bg-gray-800/70 dark:disabled:text-gray-500"
-                            >
-                              {isAddingItem ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
-                                <ShoppingCart className="h-3.5 w-3.5" />
-                              )}
-                              <span>Προσθήκη</span>
-                            </button>
+                        <td className="px-2 py-3 align-middle">
+                          <div className="flex min-w-0 flex-col items-stretch justify-center gap-2">
+                            <div className="flex min-w-0 flex-col gap-2">
+                              <QuantityControl
+                                value={quantity}
+                                onChange={(nextQuantity) => {
+                                  setQuantity(itemKey, nextQuantity);
+                                  setAddErrors((current) => ({
+                                    ...current,
+                                    [itemKey]: "",
+                                  }));
+                                }}
+                                min={0}
+                                size="sm"
+                                fullWidth
+                                disabled={isAddingItem}
+                                displayZeroAsEmpty
+                                placeholder="0"
+                                inputLabel={`Ποσότητα για ${row.CODE}`}
+                                decrementLabel={`Μείωση ποσότητας για ${row.CODE}`}
+                                incrementLabel={`Αύξηση ποσότητας για ${row.CODE}`}
+                              />
+                              <button
+                                type="button"
+                                onClick={() => void handleAddToCompanyBasket(row)}
+                                disabled={
+                                  isAddingItem ||
+                                  quantity <= 0 ||
+                                  !currentBranchCode
+                                }
+                                className="inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-lg bg-brand-500 px-2 text-xs font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 dark:disabled:bg-gray-800/70 dark:disabled:text-gray-500"
+                              >
+                                {isAddingItem ? (
+                                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                  <ShoppingCart className="h-3.5 w-3.5" />
+                                )}
+                                <span>Προσθήκη</span>
+                              </button>
+                            </div>
+
+                            {addError && (
+                              <p className="text-left text-[11px] font-medium leading-4 text-red-500">
+                                {addError}
+                              </p>
+                            )}
                           </div>
-
-                          {addError && (
-                            <p className="text-left text-[11px] font-medium leading-4 text-red-500">
-                              {addError}
-                            </p>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </DataTable>
         <CompanyStockOrderSummary
           branchLabel={currentBranchLabel}

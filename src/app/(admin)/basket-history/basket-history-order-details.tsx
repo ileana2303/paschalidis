@@ -1,5 +1,6 @@
 "use client";
 
+import ItemCodeBadge from "@/components/ui/item-code-badge";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import {
@@ -110,7 +111,7 @@ export default function BasketHistoryOrderDetails({
                   <tr key={index}>
                     <td className="px-3 py-2 font-medium">
                       <span className="inline-flex items-center gap-1.5">
-                        <span>{code || "—"}</span>
+                        <ItemCodeBadge code={code} wrap />
                         <CopyCodeButton code={code} className="h-6 w-6" />
                       </span>
                     </td>

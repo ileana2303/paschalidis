@@ -1,5 +1,6 @@
 "use client";
 
+import ItemCodeBadge from "@/components/ui/item-code-badge";
 import { useMemo, useState } from "react";
 import BasketItemDetails from "@/components/ui/basket-lines/basket-line-details";
 import DataTable from "@/components/ui/data-table/data-table";
@@ -403,7 +404,7 @@ function BasketTableRow({
                                     <button
                                         type="button"
                                         onClick={() => onOpenItem(item)}
-                                        className="block text-left text-sm font-semibold text-gray-800 transition hover:text-brand-600 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 dark:text-white/90 dark:hover:text-brand-400"
+                                        className="block max-w-full rounded-2xl text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
                                     >
                                         {sku}
                                     </button>
@@ -413,9 +414,7 @@ function BasketTableRow({
                                 </>
                             ) : (
                                 <>
-                                    <p className="text-sm font-semibold text-gray-800 dark:text-white/90">
-                                        {sku}
-                                    </p>
+                                    <ItemCodeBadge code={sku} wrap />
                                     <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
                                         {productName}
                                     </p>

@@ -1,24 +1,25 @@
 interface ItemCodeBadgeProps {
   code: string | number | null | undefined;
   className?: string;
+  showTooltip?: boolean;
   wrap?: boolean;
 }
 
 export default function ItemCodeBadge({
   code,
   className = "",
+  showTooltip = true,
   wrap = false,
 }: ItemCodeBadgeProps) {
   const value = String(code ?? "").trim() || "—";
 
   return (
     <span
-      title={`Κωδικός είδους: ${value}`}
+      title={showTooltip ? `Κωδικός είδους: ${value}` : undefined}
       aria-label={`Κωδικός είδους: ${value}`}
       dir="ltr"
       className={[
-        "inline-flex max-w-full select-text items-center rounded-2xl  bg-brand-50 px-2.5 py-1.5 font-mono text-sm font-bold leading-none tracking-wide text-brand-800 shadow-xs",
-        "dark:border-brand-500/40 dark:bg-brand-500/15 dark:text-brand-200",
+        "inline-flex min-w-0 max-w-full select-text items-center text-left font-mono text-base font-bold leading-tight tracking-wide text-brand-600 dark:text-brand-400",
         className,
       ].join(" ")}
     >

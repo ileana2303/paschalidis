@@ -1,3 +1,4 @@
+import ItemCodeBadge from "@/components/ui/item-code-badge";
 import type { ReactNode } from "react";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
 import QuantitySelect from "@/components/ui/quantity-select";
@@ -76,12 +77,7 @@ export default function StockBasketLine({
                 <div className="flex min-w-0 flex-1 items-start justify-between gap-3">
                     <div className="min-w-0 flex-1">
                         <div className="flex min-w-0 items-center gap-1.5">
-                            <p
-                                className="truncate font-mono text-sm font-bold tracking-wide text-gray-900 dark:text-white"
-                                title={code || mtrl}
-                            >
-                                {code || mtrl}
-                            </p>
+                            <ItemCodeBadge code={code || mtrl} wrap />
                             <CopyCodeButton code={code || mtrl} className="h-6 w-6" />
                         </div>
                         <p className="mt-1 line-clamp-2 text-[11px] font-medium leading-4 text-gray-500 dark:text-gray-400">
