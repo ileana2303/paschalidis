@@ -26,6 +26,7 @@ export interface RequestEndoCardProps {
     branchCardClassName?: string;
     emptyMessage?: string;
     compact?: boolean;
+    inlineActions?: boolean;
 }
 
 /**
@@ -48,8 +49,10 @@ export default function RequestEndoCard({
     branchCardClassName = "rounded-lg border border-gray-200 bg-white p-2.5 shadow-xs dark:border-gray-700 dark:bg-gray-900/40",
     emptyMessage = "Δεν υπάρχει διαθέσιμο άλλο κατάστημα.",
     compact = false,
+    inlineActions = false,
 }: RequestEndoCardProps) {
     const sortedBranches = sortEndoBranches(branches);
+    const actionSize = inlineActions ? "size-7" : "size-8";
 
     if (sortedBranches.length === 0) {
         return (
@@ -74,6 +77,27 @@ export default function RequestEndoCard({
                     requestedQty <= 0 ||
                     requestedQty > branch.stock ||
                     !hasStock;
+                const priorityLabel = `Άμεση Priority ενδοδιακίνηση από ${branch.label}`;
+                const priorityButton = (
+                    <button
+                        type="button"
+                        onClick={() => onSubmitPriority(branch.code)}
+                        disabled={disabled}
+                        title={priorityLabel}
+                        aria-label={priorityLabel}
+                        className={`inline-flex shrink-0 items-center justify-center rounded-md bg-amber-500 text-white shadow-xs transition hover:bg-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-300 dark:disabled:bg-gray-800 dark:disabled:text-gray-600 ${inlineActions
+                            ? actionSize
+                            : "mt-1.5 h-8 w-full gap-1.5 px-2 text-[10px] font-bold"
+                            }`}
+                    >
+                        {submittingPriority ? (
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                        ) : (
+                            <Crown className="h-3.5 w-3.5" aria-hidden="true" />
+                        )}
+                        {!inlineActions && <span>Priority</span>}
+                    </button>
+                );
 
                 return (
                     <div
@@ -112,7 +136,12 @@ export default function RequestEndoCard({
                             </p>
                         )}
 
-                        <div className={compact ? "mt-1.5 flex min-w-0 items-center gap-1" : "mt-2 flex items-center gap-2"}>
+                        <div className={inlineActions
+                            ? "mt-1.5 grid min-w-0 grid-cols-[repeat(2,1.75rem)] items-center justify-center gap-1 @min-[14rem]:flex"
+                            : compact
+                                ? "mt-1.5 flex min-w-0 items-center gap-1"
+                                : "mt-2 flex items-center gap-2"
+                        }>
                             <QuantitySelect
                                 value={requestedQty}
                                 onChange={(nextQuantity) =>
@@ -120,7 +149,8 @@ export default function RequestEndoCard({
                                 }
                                 max={Math.min(100, branch.stock)}
                                 disabled={!hasStock}
-                                className={compact ? "flex-1" : "w-full"}
+                                compact={inlineActions}
+                                className={inlineActions ? "col-span-2 w-full flex-1" : compact ? "flex-1" : "w-full"}
                                 placeholder="Ποσ."
                                 ariaLabel={`Ποσότητα ενδοδιακίνησης από ${branch.label}`}
                             />
@@ -131,7 +161,7 @@ export default function RequestEndoCard({
                                 disabled={disabled}
                                 title={`Προσθήκη στο καλάθι ενδοδιακίνησης από ${branch.label}`}
                                 aria-label={`Προσθήκη στο καλάθι ενδοδιακίνησης από ${branch.label}`}
-                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-violet-600 text-white shadow-xs transition hover:bg-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/40 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-300 disabled:opacity-100 dark:disabled:bg-gray-800 dark:disabled:text-gray-600"
+                                className={`inline-flex shrink-0 items-center justify-center rounded-md bg-violet-600 text-white shadow-xs transition hover:bg-violet-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500/40 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-300 dark:disabled:bg-gray-800 dark:disabled:text-gray-600 ${actionSize}`}
                             >
                                 {adding ? (
                                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -139,23 +169,10 @@ export default function RequestEndoCard({
                                     <ShoppingCart className="h-3.5 w-3.5" />
                                 )}
                             </button>
+                            {inlineActions && priorityButton}
                         </div>
 
-                        <button
-                            type="button"
-                            onClick={() => onSubmitPriority(branch.code)}
-                            disabled={disabled}
-                            title={`Άμεση Priority ενδοδιακίνηση από ${branch.label}`}
-                            aria-label={`Άμεση Priority ενδοδιακίνηση από ${branch.label}`}
-                            className="mt-1.5 inline-flex h-8 w-full items-center justify-center gap-1.5 rounded-md bg-amber-500 px-2 text-[10px] font-bold text-white shadow-xs transition hover:bg-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-300 disabled:opacity-100 dark:disabled:bg-gray-800 dark:disabled:text-gray-600"
-                        >
-                            {submittingPriority ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                                <Crown className="h-3.5 w-3.5" />
-                            )}
-                            <span>Priority</span>
-                        </button>
+                        {!inlineActions && priorityButton}
 
                         {inBasketQty > 0 && pendingQty <= 0 && (
                             <p className="mt-1.5 text-[10px] font-medium text-green-600 dark:text-green-400">
