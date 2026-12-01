@@ -1,9 +1,30 @@
-import './globals.css';
+import "./globals.css";
 import "flatpickr/dist/flatpickr.css";
-import { SidebarProvider } from '@/context/SidebarContext';
-import { ThemeProvider } from '@/context/ThemeContext';
+import type { Metadata, Viewport } from "next";
+import { SidebarProvider } from "@/context/SidebarContext";
+import { ThemeProvider } from "@/context/ThemeContext";
 import { QueryProvider } from "@/app/providers/QueryProvider";
+import { PwaRegistrar } from "@/components/pwa/pwa-registrar";
 import { Toaster } from "react-hot-toast";
+
+export const metadata: Metadata = {
+  applicationName: "Oval",
+  appleWebApp: {
+    capable: true,
+    title: "Oval",
+    statusBarStyle: "default",
+  },
+  icons: {
+    apple: "/pwa/icon-192.png",
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#465fff" },
+    { media: "(prefers-color-scheme: dark)", color: "#111827" },
+  ],
+};
 
 export default function RootLayout({
   children,
@@ -19,6 +40,7 @@ export default function RootLayout({
         <QueryProvider>
           <ThemeProvider>
             <SidebarProvider>
+              <PwaRegistrar />
               {children}
               <Toaster
                 position="bottom-center"
