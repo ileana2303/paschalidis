@@ -296,9 +296,9 @@ function PickingLineCheckbox({
 }
 
 const PICKING_DETAIL_GRID =
-  "grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[1.75rem_minmax(8rem,12rem)_3.5rem_minmax(8rem,13rem)_minmax(0,1fr)]";
+  "grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[1.75rem_minmax(8rem,12rem)_4.75rem_minmax(8rem,13rem)_minmax(0,1fr)]";
 const EDITABLE_PICKING_DETAIL_GRID =
-  "grid grid-cols-[1.75rem_minmax(0,1fr)_3.5rem_minmax(6.5rem,32%)] items-center gap-x-2 sm:grid-cols-[1.75rem_minmax(6rem,1fr)_3.5rem_minmax(6rem,1fr)_minmax(0,1.5fr)_minmax(9rem,1.25fr)]";
+  "grid grid-cols-[1.75rem_minmax(0,1fr)_3.5rem_minmax(6.5rem,32%)] items-center gap-x-2 sm:grid-cols-[1.75rem_minmax(6rem,1fr)_4.75rem_minmax(7rem,1fr)_minmax(0,1.5fr)_minmax(9rem,1.25fr)]";
 
 function PickingLineQuantityEditor({
   value,
@@ -472,11 +472,11 @@ function PickingOrderDetailsPanel({
           {onToggleDetailPicked ? progressLabel : "#"}
         </span>
         <span className="hidden sm:block">ΚΩΔΙΚΟΣ</span>
-        <span className="hidden text-right sm:block">ΠΟΣ</span>
-        <span className="hidden sm:block">ΘΕΣΗ</span>
+        <span className="hidden text-right sm:block">ΠΟΣΟΤΗΤΑ</span>
+        <span className="hidden sm:block sm:pl-6">ΘΕΣΗ</span>
         <span className="hidden sm:block">ΠΕΡΙΓΡΑΦΗ</span>
         <span className="col-span-2 sm:hidden">
-          ΚΩΔΙΚΟΣ · ΘΕΣΗ · ΠΟΣ
+          ΚΩΔΙΚΟΣ · ΘΕΣΗ · ΠΟΣΟΤΗΤΑ
         </span>
         {onUpdateLine && <span>ΣΧΟΛΙΟ</span>}
       </div>
@@ -552,7 +552,7 @@ function PickingOrderDetailsPanel({
               <div
                 className={[
                   detailSpan,
-                  "col-start-2 flex flex-wrap gap-1 sm:col-span-1 sm:col-start-auto",
+                  "col-start-2 flex flex-wrap gap-1 sm:col-span-1 sm:col-start-auto sm:pl-6",
                   picked ? "opacity-50" : "",
                 ].join(" ")}
               >
@@ -747,7 +747,8 @@ export function PickingListPrintView({
                       {pickedDetailKeys ? `${pickedCount}/${printLines.length}` : "#"}
                     </th>
                     <th className="w-[20%] px-2 py-1.5 text-left">ΚΩΔΙΚΟΣ</th>
-                    <th className="w-[8%] px-2 py-1.5 text-right">ΠΟΣ</th>
+                    <th className="w-[8%] px-2 py-1.5 text-right">ΠΟΣΟΤΗΤΑ</th>
+                    <td aria-hidden="true" className="w-10 p-0" />
                     <th className="w-[22%] px-2 py-1.5 text-left">ΘΕΣΗ</th>
                     <th className="px-2 py-1.5 text-left">ΠΕΡΙΓΡΑΦΗ</th>
                   </tr>
@@ -788,6 +789,7 @@ export function PickingListPrintView({
                           <td className="px-2 py-2 text-right align-top text-[12px] font-bold tabular-nums">
                             {detail.quantity || "0"}
                           </td>
+                          <td aria-hidden="true" className="p-0" />
                           <td className="px-2 py-2 align-top font-mono font-bold">
                             {positions.join(" · ") || "—"}
                           </td>
@@ -799,7 +801,7 @@ export function PickingListPrintView({
                     })
                   ) : (
                     <tr>
-                      <td colSpan={5} className="px-3 py-4 text-center">
+                      <td colSpan={6} className="px-3 py-4 text-center">
                         Δεν υπάρχουν διαθέσιμες γραμμές ειδών.
                       </td>
                     </tr>
