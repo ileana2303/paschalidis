@@ -2,11 +2,46 @@ import { httpClient } from "@/lib/http/client";
 import type {
   PickingListDeletePayload,
   PickingListDeleteResponse,
+  PickingListDocumentResponse,
+  PickingListLineUpdatePayload,
+  PickingListLineUpdateResponse,
   PickingListResponse,
   PickingListUpdatePayload,
   PickingListUpdateResponse,
   PickingStatus,
 } from "@/lib/picking-list";
+
+export async function fetchPickingListDocument(
+  findoc: string,
+  branch: string,
+  signal?: AbortSignal
+): Promise<PickingListDocumentResponse> {
+  const { data } = await httpClient.get<PickingListDocumentResponse>(
+    "/api/picking-list",
+    { params: { findoc, branch }, signal }
+  );
+
+  if (!data.success) {
+    throw new Error(data.message ?? "Αποτυχία φόρτωσης γραμμών παραγγελίας.");
+  }
+
+  return data;
+}
+
+export async function updatePickingListLine(
+  payload: PickingListLineUpdatePayload
+): Promise<PickingListLineUpdateResponse> {
+  const { data } = await httpClient.put<PickingListLineUpdateResponse>(
+    "/api/picking-list",
+    payload
+  );
+
+  if (!data.success) {
+    throw new Error(data.message ?? "Αποτυχία ενημέρωσης γραμμής.");
+  }
+
+  return data;
+}
 
 export async function fetchPickingList(
   status?: PickingStatus,

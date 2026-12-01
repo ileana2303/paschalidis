@@ -8,13 +8,17 @@ import {
 import { isAxiosError } from "axios";
 import {
   deletePickingListOrder,
+  fetchPickingListDocument,
   fetchPickingList,
+  updatePickingListLine,
   updatePickingListOrder,
 } from "@/lib/api-client/picking-list";
 import {
   groupPickingListRows,
   type PickingListOrder,
   type PickingListDeletePayload,
+  type PickingListDocumentResponse,
+  type PickingListLineUpdatePayload,
   type PickingListUpdatePayload,
   type PickingStatusFilter,
 } from "@/lib/picking-list";
@@ -23,6 +27,12 @@ import { useAuthStore } from "@/stores/authStore";
 
 const pickingListQueryKey = (username: string | undefined, statusFilter: PickingStatusFilter) =>
   ["picking-list", username, statusFilter] as const;
+
+const pickingListDocumentQueryKey = (
+  username: string | undefined,
+  findoc: string,
+  branch: string
+) => ["picking-list-document", username, branch, findoc] as const;
 
 function getRequestedStatus(statusFilter: PickingStatusFilter) {
   return statusFilter === "ALL" ? undefined : statusFilter;
@@ -82,6 +92,70 @@ export function usePickingListStatusQuery(enabled: boolean) {
         orders.set(order.findoc, order);
       }
       return Array.from(orders.values());
+    },
+  });
+}
+
+export function usePickingListDocumentQuery(
+  findoc: string,
+  branch: string,
+  enabled: boolean
+) {
+  const username = useAuthStore((state) => state.user?.username);
+
+  return useQuery<PickingListDocumentResponse>({
+    queryKey: pickingListDocumentQueryKey(username, findoc, branch),
+    enabled: enabled && Boolean(username && findoc && branch),
+    queryFn: ({ signal }) => fetchPickingListDocument(findoc, branch, signal),
+    staleTime: 15_000,
+  });
+}
+
+export function useUpdatePickingListLineMutation(
+  statusFilter: PickingStatusFilter
+) {
+  const queryClient = useQueryClient();
+  const username = useAuthStore((state) => state.user?.username);
+
+  return useMutation({
+    mutationFn: (payload: PickingListLineUpdatePayload) =>
+      updatePickingListLine(payload),
+    onSuccess: (response, payload) => {
+      queryClient.setQueryData<PickingListDocumentResponse>(
+        pickingListDocumentQueryKey(username, payload.findoc, payload.branch),
+        response
+      );
+
+      const lineByNumber = new Map(
+        response.lines.map((line) => [line.lineNumber, line])
+      );
+      for (const filter of new Set<PickingStatusFilter>([statusFilter, "ALL"])) {
+        queryClient.setQueryData<PickingListOrder[]>(
+          pickingListQueryKey(username, filter),
+          (current) => current?.map((order) =>
+            order.findoc !== payload.findoc
+              ? order
+              : {
+                  ...order,
+                  details: order.details.flatMap((detail) => {
+                    if (payload.action === "delete" && detail.lineNumber === payload.lineNumber) {
+                      return [];
+                    }
+                    const line = lineByNumber.get(detail.lineNumber);
+                    return line
+                      ? [{
+                          ...detail,
+                          code: line.code || detail.code,
+                          description: line.description || detail.description,
+                          quantity: line.quantity,
+                          comment: line.comment,
+                        }]
+                      : [detail];
+                  }),
+                }
+          )
+        );
+      }
     },
   });
 }

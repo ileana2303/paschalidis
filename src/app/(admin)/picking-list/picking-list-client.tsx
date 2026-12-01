@@ -1,6 +1,7 @@
 "use client";
 
 import ItemCodeBadge from "@/components/ui/item-code-badge";
+import QuantitySelect from "@/components/ui/quantity-select";
 import {
   useCallback,
   useEffect,
@@ -39,7 +40,9 @@ import {
 } from "@/lib/icons/lucide";
 import {
   useDeletePickingListOrderMutation,
+  usePickingListDocumentQuery,
   usePickingListQuery,
+  useUpdatePickingListLineMutation,
   useUpdatePickingListOrderMutation,
 } from "@/hooks/queries/usePickingListQueries";
 import { useSessionState } from "@/hooks/useSessionState";
@@ -65,6 +68,8 @@ import {
   sortPickingOrders,
   shouldShowRetailCustomerName,
   type PickingListOrder,
+  type PickingListDocumentLine,
+  type PickingListLineUpdatePayload,
   type PickingListUpdatePayload,
   type PickingOrderSortDirection,
   type PickingOrderSortKey,
@@ -173,6 +178,7 @@ type PickingOrderCardProps = {
     onToggleDetailPicked: (detailKey: string) => void;
     onSaveComment: (order: PickingListOrder, comment: string) => void;
     onAdvanceStatus: (order: PickingListOrder) => void;
+    onUpdateLine: (payload: PickingListLineUpdatePayload) => Promise<boolean>;
   };
 };
 
@@ -253,7 +259,9 @@ function getPickingDetailKey(
   code: string,
   index: number
 ) {
-  return `${findoc}:${lineNumber}:${code}:${index}`;
+  return lineNumber
+    ? `${findoc}:line:${lineNumber}:${code}`
+    : `${findoc}:fallback:${code}:${index}`;
 }
 
 function PickingLineCheckbox({
@@ -289,6 +297,115 @@ function PickingLineCheckbox({
 
 const PICKING_DETAIL_GRID =
   "grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[1.75rem_minmax(8rem,12rem)_3.5rem_minmax(8rem,13rem)_minmax(0,1fr)]";
+const EDITABLE_PICKING_DETAIL_GRID =
+  "grid grid-cols-[1.75rem_minmax(0,1fr)_3.5rem_minmax(6.5rem,32%)] items-center gap-x-2 sm:grid-cols-[1.75rem_minmax(6rem,1fr)_3.5rem_minmax(6rem,1fr)_minmax(0,1.5fr)_minmax(9rem,1.25fr)]";
+
+function PickingLineQuantityEditor({
+  value,
+  disabled,
+  label,
+  onSave,
+}: {
+  value: string;
+  disabled: boolean;
+  label: string;
+  onSave: (quantity: number) => Promise<boolean>;
+}) {
+  const parsedValue = Number(value);
+  const normalizedValue = Number.isInteger(parsedValue) && parsedValue > 0 ? parsedValue : 1;
+  const [draft, setDraft] = useState(normalizedValue);
+  const [saving, setSaving] = useState(false);
+
+  return (
+    <div onClick={(event) => event.stopPropagation()}>
+      <QuantitySelect
+        value={draft}
+        onChange={(quantity) => {
+          setDraft(quantity);
+          setSaving(true);
+          void onSave(quantity).then((saved) => {
+            if (!saved) setDraft(normalizedValue);
+          }).finally(() => setSaving(false));
+        }}
+        disabled={disabled || saving}
+        ariaLabel={`Ποσότητα για ${label}`}
+        compact
+        className="w-full"
+      />
+    </div>
+  );
+}
+
+function PickingLineCommentEditor({
+  value,
+  disabled,
+  label,
+  onSave,
+  onDelete,
+}: {
+  value: string;
+  disabled: boolean;
+  label: string;
+  onSave: (comment: string) => Promise<boolean>;
+  onDelete: () => Promise<boolean>;
+}) {
+  const [draft, setDraft] = useState(value);
+  const [saving, setSaving] = useState(false);
+  const changed = draft.trim() !== value;
+
+  const save = async () => {
+    if (!changed || disabled || saving) return;
+    setSaving(true);
+    const saved = await onSave(draft);
+    if (!saved) setDraft(value);
+    setSaving(false);
+  };
+
+  return (
+    <div
+      className="col-start-4 row-start-1 flex min-w-0 items-center gap-1.5 sm:col-start-6"
+      onClick={(event) => event.stopPropagation()}
+    >
+      <input
+        type="text"
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") void save();
+          if (event.key === "Escape") setDraft(value);
+        }}
+        disabled={disabled || saving}
+        placeholder="Σχόλιο γραμμής..."
+        aria-label={`Σχόλιο γραμμής για ${label}`}
+        className="h-8 min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-700 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+      />
+      <button
+        type="button"
+        onClick={() => void save()}
+        disabled={!changed || disabled || saving}
+        title="Αποθήκευση σχολίου γραμμής"
+        aria-label={`Αποθήκευση σχολίου γραμμής για ${label}`}
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-brand-200 bg-brand-50 text-brand-600 transition hover:bg-brand-100 disabled:border-gray-200 disabled:bg-gray-50 disabled:text-gray-300 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300 dark:disabled:border-gray-700 dark:disabled:bg-gray-800 dark:disabled:text-gray-600"
+      >
+        {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          if (!window.confirm(`Διαγραφή γραμμής ${label} από το SoftOne;`)) return;
+          setSaving(true);
+          void onDelete().finally(() => setSaving(false));
+        }}
+        disabled={disabled || saving}
+        title="Διαγραφή γραμμής"
+        aria-label={`Διαγραφή γραμμής ${label}`}
+        className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-error-500 ring-1 ring-inset ring-error-200 transition hover:bg-error-50 disabled:opacity-50 dark:text-error-400 dark:ring-error-500/30 dark:hover:bg-error-500/10"
+      >
+        <Trash2 className="size-3.5" />
+      </button>
+    </div>
+  );
+}
 
 function PickingOrderDetailsPanel({
   order,
@@ -296,6 +413,9 @@ function PickingOrderDetailsPanel({
   pickedDetailKeys,
   onToggleDetailPicked,
   footerAction,
+  editableLines,
+  editingDisabled = false,
+  onUpdateLine,
   insetClassName = "px-3",
 }: {
   order: PickingListOrder;
@@ -303,6 +423,9 @@ function PickingOrderDetailsPanel({
   pickedDetailKeys?: ReadonlySet<string>;
   onToggleDetailPicked?: (detailKey: string) => void;
   footerAction?: ReactNode;
+  editableLines?: PickingListDocumentLine[];
+  editingDisabled?: boolean;
+  onUpdateLine?: (payload: PickingListLineUpdatePayload) => Promise<boolean>;
   /** Horizontal padding for every band, so backgrounds run edge to edge. */
   insetClassName?: string;
 }) {
@@ -331,11 +454,16 @@ function PickingOrderDetailsPanel({
   ).length;
   const progressLabel = `${pickedCount}/${lines.length}`;
   const allPicked = pickedCount === lines.length;
+  const editableLineByNumber = new Map(
+    editableLines?.map((line) => [line.lineNumber, line]) ?? []
+  );
+  const detailGrid = onUpdateLine ? EDITABLE_PICKING_DETAIL_GRID : PICKING_DETAIL_GRID;
+  const detailSpan = onUpdateLine ? "col-span-3" : "col-span-2";
 
   return (
     <div className="bg-white dark:bg-gray-900">
       <div
-        className={`${PICKING_DETAIL_GRID} ${insetClassName} border-y border-gray-200 bg-gray-50 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400`}
+        className={`${detailGrid} ${insetClassName} border-y border-gray-200 bg-gray-50 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400`}
       >
         <span
           className="text-center tabular-nums text-gray-700 dark:text-gray-200"
@@ -350,6 +478,7 @@ function PickingOrderDetailsPanel({
         <span className="col-span-2 sm:hidden">
           ΚΩΔΙΚΟΣ · ΘΕΣΗ · ΠΟΣ
         </span>
+        {onUpdateLine && <span>ΣΧΟΛΙΟ</span>}
       </div>
 
       <ul className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -358,16 +487,18 @@ function PickingOrderDetailsPanel({
           const picked = pickedDetailKeys?.has(detailKey);
           const detailLabel =
             detail.description || detail.code || `${index + 1}`;
+          const editableLine = editableLineByNumber.get(detail.lineNumber);
+          const displayedQuantity = editableLine?.quantity ?? detail.quantity;
 
           return (
             <li
-              key={`${detail.lineNumber}-${detail.code}-${index}`}
+              key={detailKey}
               onClick={onToggleDetailPicked && (() => {
                 if (window.getSelection()?.toString()) return;
                 onToggleDetailPicked(detailKey);
               })}
               className={[
-                PICKING_DETAIL_GRID,
+                detailGrid,
                 insetClassName,
                 "gap-y-1 py-2 transition-colors",
                 onToggleDetailPicked ? "cursor-pointer" : "",
@@ -391,20 +522,37 @@ function PickingOrderDetailsPanel({
                 <CopyCodeButton code={detail.code} className="h-6 w-6" />
               </span>
 
-              <span
-                className={[
-                  "text-right text-base font-bold tabular-nums",
-                  picked
-                    ? "text-gray-400 dark:text-gray-500"
-                    : "text-brand-700 dark:text-brand-300",
-                ].join(" ")}
-              >
-                {detail.quantity || "0"}
-              </span>
+              {editableLine && onUpdateLine ? (
+                <PickingLineQuantityEditor
+                  key={`${editableLine.lineNumber}-qty-${displayedQuantity}`}
+                  value={displayedQuantity}
+                  disabled={editingDisabled}
+                  label={detailLabel}
+                  onSave={(quantity) => onUpdateLine({
+                    findoc: order.findoc,
+                    branch: order.branch,
+                    lineNumber: editableLine.lineNumber,
+                    action: "update",
+                    quantity,
+                  })}
+                />
+              ) : (
+                <span
+                  className={[
+                    "text-right text-base font-bold tabular-nums",
+                    picked
+                      ? "text-gray-400 dark:text-gray-500"
+                      : "text-brand-700 dark:text-brand-300",
+                  ].join(" ")}
+                >
+                  {displayedQuantity || "0"}
+                </span>
+              )}
 
               <div
                 className={[
-                  "col-span-2 col-start-2 flex flex-wrap gap-1 sm:col-span-1 sm:col-start-auto",
+                  detailSpan,
+                  "col-start-2 flex flex-wrap gap-1 sm:col-span-1 sm:col-start-auto",
                   picked ? "opacity-50" : "",
                 ].join(" ")}
               >
@@ -424,7 +572,8 @@ function PickingOrderDetailsPanel({
 
               <p
                 className={[
-                  "col-span-2 col-start-2 break-words text-xs leading-5 sm:col-span-1 sm:col-start-auto sm:text-sm",
+                  detailSpan,
+                  "col-start-2 break-words text-xs leading-5 sm:col-span-1 sm:col-start-auto sm:text-sm",
                   picked
                     ? "text-gray-400 dark:text-gray-500"
                     : "text-gray-600 dark:text-gray-300",
@@ -432,6 +581,28 @@ function PickingOrderDetailsPanel({
               >
                 {detail.description || "—"}
               </p>
+
+              {editableLine && onUpdateLine ? (
+                <PickingLineCommentEditor
+                  key={`${editableLine.lineNumber}-comment-${editableLine.comment}`}
+                  value={editableLine.comment}
+                  disabled={editingDisabled}
+                  label={detailLabel}
+                  onSave={(comment) => onUpdateLine({
+                    findoc: order.findoc,
+                    branch: order.branch,
+                    lineNumber: editableLine.lineNumber,
+                    action: "update",
+                    comment,
+                  })}
+                  onDelete={() => onUpdateLine({
+                    findoc: order.findoc,
+                    branch: order.branch,
+                    lineNumber: editableLine.lineNumber,
+                    action: "delete",
+                  })}
+                />
+              ) : null}
             </li>
           );
         })}
@@ -765,6 +936,11 @@ export function PickingOrderCard({
   onPrintOrder,
   picking,
 }: PickingOrderCardProps) {
+  const documentQuery = usePickingListDocumentQuery(
+    order.findoc,
+    order.branch,
+    expanded && Boolean(picking)
+  );
   const safeFindoc = order.findoc.replace(/[^a-zA-Z0-9_-]/g, "-");
   const detailsId = `picking-list-details-${safeFindoc}`;
   const submittedMinutesAgo = formatMinutesAgoEl(order.submittedAt, nowMs);
@@ -772,6 +948,15 @@ export function PickingOrderCard({
   const showRetailCustomerName = shouldShowRetailCustomerName(order);
   const displayedComments = formatPickingOrderComments(order.comments);
   const orderTypeOption = getPickingOrderTypeOption(getPickingOrderType(order));
+
+  useEffect(() => {
+    if (!documentQuery.error) return;
+    toast.error(
+      documentQuery.error instanceof Error
+        ? documentQuery.error.message
+        : "Αποτυχία φόρτωσης γραμμών παραγγελίας."
+    );
+  }, [documentQuery.error]);
 
   return (
     <article
@@ -871,6 +1056,11 @@ export function PickingOrderCard({
           <div className="min-w-0 space-y-1.5 xl:order-5">
             <div className="flex flex-wrap items-center gap-1.5">
               <PickingOrderTypeBadge order={order} />
+              {picking && order.findoc && (
+                <span className="text-xs font-medium tabular-nums text-gray-600 dark:text-gray-300">
+                  FINDOC {order.findoc}
+                </span>
+              )}
               {!picking && <StatusBadge status={order.status} className="py-1.5 text-xs" />}
             </div>
             {order.comments ? (
@@ -925,6 +1115,11 @@ export function PickingOrderCard({
             activeBranch={picking?.activeBranch ?? order.branch}
             pickedDetailKeys={picking?.pickedDetailKeys}
             onToggleDetailPicked={picking?.onToggleDetailPicked}
+            editableLines={picking ? documentQuery.data?.lines : undefined}
+            editingDisabled={Boolean(
+              picking?.updating || documentQuery.isFetching || documentQuery.data?.readOnly
+            )}
+            onUpdateLine={picking?.onUpdateLine}
             footerAction={
               picking && <PickingCompletionButton
                 order={order}
@@ -959,6 +1154,8 @@ export default function PickingListClient() {
   const orders = data ?? EMPTY_PICKING_ORDERS;
   const { mutateAsync: updatePickingListOrder } =
     useUpdatePickingListOrderMutation(statusFilter);
+  const { mutateAsync: updatePickingListLine } =
+    useUpdatePickingListLineMutation(statusFilter);
   const { mutateAsync: deletePickingListOrder } =
     useDeletePickingListOrderMutation(statusFilter);
   const [searchTerm, setSearchTerm] = useSessionState(
@@ -1268,6 +1465,41 @@ export default function PickingListClient() {
     [persistOrderUpdate, refetch]
   );
 
+  const handleUpdateLine = useCallback(
+    async (payload: PickingListLineUpdatePayload) => {
+      const { findoc } = payload;
+      if (inFlightFindocs.current.has(findoc)) return false;
+
+      inFlightFindocs.current.add(findoc);
+      setUpdatingFindocs((current) => new Set(current).add(findoc));
+      try {
+        const response = await updatePickingListLine(payload);
+        toast.success(
+          response.message ||
+            (payload.action === "delete"
+              ? "Η γραμμή διαγράφηκε."
+              : "Η γραμμή ενημερώθηκε.")
+        );
+        return true;
+      } catch (error) {
+        toast.error(
+          error instanceof Error
+            ? error.message
+            : "Αποτυχία ενημέρωσης γραμμής."
+        );
+        return false;
+      } finally {
+        inFlightFindocs.current.delete(findoc);
+        setUpdatingFindocs((current) => {
+          const next = new Set(current);
+          next.delete(findoc);
+          return next;
+        });
+      }
+    },
+    [updatePickingListLine]
+  );
+
   const handleCompleteSelectedOrders = useCallback(async () => {
     if (
       selectedVisibleOrders.length === 0 ||
@@ -1321,6 +1553,7 @@ export default function PickingListClient() {
 
   const handleDeleteSelectedOrders = useCallback(async () => {
     if (selectedVisibleOrders.length === 0 || deletingSelected) return;
+    if (selectedVisibleOrders.some((order) => inFlightFindocs.current.has(order.findoc))) return;
 
     const count = selectedVisibleOrders.length;
     const confirmed = window.confirm(
@@ -1330,6 +1563,7 @@ export default function PickingListClient() {
     );
     if (!confirmed) return;
 
+    selectedVisibleOrders.forEach((order) => inFlightFindocs.current.add(order.findoc));
     setDeletingSelected(true);
 
     try {
@@ -1377,6 +1611,7 @@ export default function PickingListClient() {
 
       await refetch();
     } finally {
+      selectedVisibleOrders.forEach((order) => inFlightFindocs.current.delete(order.findoc));
       setDeletingSelected(false);
     }
   }, [
@@ -1445,6 +1680,7 @@ export default function PickingListClient() {
                       selectedVisibleCount === 0 ||
                       deletingSelected ||
                       bulkUpdating ||
+                      selectedVisibleOrders.some((order) => updatingFindocs.has(order.findoc)) ||
                       isLoading
                     }
                     title={
@@ -1605,11 +1841,13 @@ export default function PickingListClient() {
                       activeBranch,
                       selected: selectedFindocs.has(order.findoc),
                       pickedDetailKeys,
-                      updating: updatingFindocs.has(order.findoc),
+                      updating: updatingFindocs.has(order.findoc) ||
+                        (deletingSelected && selectedFindocs.has(order.findoc)),
                       onToggleSelected: toggleSelected,
                       onToggleDetailPicked: toggleDetailPicked,
                       onSaveComment: handleSaveComment,
                       onAdvanceStatus: handleAdvanceStatus,
+                      onUpdateLine: handleUpdateLine,
                     }}
                   />
                 ))}

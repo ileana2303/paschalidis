@@ -135,6 +135,7 @@ export type PickingListLine = {
   THESIS1?: string;
   THESIS2?: string;
   THESIS3?: string;
+  COMMENTS1?: string;
 };
 
 export type PickingListDetail = {
@@ -142,9 +143,38 @@ export type PickingListDetail = {
   code: string;
   description: string;
   quantity: string;
+  comment: string;
   positions: string[];
   positionsByLocation: Record<StorageThesi, string>;
 };
+
+export type PickingListDocumentLine = {
+  lineNumber: string;
+  material: string;
+  code: string;
+  description: string;
+  quantity: string;
+  lineValue: string;
+  comment: string;
+};
+
+export type PickingListDocumentResponse = {
+  success: boolean;
+  message?: string;
+  readOnly?: boolean;
+  lines: PickingListDocumentLine[];
+};
+
+export type PickingListLineUpdatePayload = {
+  findoc: string;
+  branch: string;
+  lineNumber: string;
+  action: "update" | "delete";
+  quantity?: number;
+  comment?: string;
+};
+
+export type PickingListLineUpdateResponse = PickingListDocumentResponse;
 
 export type PickingListOrder = {
   findoc: string;
@@ -237,6 +267,7 @@ function toDetail(row: PickingListLine): PickingListDetail | null {
   const code = text(row.DETAIL_CODE);
   const description = text(row.DETAIL_EIDOS);
   const quantity = text(row.Qty1);
+  const comment = text(row.COMMENTS1);
   const positionsByLocation = {
     P: text(row.THESIS1),
     C: text(row.THESIS2),
@@ -253,6 +284,7 @@ function toDetail(row: PickingListLine): PickingListDetail | null {
     code,
     description,
     quantity,
+    comment,
     positions,
     positionsByLocation,
   };

@@ -13,7 +13,11 @@ import {
   isPickingStatus,
   type PickingListDeletePayload,
   type PickingListDeleteResponse,
+  type PickingListDocumentLine,
+  type PickingListDocumentResponse,
   type PickingListLine,
+  type PickingListLineUpdatePayload,
+  type PickingListLineUpdateResponse,
   type PickingListResponse,
   type PickingListUpdatePayload,
   type PickingListUpdateResponse,
@@ -23,6 +27,8 @@ import {
 const S1_APP_ID = "1305";
 const DEFAULT_SQL_NAME = "PICKING_LIST_TO_DO";
 const FILTERED_SQL_NAME = "PICKING_W_FILTER";
+const PICKING_DOCUMENT_LOCATE_INFO =
+  "SALDOC:TRDR,SERIES,PAYMENT,SUMAMNT;ITELINES:LINENUM,MTRL,MTRL_ITEM_CODE,MTRL_ITEM_NAME,QTY1,LINEVAL,COMMENTS1";
 
 async function getAccessError(req: NextRequest, read = false) {
   const session = await verifySessionToken(req.cookies.get(SESSION_COOKIE_NAME)?.value);
@@ -48,6 +54,80 @@ function getUpstreamMessage(data: unknown, fallback: string) {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function valueAsText(value: unknown) {
+  return value == null ? "" : String(value).trim();
+}
+
+function toDocumentLine(row: Record<string, unknown>): PickingListDocumentLine {
+  return {
+    lineNumber: valueAsText(row.LINENUM),
+    material: valueAsText(row.MTRL),
+    code: valueAsText(row.MTRL_ITEM_CODE),
+    description: valueAsText(row.MTRL_ITEM_NAME),
+    quantity: valueAsText(row.QTY1),
+    lineValue: valueAsText(row.LINEVAL),
+    comment: valueAsText(row.COMMENTS1),
+  };
+}
+
+async function readDocumentLines(clientID: string, findoc: string) {
+  const document = await getSoftOneData<{ ITELINES?: unknown[] }>({
+    clientID,
+    appId: S1_APP_ID,
+    object: "SALDOC",
+    key: findoc,
+    locateInfo: PICKING_DOCUMENT_LOCATE_INFO,
+  });
+
+  const rows = document.data?.ITELINES;
+  if (!Array.isArray(rows) || !rows.every(isRecord)) {
+    throw new SoftOneServiceError("Μη έγκυρες γραμμές παραγγελίας από το ERP.", 502);
+  }
+  return { rows, readOnly: document.readOnly };
+}
+
+export async function GET(req: NextRequest) {
+  try {
+    const accessError = await getAccessError(req);
+    if (accessError) return accessError;
+
+    const findoc = req.nextUrl.searchParams.get("findoc")?.trim() ?? "";
+    const branch = req.nextUrl.searchParams.get("branch")?.trim() ?? "";
+    if (!findoc || !branch) {
+      return NextResponse.json(
+        { success: false, message: "Μη έγκυρα στοιχεία παραγγελίας.", lines: [] },
+        { status: 400 }
+      );
+    }
+
+    const clientID = getSoftOneClientID(branch);
+    if (!clientID) {
+      return NextResponse.json(
+        { success: false, message: "Δεν έχει ρυθμιστεί ο πελάτης SoftOne.", lines: [] },
+        { status: 500 }
+      );
+    }
+
+    const { rows, readOnly } = await readDocumentLines(clientID, findoc);
+    const response: PickingListDocumentResponse = {
+      success: true,
+      readOnly,
+      lines: rows.map(toDocumentLine),
+    };
+    return NextResponse.json(response);
+  } catch (error) {
+    console.error("[picking-list:document] Server error", error);
+    return NextResponse.json(
+      {
+        success: false,
+        message: error instanceof Error ? error.message : "Σφάλμα διακομιστή.",
+        lines: [],
+      },
+      { status: error instanceof SoftOneServiceError ? error.status : 500 }
+    );
+  }
 }
 
 function normalizeRow(row: Record<string, unknown>): PickingListLine {
@@ -359,6 +439,131 @@ export async function PATCH(req: NextRequest) {
           error instanceof Error ? error.message : "Σφάλμα διακομιστή.",
       },
       { status: 500 }
+    );
+  }
+}
+
+export async function PUT(req: NextRequest) {
+  try {
+    const accessError = await getAccessError(req);
+    if (accessError) return accessError;
+
+    const rawBody: unknown = await req.json().catch(() => null);
+    const body = (isRecord(rawBody) ? rawBody : {}) as Partial<PickingListLineUpdatePayload>;
+    const findoc = String(body.findoc ?? "").trim();
+    const branch = String(body.branch ?? "").trim();
+    const lineNumber = String(body.lineNumber ?? "").trim();
+    const action = body.action;
+    const hasQuantity = Object.prototype.hasOwnProperty.call(body, "quantity");
+    const hasComment = Object.prototype.hasOwnProperty.call(body, "comment");
+    const quantity = body.quantity;
+
+    if (
+      !findoc ||
+      !branch ||
+      !lineNumber ||
+      (action !== "update" && action !== "delete") ||
+      (action === "update" && !hasQuantity && !hasComment) ||
+      (hasQuantity && (typeof quantity !== "number" || !Number.isSafeInteger(quantity) || quantity <= 0)) ||
+      (hasComment && typeof body.comment !== "string")
+    ) {
+      return NextResponse.json(
+        { success: false, message: "Μη έγκυρα δεδομένα γραμμής.", lines: [] },
+        { status: 400 }
+      );
+    }
+
+    const clientID = getSoftOneClientID(branch);
+    if (!clientID) {
+      return NextResponse.json(
+        { success: false, message: "Δεν έχει ρυθμιστεί ο πελάτης setData SoftOne.", lines: [] },
+        { status: 500 }
+      );
+    }
+
+    const { rows, readOnly } = await readDocumentLines(clientID, findoc);
+    const currentLines = rows.map(toDocumentLine);
+    if (readOnly) {
+      return NextResponse.json(
+        { success: false, message: "Η παραγγελία είναι μόνο για ανάγνωση στο SoftOne.", lines: currentLines },
+        { status: 409 }
+      );
+    }
+
+    const lineIndex = currentLines.findIndex((line) => line.lineNumber === lineNumber);
+    if (lineIndex < 0) {
+      return NextResponse.json(
+        { success: false, message: "Η γραμμή δεν βρέθηκε στο SoftOne.", lines: currentLines },
+        { status: 404 }
+      );
+    }
+
+    const nextLines = action === "delete"
+      ? rows.filter((_, index) => index !== lineIndex)
+      : rows.map((line, index) =>
+          index === lineIndex
+            ? {
+                ...line,
+                ...(hasQuantity ? { QTY1: String(quantity) } : {}),
+                ...(hasComment ? { COMMENTS1: body.comment?.trim() } : {}),
+              }
+            : line
+        );
+
+    const upstreamResponse = await postSoftOne({
+      service: "setData",
+      clientID,
+      appId: S1_APP_ID,
+      OBJECT: "SALDOC",
+      FORM: "",
+      KEY: findoc,
+      data: { ITELINES: nextLines },
+    });
+
+    if (!upstreamResponse.ok) {
+      const errorText = await upstreamResponse.text();
+      console.error("[picking-list:line-update] Upstream error body:", errorText);
+      return NextResponse.json(
+        {
+          success: false,
+          message: `Αποτυχία επικοινωνίας με το ERP (HTTP ${upstreamResponse.status}).`,
+          lines: currentLines,
+        },
+        { status: upstreamResponse.status }
+      );
+    }
+
+    const upstreamData = await parseJsonWithEncodingFallback<{
+      success?: boolean;
+      message?: string;
+    }>(upstreamResponse);
+    if (upstreamData?.success !== true) {
+      return NextResponse.json(
+        {
+          success: false,
+          message: getUpstreamMessage(upstreamData, "Αποτυχία ενημέρωσης γραμμής."),
+          lines: currentLines,
+        },
+        { status: 502 }
+      );
+    }
+
+    const response: PickingListLineUpdateResponse = {
+      success: true,
+      message: upstreamData.message ??
+        (action === "delete" ? "Η γραμμή διαγράφηκε." : "Η γραμμή ενημερώθηκε."),
+      lines: nextLines.map(toDocumentLine),
+    };
+    return NextResponse.json(response);
+  } catch (error) {
+    console.error("[picking-list:line-update] Server error", error);
+    return NextResponse.json(
+      {
+        success: false,
+        message: error instanceof Error ? error.message : "Σφάλμα διακομιστή.",
+        lines: [],
+      },
+      { status: error instanceof SoftOneServiceError ? error.status : 500 }
     );
   }
 }
