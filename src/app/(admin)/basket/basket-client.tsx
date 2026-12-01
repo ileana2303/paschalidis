@@ -29,6 +29,7 @@ import toast from "react-hot-toast";
 import { useSessionState } from "@/hooks/useSessionState";
 import { useCan } from "@/hooks/usePermissions";
 import { parseSoftOneNumber } from "@/lib/utils/number";
+import { getCustomerUnitPriceLabel } from "@/lib/utils/customer-price-tier";
 import { executeAutomaticPriceTiers } from "@/lib/api-client/price-tiers";
 
 type ReceiptType = "receipt" | "invoice";
@@ -553,7 +554,7 @@ export default function BasketClient() {
     const customerName = selectedCustomer?.NAME ?? (urlTrdr ? `TRDR ${urlTrdr}` : "—");
 
     return (
-        <div className="flex min-h-[calc(100dvh-8rem)] min-w-0 max-w-full flex-col md:min-h-[calc(100dvh-9rem)] xl:h-[calc(100dvh-9rem)] xl:min-h-0 xl:overflow-hidden">
+        <div className="flex min-h-[calc(100dvh-8rem)] min-w-0 max-w-full flex-col md:min-h-[calc(100dvh-9rem)] 2xl:h-[calc(100dvh-9rem)] 2xl:min-h-0 2xl:overflow-hidden">
             <div className="shrink-0">
                 <PageBreadcrumb
                     pageTitle={`Καλάθι ${customerName}`}
@@ -562,9 +563,10 @@ export default function BasketClient() {
                 />
             </div>
 
-            <div className="flex min-h-0 min-w-0 max-w-full flex-1 flex-col gap-5 xl:flex-row">
+            <div className="flex min-w-0 max-w-full flex-col gap-4 2xl:min-h-0 2xl:flex-1 2xl:flex-row">
                 <BasketTable
                     items={basketItems}
+                    unitPriceLabel={getCustomerUnitPriceLabel(selectedCustomer)}
                     selectedItems={selectedItems}
                     onToggleItem={toggleItem}
                     onToggleAll={handleToggleAllItems}
@@ -631,6 +633,7 @@ export default function BasketClient() {
                     onRequestPrice={canRequestPrice ? handleRequestPrice : undefined}
                     submittingRequestedPrices={submittingRequestedPrices}
                     fitContentWhenStacked
+                    wideLayoutBreakpoint="2xl"
                 />
             </div>
         </div>

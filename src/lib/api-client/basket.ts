@@ -15,6 +15,7 @@ import type {
 import { httpClient } from "@/lib/http/client";
 import type { BasketOrderRequestBody } from "@/lib/orders/customer-basket/submit-basket-order";
 import { getBasketItemEffectivePrice } from "@/lib/utils/basket-helpers";
+import { getBasketDiscountOriginalPrice } from "@/lib/utils/basket-discount-display";
 
 // PAYMENT / TRUCKS / SHIPKIND / SOCASH / SERIES are decided server-side in
 // lib/orders/customer-basket/basket-constants.ts - the UI only sends who and what.
@@ -65,7 +66,13 @@ export async function fetchBasketItems(trdr: string): Promise<BasketResponse> {
         throw new Error(data.message ?? 'Αποτυχία φόρτωσης καλαθιού.');
     }
 
-    return data;
+    return {
+        ...data,
+        rows: (data.rows ?? []).map((item) => ({
+            ...item,
+            discountOriginalPrice: getBasketDiscountOriginalPrice(item),
+        })),
+    };
 }
 
 export async function addItemToBasket(

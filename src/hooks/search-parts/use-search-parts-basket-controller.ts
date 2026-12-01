@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isAxiosError } from "axios";
 import {
     getBasketItemBasePrice,
+    getBasketItemEffectivePrice,
     getBasketItemId,
     getBasketItemLineTotal,
     getBasketItemQty,
@@ -22,7 +23,15 @@ import {
     useUpdateBasketItemQtyMutation,
     useUpdateRequestedPriceRequestMutation,
 } from "@/hooks/queries/useApiMutations";
-import { getCustomerBasketUnitPrice } from "@/lib/utils/customer-price-tier";
+import {
+    applyCustomerDiscount,
+    getCustomerBasketUnitPrice,
+    parseCustomerDiscountPercentage,
+} from "@/lib/utils/customer-price-tier";
+import {
+    getBasketDiscountOriginalPrice,
+    saveBasketDiscountDisplay,
+} from "@/lib/utils/basket-discount-display";
 import {
     recreateBasketLineForLowerPriceRequest,
     shouldRecreateBasketLineForLowerPriceRequest,
@@ -61,12 +70,13 @@ export function useSearchPartsBasketController({
     const [quantities, setQuantities] = useState<Record<string, number>>({});
     const [addingToBasket, setAddingToBasket] = useState<Set<string>>(new Set());
     const [requestedPrices, setRequestedPrices] = useState<Record<string, string>>({});
+    const [discountPercentages, setDiscountPercentages] = useState<Record<string, string>>({});
     const [basketLineRequestedPrices, setBasketLineRequestedPrices] = useState<Record<string, string>>({});
     const [submittingRequestedPrices, setSubmittingRequestedPrices] = useState<Set<string>>(new Set());
     const [submittingBasketLineRequestedPrices, setSubmittingBasketLineRequestedPrices] = useState<Set<string>>(new Set());
     const [removingBasketItems, setRemovingBasketItems] = useState<Set<string>>(new Set());
     const [removingSelectedBasketItems, setRemovingSelectedBasketItems] = useState(false);
-    const basketLoadInFlightRef = useRef<Promise<void> | null>(null);
+    const basketLoadInFlightRef = useRef<Promise<IBasket | undefined> | null>(null);
     const basketLoadInFlightTrdrRef = useRef<string | null>(null);
     const basketLoadInFlightIdRef = useRef<number | null>(null);
     const basketRequestIdRef = useRef(0);
@@ -102,9 +112,11 @@ export function useSearchPartsBasketController({
     }, []);
 
     const findBasketItem = useCallback((item: IItem): IBasketItem | undefined => {
-        return basket?.items.find((basketItem) =>
-            basketItem.MTRL === item.MTRL || basketItem.CODE === item.ITEM_CODE
-        );
+        const mtrl = String(item.MTRL ?? "").trim();
+        const itemCode = String(item.ITEM_CODE ?? "").trim();
+        return basket?.items.find((line) => mtrl && line.MTRL.trim() === mtrl) ??
+            basket?.items.find((line) => itemCode &&
+                (line.CODE.trim() === itemCode || line.ITEM_CODE?.trim() === itemCode));
     }, [basket?.items]);
 
     const reloadBasketLine = useCallback(
@@ -174,6 +186,7 @@ export function useSearchPartsBasketController({
                 const nextBasket = normalizeBasket(data);
                 setBasket(nextBasket);
                 setSelectedItems(new Set(nextBasket.items.map((item) => getBasketItemId(item))));
+                return nextBasket;
             } catch (error) {
                 if (basketRequestIdRef.current !== requestId) {
                     return;
@@ -218,6 +231,7 @@ export function useSearchPartsBasketController({
                 setBasketError("");
                 setSelectedItems(new Set());
                 setRequestedPrices({});
+                setDiscountPercentages({});
                 setBasketLineRequestedPrices({});
                 setSubmittingRequestedPrices(new Set());
                 setSubmittingBasketLineRequestedPrices(new Set());
@@ -236,6 +250,7 @@ export function useSearchPartsBasketController({
             setNotes("");
             setSelectedItems(new Set());
             setRequestedPrices({});
+            setDiscountPercentages({});
             setBasketLineRequestedPrices({});
             setSubmittingRequestedPrices(new Set());
             setSubmittingBasketLineRequestedPrices(new Set());
@@ -258,24 +273,46 @@ export function useSearchPartsBasketController({
         }
 
         const basketItem = findBasketItem(item);
-        const basketUnitPrice = getCustomerBasketUnitPrice(item, customer);
-        if (!basketItem && basketUnitPrice <= 0) {
+        const baseBasketUnitPrice = getCustomerBasketUnitPrice(item, customer);
+        const hasDiscountOverride = Object.prototype.hasOwnProperty.call(
+            discountPercentages,
+            item.ITEM_CODE
+        );
+        const discountInput = discountPercentages[item.ITEM_CODE] ?? "";
+        const discountPercentage = discountInput.trim()
+            ? parseCustomerDiscountPercentage(discountInput)
+            : 0;
+
+        if (hasDiscountOverride && discountPercentage == null) {
+            toast.error("Η έκπτωση πρέπει να είναι από 0 έως 100%.");
+            return;
+        }
+
+        const basketUnitPrice = applyCustomerDiscount(
+            baseBasketUnitPrice,
+            discountPercentage ?? 0
+        );
+        const shouldUpdatePrice = basketItem != null && hasDiscountOverride &&
+            (getBasketItemBasePrice(basketItem) !== basketUnitPrice ||
+                getBasketItemEffectivePrice(basketItem) !== basketUnitPrice);
+        if ((!basketItem || shouldUpdatePrice) && basketUnitPrice <= 0) {
             toast.error("Το είδος δεν έχει διαθέσιμη τιμή για τον πελάτη.");
             return;
         }
 
         const basketQtyFallback = basketItem ? Math.max(1, getBasketItemQty(basketItem)) : 1;
         const requestedQty = Math.max(1, getQuantity(item.ITEM_CODE, basketQtyFallback));
+        const needsStock = !basketItem || requestedQty !== basketQtyFallback;
 
         const branchStock = Math.max(
             0,
             Math.floor(parseStockValue(getItemFieldValue(item, `YP${currentBranchCode}`)))
         );
-        if (branchStock <= 0) {
+        if (needsStock && branchStock <= 0) {
             toast.error("Το είδος δεν έχει απόθεμα στο κατάστημά σας.");
             return;
         }
-        if (requestedQty > branchStock) {
+        if (needsStock && requestedQty > branchStock) {
             toast.error(`Διαθέσιμα στο κατάστημά σας μόνο ${branchStock} τεμ.`);
             return;
         }
@@ -289,6 +326,9 @@ export function useSearchPartsBasketController({
                 await updateBasketItemQty({
                     BASKETID: basketItem.BASKETID,
                     QTY: requestedQty,
+                    ...(shouldUpdatePrice
+                        ? { PRICE_ERP: basketUnitPrice, PRICE_REQ: 0 }
+                        : {}),
                 });
             } else {
                 await addItemToBasket({
@@ -306,11 +346,52 @@ export function useSearchPartsBasketController({
                 });
             }
 
+            const isNewDiscountedLine = !basketItem && basketUnitPrice < baseBasketUnitPrice &&
+                discountPercentage != null && discountPercentage > 0;
+            if ((shouldUpdatePrice || isNewDiscountedLine) &&
+                basketLoadInFlightTrdrRef.current === String(customer.TRDR).trim()) {
+                await basketLoadInFlightRef.current;
+            }
+            const savedBasket = await loadBasket(customer.TRDR);
+            const matchingLines = savedBasket?.items.filter((line) => basketItem
+                ? line.BASKETID === basketItem.BASKETID
+                : (
+                    String(line.MTRL).trim() === String(item.MTRL).trim() &&
+                    getBasketItemBasePrice(line) === basketUnitPrice
+                )
+            ) ?? [];
+            const savedLine = matchingLines.length === 1 ? matchingLines[0] : undefined;
+
+            if (shouldUpdatePrice &&
+                (!savedLine || getBasketItemBasePrice(savedLine) !== basketUnitPrice ||
+                    getBasketItemEffectivePrice(savedLine) !== basketUnitPrice)) {
+                toast.error("Δεν επιβεβαιώθηκε η νέα τιμή στο καλάθι. Δοκιμάστε ξανά.");
+                return;
+            }
+
+            if (savedLine && (shouldUpdatePrice || isNewDiscountedLine)) {
+                saveBasketDiscountDisplay(savedLine, baseBasketUnitPrice, basketUnitPrice);
+                const discountOriginalPrice = getBasketDiscountOriginalPrice(savedLine);
+                setBasket((current) => {
+                    if (!current) return current;
+
+                    return {
+                        ...current,
+                        items: current.items.map((line) =>
+                            line.TRDR === savedLine.TRDR && line.BASKETID === savedLine.BASKETID &&
+                            getBasketItemBasePrice(line) === basketUnitPrice
+                                ? { ...line, discountOriginalPrice }
+                                : line
+                        ),
+                    };
+                });
+            }
             clearQuantityOverride(item.ITEM_CODE);
-            await loadBasket(customer.TRDR);
             toast.success(
                 basketItem
-                    ? "Η ποσότητα στο καλάθι ενημερώθηκε."
+                    ? shouldUpdatePrice
+                        ? "Η τιμή και η ποσότητα στο καλάθι ενημερώθηκαν."
+                        : "Η ποσότητα στο καλάθι ενημερώθηκε."
                     : "Το είδος προστέθηκε στο καλάθι."
             );
         } catch (error) {
@@ -340,6 +421,7 @@ export function useSearchPartsBasketController({
         clearQuantityOverride,
         currentBranchCode,
         customer,
+        discountPercentages,
         findBasketItem,
         getQuantity,
         loadBasket,
@@ -587,6 +669,13 @@ export function useSearchPartsBasketController({
         }));
     }, []);
 
+    const setDiscountPercentageValue = useCallback((itemCode: string, value: string) => {
+        setDiscountPercentages((prev) => ({
+            ...prev,
+            [itemCode]: value,
+        }));
+    }, []);
+
     const setBasketLineRequestedPriceValue = useCallback((uid: string, value: string) => {
         setBasketLineRequestedPrices((prev) => ({
             ...prev,
@@ -812,6 +901,7 @@ export function useSearchPartsBasketController({
         sendingOrder,
         addingToBasket,
         requestedPrices,
+        discountPercentages,
         basketLineRequestedPrices,
         submittingRequestedPrices,
         submittingBasketLineRequestedPrices,
@@ -821,6 +911,7 @@ export function useSearchPartsBasketController({
         setQuantity,
         findBasketItem,
         setRequestedPriceValue,
+        setDiscountPercentageValue,
         setBasketLineRequestedPriceValue,
         formatPrice,
         handleAddToBasket,

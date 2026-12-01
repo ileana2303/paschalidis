@@ -76,6 +76,25 @@ export function getCustomerBasketUnitPrice(
     return unitPrice != null && unitPrice > 0 ? unitPrice : 0;
 }
 
+export function parseCustomerDiscountPercentage(value: unknown): number | null {
+    const percentage = parseSoftOneNumber(value);
+
+    if (percentage == null || percentage < 0 || percentage > 100) {
+        return null;
+    }
+
+    return percentage;
+}
+
+export function applyCustomerDiscount(
+    unitPrice: number,
+    percentage: number
+): number {
+    const discountedPrice = unitPrice * (1 - percentage / 100);
+
+    return Math.max(0, Math.round((discountedPrice + Number.EPSILON) * 100) / 100);
+}
+
 export function getCustomerUnitPriceLabel(
     customer: ICustomerInfo | null | undefined
 ): string {

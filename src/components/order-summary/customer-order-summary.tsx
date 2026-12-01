@@ -27,6 +27,7 @@ import {
 } from "@/lib/utils/basket-helpers";
 import type { IBasket, IBasketItem, ICustomerInfo } from "@/lib/interface";
 import { hasInvoiceAfm } from "@/lib/customers/afm";
+import { getCustomerUnitPriceLabel } from "@/lib/utils/customer-price-tier";
 
 export type ReceiptType = "receipt" | "invoice";
 
@@ -304,6 +305,7 @@ export default function CustomerOrderSummary({
             {!loading && customer && !error && (
                 <BasketLines
                     items={basketItems}
+                    unitPriceLabel={getCustomerUnitPriceLabel(customer)}
                     selectedItems={selectedItems}
                     onToggleItem={isOnBasketPage ? undefined : onToggleItem}
                     onRemoveItem={isOnBasketPage ? undefined : onRemoveItem}

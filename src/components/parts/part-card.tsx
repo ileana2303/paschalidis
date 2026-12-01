@@ -7,6 +7,7 @@ import { getStockBranchOrder, resolveBranchName } from "@/lib/auth/branches";
 import {
     getBasketItemApprovalStatus,
     getBasketItemBasePrice,
+    getBasketItemEffectivePrice,
     getBasketItemQty,
     getBasketItemRequestedPrice,
     hasBasketItemPriceRequest,
@@ -18,6 +19,8 @@ import {
     getCustomerUnitListPrice,
     getCustomerUnitPriceLabel,
     isRetailCustomer,
+    applyCustomerDiscount,
+    parseCustomerDiscountPercentage,
 } from "@/lib/utils/customer-price-tier";
 import type { EndoBranchOption } from "@/components/endo/request-endo-card";
 import QuantityControl from "@/components/ui/quantity-control";
@@ -26,6 +29,7 @@ import { useCan } from "@/hooks/usePermissions";
 import PartCardDetails from "./part-card-details";
 import PartStockQuantityContainer from "../stock/request-stock-card";
 import CopyCodeButton from "@/components/ui/copy-code-button";
+import DiscountedUnitPrice from "@/components/ui/discounted-unit-price";
 
 type StockBranchCode = "1000" | "1006" | "1007";
 type StockKey = "YP1000" | "YP1006" | "YP1007";
@@ -85,11 +89,14 @@ interface PartResultsProps {
     isSubmittingStockRequest: boolean;
     showStockRequestCard: boolean;
     requestedPriceValue: string;
+    discountPercentageValue: string;
+    hasDiscountOverride: boolean;
     isSubmittingRequestPrice: boolean;
     onToggleExpanded: () => void;
     onQuantityChange: (nextQty: number) => void;
     onAddToBasket: () => void;
     onRequestedPriceValueChange: (value: string) => void;
+    onDiscountPercentageChange: (value: string) => void;
     onRequestPrice: () => void;
     onStoreOrderQuantityChange: (nextQuantity: number) => void;
     onSubmitStockRequest: () => void;
@@ -115,11 +122,14 @@ export default function PartResults({
     isSubmittingStockRequest,
     showStockRequestCard,
     requestedPriceValue,
+    discountPercentageValue,
+    hasDiscountOverride,
     isSubmittingRequestPrice,
     onToggleExpanded,
     onQuantityChange,
     onAddToBasket,
     onRequestedPriceValueChange,
+    onDiscountPercentageChange,
     onRequestPrice,
     onStoreOrderQuantityChange,
     onSubmitStockRequest,
@@ -161,6 +171,18 @@ export default function PartResults({
     const manufacturerDescription = String(item.MNF_DESCR ?? "").trim();
     const itemDescription = String(item.ITEM_DESCR ?? "").trim();
     const unitListPrice = getCustomerUnitListPrice(item, customer);
+    const baseCustomerUnitPrice = getCustomerBasketUnitPrice(item, customer);
+    const parsedDiscountPercentage = discountPercentageValue.trim()
+        ? parseCustomerDiscountPercentage(discountPercentageValue)
+        : 0;
+    const hasInvalidDiscount =
+        hasDiscountOverride && parsedDiscountPercentage == null;
+    const discountedUnitPrice = applyCustomerDiscount(
+        baseCustomerUnitPrice,
+        parsedDiscountPercentage ?? 0
+    );
+    const hasActiveDiscount =
+        parsedDiscountPercentage != null && parsedDiscountPercentage > 0;
     const unitPriceLabel = getCustomerUnitPriceLabel(customer);
     const retailOnlyPrices = !customer || isRetailCustomer(customer);
     const locatedTier = String(item.LOCATED_TIER ?? "").trim();
@@ -171,16 +193,31 @@ export default function PartResults({
     const availableStock = Math.max(0, Math.floor(storeStock));
     const isOutOfStock = availableStock <= 0;
     const hasUnsavedBasketQuantity = basketQuantity != null && qty !== basketQuantity;
-    const isBasketActionMuted = basketItem != null && !hasUnsavedBasketQuantity;
-    const hasNoBasketPrice = basketItem == null && erpPrice <= 0;
-    const isBasketActionDisabled = isAdding || isBasketActionMuted || isOutOfStock || hasNoBasketPrice;
+    const hasUnsavedBasketPrice =
+        basketItem != null &&
+        hasDiscountOverride &&
+        !hasInvalidDiscount &&
+        (erpPrice !== discountedUnitPrice ||
+            getBasketItemEffectivePrice(basketItem) !== discountedUnitPrice);
+    const isBasketActionMuted =
+        basketItem != null &&
+        !hasUnsavedBasketQuantity &&
+        !hasUnsavedBasketPrice;
+    const needsStock = basketItem == null || hasUnsavedBasketQuantity;
+    const hasNoBasketPrice = (basketItem == null || hasUnsavedBasketPrice) && discountedUnitPrice <= 0;
+    const isBasketActionDisabled =
+        isAdding ||
+        isBasketActionMuted ||
+        (needsStock && isOutOfStock) ||
+        hasNoBasketPrice ||
+        hasInvalidDiscount;
     const basketActionLabel = isAdding
         ? basketItem != null
             ? "Ενημέρωση..."
             : "Προσθήκη..."
         : isBasketActionMuted
             ? "Στο καλάθι"
-            : isOutOfStock
+            : needsStock && isOutOfStock
                 ? "Χωρίς απόθεμα"
                 : hasNoBasketPrice
                     ? "Χωρίς τιμή"
@@ -429,7 +466,12 @@ export default function PartResults({
                                 <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                                     {unitPriceLabel}
                                 </span>
-                                {hasApprovedRequestedPrice ? (
+                                {hasActiveDiscount ? (
+                                    <DiscountedUnitPrice
+                                        originalPrice={formatCustomerSearchPrice(unitListPrice)}
+                                        discountedPrice={formatPrice(discountedUnitPrice)}
+                                    />
+                                ) : hasApprovedRequestedPrice && !hasDiscountOverride ? (
                                     <span className="flex items-baseline gap-1.5 whitespace-nowrap">
                                         <span className="text-sm font-medium tabular-nums text-gray-400 line-through decoration-red-400 dark:text-gray-500">
                                             {hasCustomer
@@ -467,6 +509,30 @@ export default function PartResults({
 
                         </div>
 
+                        <label className="flex shrink-0 items-center gap-1.5">
+                            <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                                Έκπτωση
+                            </span>
+                            <span className={`flex h-8 items-center overflow-hidden rounded-lg border bg-white shadow-xs transition focus-within:ring-2 dark:bg-gray-900 ${hasInvalidDiscount
+                                ? "border-red-400 focus-within:ring-red-400/30 dark:border-red-500"
+                                : "border-gray-200 focus-within:border-brand-400 focus-within:ring-brand-500/20 dark:border-gray-700"
+                                }`}>
+                                <input
+                                    type="text"
+                                    inputMode="decimal"
+                                    value={discountPercentageValue}
+                                    onChange={(event) => onDiscountPercentageChange(event.target.value)}
+                                    aria-label={`Ποσοστό έκπτωσης για ${item.ITEM_CODE}`}
+                                    aria-invalid={hasInvalidDiscount}
+                                    placeholder="0"
+                                    className="h-full w-12 border-0 bg-transparent px-2 text-right text-sm tabular-nums text-gray-900 outline-none focus:ring-0 dark:text-white"
+                                />
+                                <span className="border-l border-gray-200 px-2 text-xs font-semibold text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                                    %
+                                </span>
+                            </span>
+                        </label>
+
                         <div className="hidden h-6 w-px bg-gray-200 dark:bg-gray-700 sm:block" />
                         </>
                         )}
@@ -500,7 +566,7 @@ export default function PartResults({
                             type="button"
                             onClick={onAddToBasket}
                             disabled={isBasketActionDisabled}
-                            title={isOutOfStock && !isBasketActionMuted
+                            title={needsStock && isOutOfStock && !isBasketActionMuted
                                 ? "Το είδος δεν έχει απόθεμα στο κατάστημά σας"
                                 : undefined}
                             className={basketActionClassName}

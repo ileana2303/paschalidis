@@ -192,6 +192,7 @@ export interface SetSimilarItemResponse {
 // BASKET_OUT :: Basket items for a selected customer.
 export interface IBasketItem {
     BASKETID: string;
+    discountOriginalPrice?: number;
     TRDR: string;
     MTRL: string;
     QTY: string;

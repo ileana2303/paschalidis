@@ -10,6 +10,7 @@ import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-se
 import RequestPriceBox from "@/components/ui/request-price-box";
 import QuantitySelect from "@/components/ui/quantity-select";
 import CopyCodeButton from "@/components/ui/copy-code-button";
+import DiscountedUnitPrice from "@/components/ui/discounted-unit-price";
 import {
     getBasketItemApprovalStatus,
     getBasketItemBasePrice,
@@ -22,6 +23,7 @@ import type { IBasketItem } from "@/lib/interface";
 
 interface BasketLinesProps {
     items: IBasketItem[];
+    unitPriceLabel: string;
     selectedItems?: Set<string>;
     onToggleItem?: (uid: string) => void;
     onRemoveItem?: (uid: string) => void;
@@ -45,6 +47,7 @@ const formatPrice = (price: number | null) => {
 
 export default function BasketLines({
     items,
+    unitPriceLabel,
     selectedItems,
     onToggleItem,
     onRemoveItem,
@@ -263,7 +266,7 @@ export default function BasketLines({
                                             <div>
                                                 <label
                                                     htmlFor={`basket-qty-${itemId}`}
-                                                    className="mb-1 flex h-4 items-center text-[9px] font-semibold uppercase leading-none tracking-[0.12em] text-gray-400 2xl:text-[10px]"
+                                                    className="mb-1 flex h-6 items-center text-[9px] font-semibold uppercase leading-none tracking-[0.12em] text-gray-400 2xl:text-[10px]"
                                                 >
                                                     Ποσ.
                                                 </label>
@@ -282,22 +285,29 @@ export default function BasketLines({
                                             <div aria-hidden="true" />
 
                                             <div className="min-w-0">
-                                                <p className="mb-1 flex h-4 items-center text-[9px] font-semibold uppercase leading-none tracking-[0.12em] text-gray-400 2xl:text-[10px]">
-                                                    Τιμή ERP
+                                                <p className="mb-1 flex h-6 items-center text-[9px] font-semibold uppercase leading-tight text-gray-400 2xl:text-[10px]">
+                                                    {unitPriceLabel}
                                                 </p>
-                                                <p
-                                                    className={[
-                                                        "truncate text-xs font-semibold leading-7 tabular-nums text-gray-700 2xl:text-sm dark:text-gray-200",
-                                                        isApprovedRequest ? "line-through opacity-55" : "",
-                                                    ].join(" ")}
-                                                >
-                                                    {formatPrice(erpPrice)}
-                                                </p>
+                                                {item.discountOriginalPrice != null && !isApprovedRequest ? (
+                                                    <DiscountedUnitPrice
+                                                        originalPrice={formatPrice(item.discountOriginalPrice)}
+                                                        discountedPrice={formatPrice(erpPrice)}
+                                                    />
+                                                ) : (
+                                                    <p
+                                                        className={[
+                                                            "truncate text-xs font-semibold leading-7 tabular-nums text-gray-700 2xl:text-sm dark:text-gray-200",
+                                                            isApprovedRequest ? "line-through opacity-55" : "",
+                                                        ].join(" ")}
+                                                    >
+                                                        {formatPrice(erpPrice)}
+                                                    </p>
+                                                )}
                                             </div>
 
                                             {(hasPriceRequest || canRequestPrice) && (
                                                 <div className="min-w-0">
-                                                    <div className="mb-1 flex h-4 min-w-0 items-center">
+                                                    <div className="mb-1 flex h-6 min-w-0 items-center">
                                                         <p className="min-w-0 flex-1 truncate text-[9px] font-semibold uppercase leading-none tracking-[0.12em] text-gray-400 2xl:text-[10px]">
                                                             Αιτ. τιμή
                                                         </p>
@@ -343,7 +353,7 @@ export default function BasketLines({
                                             )}
 
                                             <div className="min-w-0 text-right">
-                                                <p className="mb-1 flex h-4 items-center justify-end text-[9px] font-semibold uppercase leading-none tracking-[0.12em] text-gray-400 2xl:text-[10px]">
+                                                <p className="mb-1 flex h-6 items-center justify-end text-[9px] font-semibold uppercase leading-none tracking-[0.12em] text-gray-400 2xl:text-[10px]">
                                                     Σύνολο
                                                 </p>
                                                 <p className="truncate text-sm font-bold leading-7 tabular-nums text-brand-600 2xl:text-base dark:text-brand-300">

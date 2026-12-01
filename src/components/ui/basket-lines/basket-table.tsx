@@ -12,8 +12,8 @@ import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-se
 import QuantitySelect from "@/components/ui/quantity-select";
 import RequestPriceBox from "@/components/ui/request-price-box";
 import CopyCodeButton from "@/components/ui/copy-code-button";
+import DiscountedUnitPrice, { CrossedOutUnitPrice } from "@/components/ui/discounted-unit-price";
 import {
-    Check,
     ChevronDown,
     Clock3,
     ListChevronsDownUp,
@@ -37,9 +37,11 @@ import {
     hasBasketItemPriceRequest,
 } from "@/lib/utils/basket-helpers";
 import { IBasketItem } from "@/lib/interface";
+import { SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS } from "@/components/search/search-layout";
 
 interface BasketTableProps {
     items: IBasketItem[];
+    unitPriceLabel: string;
     selectedItems: Set<string>;
     onToggleItem: (uid: string) => void;
     onToggleAll: () => void;
@@ -71,6 +73,7 @@ const primaryActionClassName =
 
 export default function BasketTable({
     items,
+    unitPriceLabel,
     selectedItems,
     onToggleItem,
     onToggleAll,
@@ -141,7 +144,7 @@ export default function BasketTable({
     };
 
     return (
-        <DataTable className="flex h-[60dvh] min-h-[420px] min-w-0 max-w-full shrink-0 flex-col xl:h-auto xl:min-h-0 xl:max-h-none xl:basis-2/3 xl:shrink">
+        <DataTable className={`${SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS} flex min-h-0 shrink-0 flex-col 2xl:h-full 2xl:max-h-none 2xl:basis-2/3 2xl:grow 2xl:shrink`}>
             <DataTableHeader
                 title="Γραμμές Καλαθιού"
                 description="Ενημέρωση ποσοτήτων και επιλογή γραμμών για παραγγελία."
@@ -198,8 +201,8 @@ export default function BasketTable({
                 />
             ) : (
                 <>
-                    <div className="min-h-0 min-w-0 max-w-full flex-1 overflow-y-auto">
-                        <table className="w-full table-fixed divide-y divide-gray-100 text-xs dark:divide-gray-800 xl:text-sm">
+                    <div className="min-h-0 min-w-0 max-w-full flex-1 overflow-auto">
+                        <table className="w-full min-w-[42rem] table-fixed divide-y divide-gray-100 text-xs dark:divide-gray-800 xl:text-sm">
                             <colgroup>
                                 <col className="w-[4%]" />
                                 <col className="w-[5%]" />
@@ -243,7 +246,7 @@ export default function BasketTable({
                                         Ποσότητα
                                     </th>
                                     <th className="px-2 py-3 text-right text-xs font-semibold uppercase tracking-[0.08em] text-gray-500 dark:text-gray-400 xl:px-4">
-                                        Τιμή
+                                        {unitPriceLabel}
                                     </th>
                                     <th className="px-2 py-3 text-left text-xs font-semibold uppercase tracking-[0.08em] text-gray-500 dark:text-gray-400 xl:px-4">
                                         Αίτημα Τιμής
@@ -343,6 +346,7 @@ function BasketTableRow({
     const productName = item.ITEM_DESCR || getBasketItemName(item) || "Χωρίς περιγραφή";
     const unitPrice = getBasketItemEffectivePrice(item);
     const erpPrice = getBasketItemBasePrice(item);
+    const originalUnitPrice = item.discountOriginalPrice ?? erpPrice;
     const requestedPrice = getBasketItemRequestedPrice(item);
     const rowTotal = getBasketItemLineTotal(item);
     const qtySelectDisabled = isUpdatingQty || isRemoving || isTableBusy;
@@ -356,6 +360,16 @@ function BasketTableRow({
     const isRejectedPriceRequest = hasPriceRequest && approvalStatus === "rejected";
     const isPendingPriceRequest =
         hasPriceRequest && !isApprovedPriceRequest && !isRejectedPriceRequest;
+    const savedUnitPrice = isApprovedPriceRequest || item.discountOriginalPrice != null ? (
+        <DiscountedUnitPrice
+            originalPrice={formatPrice(originalUnitPrice)}
+            discountedPrice={formatPrice(unitPrice)}
+        />
+    ) : (
+        <span className="text-base font-semibold tabular-nums text-gray-800 dark:text-white/90">
+            {formatPrice(unitPrice)}
+        </span>
+    );
 
     const rowAccentClassName = isApprovedPriceRequest
         ? "border-l-[3px] border-l-green-400 dark:border-l-green-500/70"
@@ -397,32 +411,23 @@ function BasketTableRow({
                 </td>
 
                 <td className="break-words px-2 py-3 align-middle xl:px-4">
-                    <div className="flex items-start gap-1.5">
-                        <div className="min-w-0 flex-1">
-                            {onOpenItem ? (
-                                <>
-                                    <button
-                                        type="button"
-                                        onClick={() => onOpenItem(item)}
-                                        className="block max-w-full rounded-2xl text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
-                                    >
-                                        {sku}
-                                    </button>
-                                    <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-                                        {productName}
-                                    </p>
-                                </>
-                            ) : (
-                                <>
-                                    <ItemCodeBadge code={sku} wrap />
-                                    <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
-                                        {productName}
-                                    </p>
-                                </>
-                            )}
-                        </div>
-                        <CopyCodeButton code={sku === "—" ? "" : sku} className="mt-0.5" />
+                    <div className="flex min-w-0 items-center gap-1.5">
+                        {onOpenItem ? (
+                            <button
+                                type="button"
+                                onClick={() => onOpenItem(item)}
+                                className="min-w-0 rounded-2xl text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
+                            >
+                                {sku}
+                            </button>
+                        ) : (
+                            <ItemCodeBadge code={sku} wrap />
+                        )}
+                        <CopyCodeButton code={sku === "—" ? "" : sku} />
                     </div>
+                    <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
+                        {productName}
+                    </p>
                 </td>
 
                 <td className="px-2 py-3 align-middle xl:px-4">
@@ -443,21 +448,9 @@ function BasketTableRow({
 
                 <td className="px-2 py-3 text-right align-middle xl:px-4">
                     <div className="flex flex-col items-end gap-1">
-                        {isApprovedPriceRequest ? (
+                        {isPendingPriceRequest ? (
                             <>
-                                <span className="text-xs text-gray-400 line-through dark:text-gray-500">
-                                    {formatPrice(erpPrice)}
-                                </span>
-                                <span className="inline-flex items-center gap-1 rounded-full bg-green-50 px-2 py-0.5 text-sm font-bold tabular-nums text-green-700 dark:bg-green-500/10 dark:text-green-400">
-                                    <Check className="h-3 w-3" strokeWidth={2.5} />
-                                    {formatPrice(requestedPrice)}
-                                </span>
-                            </>
-                        ) : isPendingPriceRequest ? (
-                            <>
-                                <span className="text-xs text-gray-400 line-through dark:text-gray-500">
-                                    {formatPrice(erpPrice)}
-                                </span>
+                                <CrossedOutUnitPrice>{formatPrice(originalUnitPrice)}</CrossedOutUnitPrice>
                                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-sm font-bold tabular-nums text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
                                     <Clock3 className="h-3 w-3" />
                                     {formatPrice(requestedPrice)}
@@ -465,19 +458,13 @@ function BasketTableRow({
                             </>
                         ) : isRejectedPriceRequest ? (
                             <>
-                                <span className="text-base font-semibold tabular-nums text-gray-800 dark:text-white/90">
-                                    {formatPrice(unitPrice)}
-                                </span>
+                                {savedUnitPrice}
                                 <span className="inline-flex items-center gap-1 rounded-full bg-red-50 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-red-600 dark:bg-red-500/10 dark:text-red-400">
                                     <X className="h-3 w-3" />
                                     {formatPrice(requestedPrice)}
                                 </span>
                             </>
-                        ) : (
-                            <span className="text-base font-semibold tabular-nums text-gray-800 dark:text-white/90">
-                                {formatPrice(unitPrice)}
-                            </span>
-                        )}
+                        ) : savedUnitPrice}
                     </div>
                 </td>
 

@@ -74,8 +74,10 @@ interface PartsResultsBasketProps {
     stockRequestErrors: Record<string, string>;
     submittingStockRequests: Set<string>;
     requestedPrices: Record<string, string>;
+    discountPercentages: Record<string, string>;
     submittingRequestedPrices: Set<string>;
     onRequestedPriceValueChange: (itemCode: string, value: string) => void;
+    onDiscountPercentageChange: (itemCode: string, value: string) => void;
     onAddToBasket: (item: IItem) => Promise<void> | void;
     onRequestPrice: (item: IItem) => Promise<void> | void;
     onStoreOrderQuantityChange: (mtrl: string, qty: number) => void;
@@ -146,8 +148,10 @@ export default function PartsResultsContainer({
         stockRequestErrors,
         submittingStockRequests,
         requestedPrices,
+        discountPercentages,
         submittingRequestedPrices,
         onRequestedPriceValueChange,
+        onDiscountPercentageChange,
         onAddToBasket,
         onRequestPrice,
         onStoreOrderQuantityChange,
@@ -363,6 +367,11 @@ export default function PartsResultsContainer({
                                 const stockRequestError = stockRequestErrors[mtrlKey] ?? "";
                                 const isSubmittingStockRequest = submittingStockRequests.has(mtrlKey);
                                 const requestedPriceValue = requestedPrices[item.ITEM_CODE] ?? "";
+                                const discountPercentageValue = discountPercentages[item.ITEM_CODE] ?? "";
+                                const hasDiscountOverride = Object.prototype.hasOwnProperty.call(
+                                    discountPercentages,
+                                    item.ITEM_CODE
+                                );
                                 const isSubmittingRequestPrice = submittingRequestedPrices.has(item.ITEM_CODE);
                                 const endoBranches = getEndoBranchOptions(item);
                                 const pendingEndoQtyByBranch =
@@ -395,6 +404,8 @@ export default function PartsResultsContainer({
                                         isSubmittingStockRequest={isSubmittingStockRequest}
                                         showStockRequestCard={stockRequestCardsVisible}
                                         requestedPriceValue={requestedPriceValue}
+                                        discountPercentageValue={discountPercentageValue}
+                                        hasDiscountOverride={hasDiscountOverride}
                                         isSubmittingRequestPrice={isSubmittingRequestPrice}
                                         onToggleExpanded={() => toggleExpanded(expandedItemKey)}
                                         onQuantityChange={(nextQty) =>
@@ -403,6 +414,9 @@ export default function PartsResultsContainer({
                                         onAddToBasket={() => onAddToBasket(item)}
                                         onRequestedPriceValueChange={(value) =>
                                             onRequestedPriceValueChange(item.ITEM_CODE, value)
+                                        }
+                                        onDiscountPercentageChange={(value) =>
+                                            onDiscountPercentageChange(item.ITEM_CODE, value)
                                         }
                                         onRequestPrice={() => onRequestPrice(item)}
                                         onStoreOrderQuantityChange={(nextQuantity) =>
