@@ -26,7 +26,7 @@ import {
   ChevronDown,
   ClipboardList,
   Clock3,
-  FileText,
+  FileOutput,
   ListChevronsDownUp,
   ListChevronsUpDown,
   Loader2,
@@ -42,6 +42,7 @@ import {
   useUpdatePickingListOrderMutation,
 } from "@/hooks/queries/usePickingListQueries";
 import { useSessionState } from "@/hooks/useSessionState";
+import { usePickingListPrint } from "@/hooks/use-picking-list-print";
 import { useCan } from "@/hooks/usePermissions";
 import { useAuthStore } from "@/stores/authStore";
 import {
@@ -161,6 +162,7 @@ type PickingOrderCardProps = {
   expanded: boolean;
   nowMs: number;
   onToggleExpanded: (order: PickingListOrder, expanded: boolean) => void;
+  onPrintOrder: (order: PickingListOrder) => void;
   picking?: {
     activeBranch: string;
     selected: boolean;
@@ -475,11 +477,13 @@ function PickingOrderDetailsPanel({
 export function PickingListPrintView({
   orders,
   activeBranch,
+  orderType,
   pickedDetailKeys,
   nowMs,
 }: {
   orders: PickingListOrder[];
   activeBranch?: string;
+  orderType: PickingOrderTypeFilter;
   pickedDetailKeys?: ReadonlySet<string>;
   nowMs: number;
 }) {
@@ -493,6 +497,7 @@ export function PickingListPrintView({
             <h1 className="text-2xl font-bold">{pickedDetailKeys ? "Picking List" : "Κατάσταση Picking List"}</h1>
             <p className="mt-1 text-sm font-semibold">
               {activeBranch ? formatBranchLabel(activeBranch) : "Όλα τα καταστήματα"}
+              {orderType !== "ALL" && ` · ${getPickingOrderTypeOption(orderType).label}`}
             </p>
           </div>
           <div className="text-right text-xs">
@@ -761,6 +766,7 @@ export function PickingOrderCard({
   expanded,
   nowMs,
   onToggleExpanded,
+  onPrintOrder,
   picking,
 }: PickingOrderCardProps) {
   const safeFindoc = order.findoc.replace(/[^a-zA-Z0-9_-]/g, "-");
@@ -818,24 +824,35 @@ export function PickingOrderCard({
           )}
         </div>
 
-        <button
-          type="button"
-          onClick={() => onToggleExpanded(order, !expanded)}
-          aria-expanded={expanded}
-          aria-controls={detailsId}
-          aria-label={`${expanded ? "Σύμπτυξη" : "Ανάπτυξη"} ειδών παραγγελίας ${parastatikoLabel || order.findoc}`}
-          className={[
-            "order-3 inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 xl:order-2",
-            expanded
-              ? "bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300"
-              : "text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-300",
-          ].join(" ")}
-        >
-          <ChevronDown
-            strokeWidth={2.25}
-            className={`size-5 transition-transform ${expanded ? "rotate-180" : ""}`}
-          />
-        </button>
+        <div className="order-3 flex items-center gap-1 xl:order-2">
+          <button
+            type="button"
+            onClick={() => onToggleExpanded(order, !expanded)}
+            aria-expanded={expanded}
+            aria-controls={detailsId}
+            aria-label={`${expanded ? "Σύμπτυξη" : "Ανάπτυξη"} ειδών παραγγελίας ${parastatikoLabel || order.findoc}`}
+            className={[
+              "inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30",
+              expanded
+                ? "bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300"
+                : "text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-300",
+            ].join(" ")}
+          >
+            <ChevronDown
+              strokeWidth={2.25}
+              className={`size-5 transition-transform ${expanded ? "rotate-180" : ""}`}
+            />
+          </button>
+          <button
+            type="button"
+            onClick={() => onPrintOrder(order)}
+            title="Εκτύπωση ή αποθήκευση ως PDF"
+            aria-label={`Εκτύπωση ή αποθήκευση ως PDF της παραγγελίας ${parastatikoLabel || order.findoc}`}
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-100 hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-brand-300"
+          >
+            <FileOutput aria-hidden="true" className="size-4" />
+          </button>
+        </div>
 
         {/* On xl the wrapper dissolves so both blocks become grid columns. */}
         <div className={`order-4 col-span-full grid gap-3 md:grid-cols-[minmax(0,13rem)_minmax(0,1fr)] xl:contents ${picking ? "md:col-span-2 md:col-start-2" : ""}`}>
@@ -967,6 +984,7 @@ export default function PickingListClient() {
   const [bulkUpdating, setBulkUpdating] = useState(false);
   const [deletingSelected, setDeletingSelected] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const { ordersToPrint, printOrders } = usePickingListPrint();
   const inFlightFindocs = useRef(new Set<string>());
   const automaticLoadAttemptedFindocs = useRef(new Set<string>());
 
@@ -981,10 +999,6 @@ export default function PickingListClient() {
     automaticLoadAttemptedFindocs.current.clear();
     void refetch();
   }, [refetch]);
-
-  const handleExportPdf = useCallback(() => {
-    window.print();
-  }, []);
 
   useEffect(() => {
     automaticLoadAttemptedFindocs.current.clear();
@@ -1499,12 +1513,12 @@ export default function PickingListClient() {
 
                   <button
                     type="button"
-                    onClick={handleExportPdf}
+                    onClick={() => printOrders(visibleOrders)}
                     disabled={visibleOrders.length === 0 || isLoading}
                     title="Εκτύπωση ή αποθήκευση του Picking List ως PDF"
                     className="col-span-2 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 transition hover:border-brand-300 hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-1 sm:w-auto dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-500 dark:hover:text-brand-400"
                   >
-                    <FileText aria-hidden="true" className="size-4" />
+                    <FileOutput aria-hidden="true" className="size-4" />
                     Εξαγωγή PDF
                   </button>
                 </div>
@@ -1590,6 +1604,7 @@ export default function PickingListClient() {
                     expanded={expandedFindocs.has(order.findoc)}
                     nowMs={nowMs}
                     onToggleExpanded={handleToggleExpanded}
+                    onPrintOrder={(orderToPrint) => printOrders([orderToPrint])}
                     picking={{
                       activeBranch,
                       selected: selectedFindocs.has(order.findoc),
@@ -1618,8 +1633,9 @@ export default function PickingListClient() {
         </DataTable>
       </div>
       <PickingListPrintView
-        orders={visibleOrders}
+        orders={ordersToPrint ?? visibleOrders}
         activeBranch={activeBranch}
+        orderType={orderTypeFilter}
         pickedDetailKeys={pickedDetailKeys}
         nowMs={nowMs}
       />

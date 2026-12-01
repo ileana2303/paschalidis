@@ -15,9 +15,10 @@ import DataTableHeader from "@/components/ui/data-table/data-table-header";
 import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
 import { isPickingListUnauthorized, usePickingListStatusQuery } from "@/hooks/queries/usePickingListQueries";
 import { useSessionState } from "@/hooks/useSessionState";
+import { usePickingListPrint } from "@/hooks/use-picking-list-print";
 import { formatBranchLabel } from "@/lib/auth/branches";
 import { canAccessPath, PICKING_LIST_STATUS_PATH } from "@/lib/auth/permissions";
-import { ClipboardList, FileText, ListChevronsDownUp, ListChevronsUpDown, Loader2 } from "@/lib/icons/lucide";
+import { ClipboardList, FileOutput, ListChevronsDownUp, ListChevronsUpDown, Loader2 } from "@/lib/icons/lucide";
 import {
   getPickingOrderType,
   matchesPickingOrderSearch,
@@ -45,6 +46,7 @@ export default function PickingListStatusClient() {
   const [sort, setSort] = useState<PickingOrderSort>({ key: "date", direction: "desc" });
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [nowMs, setNowMs] = useState(() => Date.now());
+  const { ordersToPrint, printOrders } = usePickingListPrint();
 
   useEffect(() => {
     const interval = window.setInterval(() => setNowMs(Date.now()), 60_000);
@@ -105,11 +107,11 @@ export default function PickingListStatusClient() {
               </label>
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={() => printOrders(visible)}
                 disabled={visible.length === 0}
                 className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 hover:border-brand-300 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
               >
-                <FileText aria-hidden="true" className="size-4" />
+                <FileOutput aria-hidden="true" className="size-4" />
                 Εξαγωγή PDF
               </button>
               <DataTableSearchBar
@@ -163,6 +165,7 @@ export default function PickingListStatusClient() {
                 order={order}
                 expanded={expanded.has(order.findoc)}
                 nowMs={nowMs}
+                onPrintOrder={(orderToPrint) => printOrders([orderToPrint])}
                 onToggleExpanded={({ findoc }, open) => setExpanded((current) => {
                   const next = new Set(current);
                   if (open) next.add(findoc);
@@ -174,7 +177,12 @@ export default function PickingListStatusClient() {
           </div>
         )}
       </DataTable>
-      <PickingListPrintView orders={visible} activeBranch={branch} nowMs={nowMs} />
+      <PickingListPrintView
+        orders={ordersToPrint ?? visible}
+        activeBranch={branch || (ordersToPrint?.length === 1 ? ordersToPrint[0].branch : undefined)}
+        orderType={type}
+        nowMs={nowMs}
+      />
     </>
   );
 }

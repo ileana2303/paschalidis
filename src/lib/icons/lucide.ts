@@ -24,6 +24,7 @@ export {
   ExternalLink,
   FileSpreadsheet,
   FileText,
+  FileOutput,
   Filter,
   FolderOpen,
   GitCompareArrows,
