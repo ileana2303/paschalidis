@@ -5,6 +5,7 @@ import QuantitySelect from "@/components/ui/quantity-select";
 import {
   useCallback,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -169,6 +170,7 @@ type PickingOrderCardProps = {
   nowMs: number;
   onToggleExpanded: (order: PickingListOrder, expanded: boolean) => void;
   onPrintOrder: (order: PickingListOrder) => void;
+  printDisabled?: boolean;
   picking?: {
     activeBranch: string;
     selected: boolean;
@@ -298,7 +300,7 @@ function PickingLineCheckbox({
 const PICKING_DETAIL_GRID =
   "grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[1.75rem_minmax(8rem,12rem)_4.75rem_minmax(8rem,13rem)_minmax(0,1fr)]";
 const EDITABLE_PICKING_DETAIL_GRID =
-  "grid grid-cols-[1.75rem_minmax(0,1fr)_3.5rem_minmax(6.5rem,32%)] items-center gap-x-2 sm:grid-cols-[1.75rem_minmax(6rem,1fr)_4.75rem_minmax(7rem,1fr)_minmax(0,1.5fr)_minmax(9rem,1.25fr)]";
+  "grid grid-cols-[1.75rem_minmax(0,1fr)_3.5rem_minmax(8.5rem,36%)] items-center gap-x-2 sm:grid-cols-[1.75rem_minmax(6rem,1fr)_4.75rem_minmax(7rem,1fr)_minmax(0,1.5fr)_minmax(9rem,1.25fr)]";
 
 function PickingLineQuantityEditor({
   value,
@@ -349,54 +351,29 @@ function PickingLineCommentEditor({
   onSave: (comment: string) => Promise<boolean>;
   onDelete: () => Promise<boolean>;
 }) {
-  const [draft, setDraft] = useState(value);
-  const [saving, setSaving] = useState(false);
-  const changed = draft.trim() !== value;
-
-  const save = async () => {
-    if (!changed || disabled || saving) return;
-    setSaving(true);
-    const saved = await onSave(draft);
-    if (!saved) setDraft(value);
-    setSaving(false);
-  };
+  const [deleting, setDeleting] = useState(false);
 
   return (
     <div
       className="col-start-4 row-start-1 flex min-w-0 items-center gap-1.5 sm:col-start-6"
       onClick={(event) => event.stopPropagation()}
     >
-      <input
-        type="text"
-        value={draft}
-        onChange={(event) => setDraft(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === "Enter") void save();
-          if (event.key === "Escape") setDraft(value);
-        }}
-        disabled={disabled || saving}
-        placeholder="Σχόλιο γραμμής..."
-        aria-label={`Σχόλιο γραμμής για ${label}`}
-        className="h-8 min-w-0 flex-1 rounded-lg border border-gray-200 bg-white px-2.5 text-xs text-gray-700 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+      <PickerCommentField
+        value={value}
+        label={label}
+        commentLabel="Σχόλιο γραμμής"
+        updating={disabled || deleting}
+        onSave={onSave}
+        compact
       />
-      <button
-        type="button"
-        onClick={() => void save()}
-        disabled={!changed || disabled || saving}
-        title="Αποθήκευση σχολίου γραμμής"
-        aria-label={`Αποθήκευση σχολίου γραμμής για ${label}`}
-        className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-brand-200 bg-brand-50 text-brand-600 transition hover:bg-brand-100 disabled:border-gray-200 disabled:bg-gray-50 disabled:text-gray-300 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300 dark:disabled:border-gray-700 dark:disabled:bg-gray-800 dark:disabled:text-gray-600"
-      >
-        {saving ? <Loader2 className="size-3.5 animate-spin" /> : <Check className="size-3.5" />}
-      </button>
       <button
         type="button"
         onClick={() => {
           if (!window.confirm(`Διαγραφή γραμμής ${label} από το SoftOne;`)) return;
-          setSaving(true);
-          void onDelete().finally(() => setSaving(false));
+          setDeleting(true);
+          void onDelete().finally(() => setDeleting(false));
         }}
-        disabled={disabled || saving}
+        disabled={disabled || deleting}
         title="Διαγραφή γραμμής"
         aria-label={`Διαγραφή γραμμής ${label}`}
         className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-error-500 ring-1 ring-inset ring-error-200 transition hover:bg-error-50 disabled:opacity-50 dark:text-error-400 dark:ring-error-500/30 dark:hover:bg-error-500/10"
@@ -704,6 +681,7 @@ export function PickingListPrintView({
                     <p className="text-sm font-bold">
                       {orderIndex + 1}. {parastatikoLabel}
                     </p>
+                    <p className="text-[10px] tabular-nums">FINDOC {order.findoc}</p>
                     <p className="mt-0.5 text-xs font-semibold">
                       {order.customerName || "—"}
                       {retailCustomerName
@@ -737,6 +715,11 @@ export function PickingListPrintView({
                       <span className="font-bold">ΠΑΡΑΤ.:</span> {order.remarks}
                     </p>
                   ) : null}
+                  {order.pickerComment && (
+                    <p className="mt-0.5 whitespace-pre-wrap break-words">
+                      <span className="font-bold">Σχόλιο picker:</span> {order.pickerComment}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -751,6 +734,7 @@ export function PickingListPrintView({
                     <td aria-hidden="true" className="w-10 p-0" />
                     <th className="w-[22%] px-2 py-1.5 text-left">ΘΕΣΗ</th>
                     <th className="px-2 py-1.5 text-left">ΠΕΡΙΓΡΑΦΗ</th>
+                    <th scope="col" className="w-[18%] px-2 py-1.5 text-left">ΣΧΟΛΙΟ ΓΡΑΜΜΗΣ</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -796,12 +780,15 @@ export function PickingListPrintView({
                           <td className="break-words px-2 py-2 align-top">
                             {detail.description || "—"}
                           </td>
+                          <td className="whitespace-pre-wrap break-words px-2 py-2 align-top">
+                            {detail.comment || "—"}
+                          </td>
                         </tr>
                       );
                     })
                   ) : (
                     <tr>
-                      <td colSpan={6} className="px-3 py-4 text-center">
+                      <td colSpan={7} className="px-3 py-4 text-center">
                         Δεν υπάρχουν διαθέσιμες γραμμές ειδών.
                       </td>
                     </tr>
@@ -824,43 +811,56 @@ export function PickingListPrintView({
 }
 
 function PickerCommentField({
-  order,
+  value,
+  label,
+  commentLabel = "Σχόλιο picker",
   updating,
-  onSaveComment,
+  onSave,
+  compact = false,
 }: {
-  order: PickingListOrder;
+  value: string;
+  label: string;
+  commentLabel?: string;
   updating: boolean;
-  onSaveComment: (order: PickingListOrder, comment: string) => void;
+  onSave: (comment: string) => void | Promise<boolean>;
+  compact?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(order.pickerComment);
-  const hasChange = draft.trim() !== order.pickerComment;
-  const orderLabel = order.parastatiko || order.fincode || order.findoc;
-  const suggestionListId = `picker-comments-${order.findoc.replace(/[^a-zA-Z0-9_-]/g, "-")}`;
+  const [draft, setDraft] = useState(value);
+  const [saving, setSaving] = useState(false);
+  const hasChange = draft.trim() !== value;
+  const suggestionListId = useId();
+  const disabled = updating || saving;
+  const fieldSize = compact ? "h-8 px-1.5" : "h-9 px-2.5";
+  const actionSize = compact ? "size-6 sm:size-8" : "size-9";
 
   const startEditing = () => {
-    setDraft(order.pickerComment);
+    setDraft(value);
     setEditing(true);
   };
-  const save = () => {
-    if (!hasChange || updating) return;
-    onSaveComment(order, draft);
-    setEditing(false);
+  const save = async () => {
+    if (!hasChange || disabled) return;
+    setSaving(true);
+    try {
+      if ((await onSave(draft)) !== false) setEditing(false);
+    } finally {
+      setSaving(false);
+    }
   };
 
   // Collapsed: a compact chip, so an empty comment doesn't take a full-width input.
   if (!editing) {
-    return order.pickerComment ? (
+    return value ? (
       <button
         type="button"
         onClick={startEditing}
         disabled={updating}
-        title={`Σχόλιο picker: ${order.pickerComment} (πατήστε για αλλαγή)`}
-        aria-label={`Αλλαγή σχολίου picker για ${orderLabel}`}
-        className="inline-flex h-9 min-w-0 max-w-full items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200 transition hover:bg-amber-100 disabled:opacity-60 sm:max-w-[16rem] dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30 dark:hover:bg-amber-500/20"
+        title={`${commentLabel}: ${value} (πατήστε για αλλαγή)`}
+        aria-label={`Αλλαγή σχολίου για ${label}`}
+        className={`inline-flex ${fieldSize} min-w-0 max-w-full items-center gap-1.5 rounded-lg bg-amber-50 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200 transition hover:bg-amber-100 disabled:opacity-60 sm:max-w-[16rem] dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30 dark:hover:bg-amber-500/20`}
       >
         <StickyNote aria-hidden="true" className="size-3.5 shrink-0" />
-        <span className="truncate">{order.pickerComment}</span>
+        <span className="truncate">{value}</span>
         <Pencil aria-hidden="true" className="size-3 shrink-0 opacity-60" />
       </button>
     ) : (
@@ -868,8 +868,8 @@ function PickerCommentField({
         type="button"
         onClick={startEditing}
         disabled={updating}
-        aria-label={`Προσθήκη σχολίου picker για ${orderLabel}`}
-        className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg px-2.5 text-xs font-semibold text-gray-500 ring-1 ring-inset ring-gray-200 transition hover:bg-gray-50 hover:text-gray-700 disabled:opacity-60 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+        aria-label={`Προσθήκη σχολίου για ${label}`}
+        className={`inline-flex ${fieldSize} shrink-0 items-center gap-1 rounded-lg text-xs font-semibold text-gray-500 ring-1 ring-inset ring-gray-200 transition hover:bg-gray-50 hover:text-gray-700 disabled:opacity-60 dark:text-gray-400 dark:ring-gray-700 dark:hover:bg-gray-800 dark:hover:text-gray-200`}
       >
         <Plus aria-hidden="true" className="size-3.5" />
         Σχόλιο
@@ -878,7 +878,7 @@ function PickerCommentField({
   }
 
   return (
-    <div className="flex min-w-[12rem] flex-1 items-center gap-1.5">
+    <div className={`flex flex-1 items-center ${compact ? "min-w-0 gap-1" : "min-w-[12rem] gap-1.5"}`}>
       <input
         type="text"
         autoFocus
@@ -888,15 +888,15 @@ function PickerCommentField({
         onKeyDown={(event) => {
           if (event.key === "Enter") {
             event.preventDefault();
-            save();
-          } else if (event.key === "Escape") {
+            void save();
+          } else if (event.key === "Escape" && !saving) {
             setEditing(false);
           }
         }}
-        disabled={updating}
-        placeholder="Σχόλιο picker..."
-        aria-label={`Σχόλιο picker για ${orderLabel}`}
-        className="h-9 min-w-0 flex-1 rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-700 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+        disabled={disabled}
+        placeholder={compact ? "Σχόλιο..." : `${commentLabel}...`}
+        aria-label={`${commentLabel} για ${label}`}
+        className={`${compact ? "h-8 px-1.5 text-xs" : "h-9 px-3 text-sm"} min-w-0 flex-1 rounded-lg border border-gray-300 bg-white text-gray-700 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:cursor-not-allowed disabled:opacity-60 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200`}
       />
       <datalist id={suggestionListId}>
         {PICKER_COMMENT_SUGGESTIONS.map((suggestion) => (
@@ -905,13 +905,13 @@ function PickerCommentField({
       </datalist>
       <button
         type="button"
-        onClick={save}
-        disabled={!hasChange || updating}
+        onClick={() => void save()}
+        disabled={!hasChange || disabled}
         title="Αποθήκευση σχολίου"
-        aria-label={`Αποθήκευση σχολίου για ${orderLabel}`}
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg border border-brand-200 bg-brand-50 text-brand-600 transition hover:bg-brand-100 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-50 disabled:text-gray-300 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300 dark:disabled:border-gray-700 dark:disabled:bg-gray-800 dark:disabled:text-gray-600"
+        aria-label={`Αποθήκευση σχολίου για ${label}`}
+        className={`flex ${actionSize} shrink-0 items-center justify-center rounded-lg border border-brand-200 bg-brand-50 text-brand-600 transition hover:bg-brand-100 disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-50 disabled:text-gray-300 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300 dark:disabled:border-gray-700 dark:disabled:bg-gray-800 dark:disabled:text-gray-600`}
       >
-        {updating ? (
+        {saving ? (
           <Loader2 className="h-4 w-4 animate-spin" />
         ) : (
           <Check className="h-4 w-4" />
@@ -920,9 +920,10 @@ function PickerCommentField({
       <button
         type="button"
         onClick={() => setEditing(false)}
+        disabled={saving}
         title="Ακύρωση"
         aria-label="Ακύρωση επεξεργασίας σχολίου"
-        className="flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-300"
+        className={`flex ${actionSize} shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 disabled:opacity-60 dark:hover:bg-gray-800 dark:hover:text-gray-300`}
       >
         <X className="h-4 w-4" />
       </button>
@@ -936,6 +937,7 @@ export function PickingOrderCard({
   nowMs,
   onToggleExpanded,
   onPrintOrder,
+  printDisabled = false,
   picking,
 }: PickingOrderCardProps) {
   const documentQuery = usePickingListDocumentQuery(
@@ -1029,9 +1031,10 @@ export function PickingOrderCard({
           <button
             type="button"
             onClick={() => onPrintOrder(order)}
+            disabled={printDisabled}
             title="Εκτύπωση ή αποθήκευση ως PDF"
             aria-label={`Εκτύπωση ή αποθήκευση ως PDF της παραγγελίας ${parastatikoLabel || order.findoc}`}
-            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-100 hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-brand-300"
+            className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-gray-600 transition-colors hover:bg-gray-100 hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-brand-500 disabled:opacity-50 dark:text-gray-300 dark:hover:bg-gray-800 dark:hover:text-brand-300"
           >
             <FileOutput aria-hidden="true" className="size-4" />
           </button>
@@ -1094,9 +1097,10 @@ export function PickingOrderCard({
         {picking && (
           <div className="order-5 col-span-full flex flex-wrap items-center gap-2 md:col-span-2 md:col-start-2 xl:order-6 xl:col-span-1 xl:col-start-auto">
             <PickerCommentField
-              order={order}
+              value={order.pickerComment}
+              label={order.parastatiko || order.fincode || order.findoc}
               updating={picking.updating}
-              onSaveComment={picking.onSaveComment}
+              onSave={(comment) => picking.onSaveComment(order, comment)}
             />
             <div className="w-full sm:ml-auto sm:w-52 sm:shrink-0">
               <PickingCompletionButton
@@ -1179,7 +1183,7 @@ export default function PickingListClient() {
   const [bulkUpdating, setBulkUpdating] = useState(false);
   const [deletingSelected, setDeletingSelected] = useState(false);
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const { ordersToPrint, printOrders } = usePickingListPrint();
+  const { ordersToPrint, printOrders, preparingPrint } = usePickingListPrint();
   const inFlightFindocs = useRef(new Set<string>());
   const automaticLoadAttemptedFindocs = useRef(new Set<string>());
 
@@ -1747,13 +1751,17 @@ export default function PickingListClient() {
 
                   <button
                     type="button"
-                    onClick={() => printOrders(visibleOrders)}
-                    disabled={visibleOrders.length === 0 || isLoading}
+                    onClick={() => void printOrders(visibleOrders)}
+                    disabled={visibleOrders.length === 0 || isLoading || preparingPrint}
                     title="Εκτύπωση ή αποθήκευση του Picking List ως PDF"
                     className="col-span-2 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 transition hover:border-brand-300 hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-1 sm:w-auto dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-500 dark:hover:text-brand-400"
                   >
-                    <FileOutput aria-hidden="true" className="size-4" />
-                    Εξαγωγή PDF
+                    {preparingPrint ? (
+                      <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                    ) : (
+                      <FileOutput aria-hidden="true" className="size-4" />
+                    )}
+                    {preparingPrint ? "Προετοιμασία PDF…" : "Εξαγωγή PDF"}
                   </button>
                 </div>
 
@@ -1838,7 +1846,8 @@ export default function PickingListClient() {
                     expanded={expandedFindocs.has(order.findoc)}
                     nowMs={nowMs}
                     onToggleExpanded={handleToggleExpanded}
-                    onPrintOrder={(orderToPrint) => printOrders([orderToPrint])}
+                    onPrintOrder={(orderToPrint) => void printOrders([orderToPrint])}
+                    printDisabled={preparingPrint}
                     picking={{
                       activeBranch,
                       selected: selectedFindocs.has(order.findoc),

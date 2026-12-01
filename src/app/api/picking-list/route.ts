@@ -90,7 +90,7 @@ async function readDocumentLines(clientID: string, findoc: string) {
 
 export async function GET(req: NextRequest) {
   try {
-    const accessError = await getAccessError(req);
+    const accessError = await getAccessError(req, true);
     if (accessError) return accessError;
 
     const findoc = req.nextUrl.searchParams.get("findoc")?.trim() ?? "";

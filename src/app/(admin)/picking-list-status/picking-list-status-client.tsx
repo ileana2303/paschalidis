@@ -46,7 +46,7 @@ export default function PickingListStatusClient() {
   const [sort, setSort] = useState<PickingOrderSort>({ key: "date", direction: "desc" });
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [nowMs, setNowMs] = useState(() => Date.now());
-  const { ordersToPrint, printOrders } = usePickingListPrint();
+  const { ordersToPrint, printOrders, preparingPrint } = usePickingListPrint();
 
   useEffect(() => {
     const interval = window.setInterval(() => setNowMs(Date.now()), 60_000);
@@ -107,12 +107,16 @@ export default function PickingListStatusClient() {
               </label>
               <button
                 type="button"
-                onClick={() => printOrders(visible)}
-                disabled={visible.length === 0}
+                onClick={() => void printOrders(visible)}
+                disabled={visible.length === 0 || preparingPrint}
                 className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 hover:border-brand-300 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
               >
-                <FileOutput aria-hidden="true" className="size-4" />
-                Εξαγωγή PDF
+                {preparingPrint ? (
+                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                ) : (
+                  <FileOutput aria-hidden="true" className="size-4" />
+                )}
+                {preparingPrint ? "Προετοιμασία PDF…" : "Εξαγωγή PDF"}
               </button>
               <DataTableSearchBar
                 value={search}
@@ -165,7 +169,8 @@ export default function PickingListStatusClient() {
                 order={order}
                 expanded={expanded.has(order.findoc)}
                 nowMs={nowMs}
-                onPrintOrder={(orderToPrint) => printOrders([orderToPrint])}
+                onPrintOrder={(orderToPrint) => void printOrders([orderToPrint])}
+                printDisabled={preparingPrint}
                 onToggleExpanded={({ findoc }, open) => setExpanded((current) => {
                   const next = new Set(current);
                   if (open) next.add(findoc);
