@@ -5,10 +5,7 @@ import PageBreadcrumb from "@/components/template-components/common/PageBreadCru
 import CustomerGroupForm from "@/components/price-tiers/customer-group-form";
 import CustomerGroupCustomers from "@/components/price-tiers/customer-group-customers";
 import CustomerGroupPicker from "@/components/price-tiers/customer-group-picker";
-import PriceTierGrid, {
-    PRICE_TIER_AXIS_LABELS,
-    type PriceTierGridOrientation,
-} from "@/components/price-tiers/price-tier-grid";
+import PriceTierGrid from "@/components/price-tiers/price-tier-grid";
 import { getPriceTierTone } from "@/components/price-tiers/price-tier-visuals";
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
@@ -21,20 +18,10 @@ import {
 import { Loader2, RefreshCw, Table2 } from "@/lib/icons/lucide";
 import { buildPriceTierGrid, PRICE_TIER_OPTIONS } from "@/lib/price-tiers/grid";
 
-const ORIENTATION_OPTIONS: ReadonlyArray<{
-    value: PriceTierGridOrientation;
-    label: string;
-}> = [
-    { value: "items-as-rows", label: PRICE_TIER_AXIS_LABELS.items },
-    { value: "customers-as-rows", label: PRICE_TIER_AXIS_LABELS.customers },
-];
-
 export default function PriceTiersClient() {
     const { data, error, isError, isLoading, isFetching, refetch } =
         usePriceTierGridQuery();
     const groupsQuery = usePriceTierGroupsQuery();
-    const [orientation, setOrientation] =
-        useState<PriceTierGridOrientation>("items-as-rows");
     const [selectedCustomerGroupId, setSelectedCustomerGroupId] =
         useState<string | null>(null);
     const [assignmentVisible, setAssignmentVisible] = useState(true);
@@ -56,30 +43,16 @@ export default function PriceTiersClient() {
         }),
         [grid.columns, groupsQuery.data?.groups]
     );
-    const selectedCustomerGroup = customerGroups.find(
-        (group) => group.trdpGroup === selectedCustomerGroupId
-    );
-    const activeCustomerGroupId = selectedCustomerGroup
-        ? selectedCustomerGroupId
-        : null;
+    // There is no "all groups" view: fall back to the first group that has tiers.
+    const selectedCustomerGroup =
+        customerGroups.find((group) => group.trdpGroup === selectedCustomerGroupId) ??
+        customerGroups.find((group) => availableGroupIds.has(group.trdpGroup));
+    const activeCustomerGroupId = selectedCustomerGroup?.trdpGroup ?? null;
     const groupCustomersQuery = usePriceTierGroupCustomersQuery(activeCustomerGroupId);
-
-    const handleSelectCustomerGroup = (groupId: string | null) => {
-        setSelectedCustomerGroupId(groupId);
-        if (groupId) setOrientation("items-as-rows");
-    };
     const isRefreshing =
         isFetching || groupsQuery.isFetching || groupCustomersQuery.isFetching;
 
-    const itemsCount = `${grid.rows.length} ομάδες ειδών`;
-    const customersCount = `${grid.columns.length} ομάδες πελατών`;
-    const count = data
-        ? activeCustomerGroupId
-            ? `${itemsCount} · 1 ομάδα πελατών`
-            : orientation === "items-as-rows"
-                ? `${itemsCount} × ${customersCount}`
-                : `${customersCount} × ${itemsCount}`
-        : undefined;
+    const count = data ? `${grid.rows.length} ομάδες ειδών` : undefined;
 
     return (
         <div>
@@ -102,43 +75,6 @@ export default function PriceTiersClient() {
                         count={count}
                         action={(
                             <div className="flex flex-wrap items-center gap-3">
-                                {!activeCustomerGroupId && (
-                                    <div className="flex items-center gap-2">
-                                        <span
-                                            id="price-tier-orientation-label"
-                                            className="text-sm text-gray-500 dark:text-gray-400"
-                                        >
-                                            Γραμμές:
-                                        </span>
-                                        <div
-                                            role="radiogroup"
-                                            aria-labelledby="price-tier-orientation-label"
-                                            className="inline-flex rounded-lg bg-gray-100 p-1 dark:bg-gray-900"
-                                        >
-                                            {ORIENTATION_OPTIONS.map((option) => {
-                                                const selected = orientation === option.value;
-
-                                                return (
-                                                    <button
-                                                        key={option.value}
-                                                        type="button"
-                                                        role="radio"
-                                                        aria-checked={selected}
-                                                        onClick={() => setOrientation(option.value)}
-                                                        className={[
-                                                            "h-8 rounded-md px-3 text-sm font-medium transition",
-                                                            selected
-                                                                ? "bg-white text-gray-900 shadow-theme-xs dark:bg-gray-800 dark:text-white"
-                                                                : "text-gray-500 hover:text-gray-800 dark:text-gray-400 dark:hover:text-gray-200",
-                                                        ].join(" ")}
-                                                    >
-                                                        {option.label}
-                                                    </button>
-                                                );
-                                            })}
-                                        </div>
-                                    </div>
-                                )}
                                 <button
                                     type="button"
                                     onClick={() => {
@@ -172,7 +108,7 @@ export default function PriceTiersClient() {
                                 ? groupsQuery.error
                                 : new Error("Αποτυχία φόρτωσης των ομάδων πελατών.")
                             : null}
-                        onSelect={handleSelectCustomerGroup}
+                        onSelect={setSelectedCustomerGroupId}
                         onRetry={() => void groupsQuery.refetch()}
                     />
 
@@ -215,7 +151,7 @@ export default function PriceTiersClient() {
                         </span>
                     </div>
 
-                    {isLoading ? (
+                    {isLoading || (groupsQuery.isLoading && !activeCustomerGroupId) ? (
                         <div className="flex items-center justify-center gap-2 py-16 text-gray-500">
                             <Loader2 className="size-6 animate-spin" />
                             Φόρτωση πλέγματος…
@@ -230,7 +166,7 @@ export default function PriceTiersClient() {
                                     : "Αποτυχία φόρτωσης του πλέγματος βαθμίδων."
                             }
                         />
-                    ) : grid.rows.length === 0 ? (
+                    ) : grid.rows.length === 0 || !activeCustomerGroupId ? (
                         <DataTableEmptyState
                             icon={<Table2 className="size-6" aria-hidden="true" />}
                             title="Κενό πλέγμα"
@@ -239,7 +175,7 @@ export default function PriceTiersClient() {
                     ) : (
                         <PriceTierGrid
                             grid={grid}
-                            orientation={orientation}
+                            orientation="items-as-rows"
                             customerGroupId={activeCustomerGroupId}
                         />
                     )}

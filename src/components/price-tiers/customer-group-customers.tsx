@@ -91,7 +91,6 @@ export default function CustomerGroupCustomers({
                                 <th className="px-4 py-2.5 font-medium">Επικοινωνία</th>
                                 <th className="px-4 py-2.5 font-medium">Διεύθυνση</th>
                                 <th className="px-4 py-2.5 font-medium">ΑΦΜ</th>
-                                <th className="px-4 py-2.5 text-center font-medium">Βαθμίδα</th>
                                 <th className="px-5 py-2.5 text-center font-medium">Υποκ.</th>
                             </tr>
                         </thead>
@@ -119,9 +118,6 @@ export default function CustomerGroupCustomers({
                                     </td>
                                     <td className="px-4 py-3 tabular-nums text-gray-600 dark:text-gray-300">
                                         {customer.taxId || "—"}
-                                    </td>
-                                    <td className="px-4 py-3 text-center font-semibold tabular-nums text-gray-700 dark:text-gray-200">
-                                        {customer.priceTier || "—"}
                                     </td>
                                     <td className="px-5 py-3 text-center tabular-nums text-gray-600 dark:text-gray-300">
                                         {customer.branchCount || "0"}
