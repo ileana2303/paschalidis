@@ -132,11 +132,6 @@ const navItems: NavItem[] = [
     ],
   },
   {
-    icon: ShoppingBasket,
-    name: "Καλάθια Πελατών",
-    path: "/all-baskets",
-  },
-  {
     icon: ListTodo,
     name: "Picking",
     subItems: [
@@ -151,6 +146,12 @@ const navItems: NavItem[] = [
         path: PICKING_LIST_STATUS_PATH,
       },
     ],
+  },
+
+  {
+    icon: ShoppingBasket,
+    name: "Καλάθια Πελατών",
+    path: "/all-baskets",
   },
   {
     icon: History,
