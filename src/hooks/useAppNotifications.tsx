@@ -31,6 +31,7 @@ import {
 import { useAuthStore } from "@/stores/authStore";
 import {
     formatPickingOrderComments,
+    getPickingOrderBranch,
     getPickingOrderType,
     getPickingOrderTypeOption,
 } from "@/lib/picking-list";
@@ -233,7 +234,7 @@ export function useAppNotifications() {
         : undefined;
 
     const pickingItems = pickingOrders
-        ?.filter((order) => normalizeBranchCode(order.branch) === branch && order.status !== "PICKED_IT_UP")
+        ?.filter((order) => getPickingOrderBranch(order) === branch && order.status !== "PICKED_IT_UP")
         .map((order) => {
             const { label, tone } = getPickingOrderTypeOption(getPickingOrderType(order));
             const comment = formatPickingOrderComments(order.comments).replace(/\s+/g, " ").trim();

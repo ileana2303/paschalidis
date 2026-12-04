@@ -20,6 +20,7 @@ import { formatBranchLabel } from "@/lib/auth/branches";
 import { canAccessPath, PICKING_LIST_STATUS_PATH } from "@/lib/auth/permissions";
 import { ClipboardList, FileOutput, ListChevronsDownUp, ListChevronsUpDown, Loader2 } from "@/lib/icons/lucide";
 import {
+  getPickingOrderBranch,
   getPickingOrderType,
   matchesPickingOrderSearch,
   PICKING_STATUS_FILTERS,
@@ -56,9 +57,9 @@ export default function PickingListStatusClient() {
   if (!canView) return null;
 
   const orders = isPickingListUnauthorized(error) ? emptyOrders : data ?? emptyOrders;
-  const branches = [...new Set(orders.map((order) => order.branch).filter(Boolean))].sort();
+  const branches = [...new Set(orders.map(getPickingOrderBranch).filter(Boolean))].sort();
   const filtered = orders.filter((order) =>
-    (!branch || order.branch === branch) &&
+    (!branch || getPickingOrderBranch(order) === branch) &&
     (status === "ALL" || order.status === status) &&
     matchesPickingOrderSearch(order, search)
   );

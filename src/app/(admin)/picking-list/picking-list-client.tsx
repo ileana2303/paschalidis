@@ -60,6 +60,7 @@ import {
   getAutomaticPickingStatus,
   getFirstInteractionStatus,
   getNextPickingStatus,
+  getPickingOrderBranch,
   getPickingOrderType,
   getPickingOrderTypeOption,
   getPickingPositionsForBranch,
@@ -696,7 +697,7 @@ export function PickingListPrintView({
                         order.submittedAt || order.transactionDate
                       )}
                     </p>
-                    <p>{formatBranchLabel(order.branch)}</p>
+                    <p>{formatBranchLabel(getPickingOrderBranch(order))}</p>
                     <p>Πωλητής: {order.submittedBy || "—"}</p>
                     {!pickedDetailKeys && <p>Κατάσταση: {order.status}</p>}
                   </div>
@@ -743,7 +744,7 @@ export function PickingListPrintView({
                       const picked = pickedDetailKeys?.has(detailKey);
                       const positions = getPickingPositionsForBranch(
                         detail,
-                        pickedDetailKeys ? (activeBranch ?? order.branch) : order.branch
+                        activeBranch ?? getPickingOrderBranch(order)
                       );
 
                       return (
@@ -1048,7 +1049,7 @@ export function PickingOrderCard({
               {formatDateTimeEl(order.submittedAt || order.transactionDate)}
             </p>
             <p className="text-xs text-gray-500 dark:text-gray-400">
-              {formatBranchLabel(order.branch)}
+              {formatBranchLabel(getPickingOrderBranch(order))}
             </p>
             <p className="break-words text-xs text-gray-500 dark:text-gray-400">
               Πωλητής:{" "}
@@ -1118,7 +1119,7 @@ export function PickingOrderCard({
           <PickingOrderDetailsPanel
             insetClassName="px-4"
             order={order}
-            activeBranch={picking?.activeBranch ?? order.branch}
+            activeBranch={picking?.activeBranch ?? getPickingOrderBranch(order)}
             pickedDetailKeys={picking?.pickedDetailKeys}
             onToggleDetailPicked={picking?.onToggleDetailPicked}
             editableLines={picking ? documentQuery.data?.lines : undefined}
@@ -1224,7 +1225,7 @@ export default function PickingListClient() {
       orders.filter(
         (order) =>
           Boolean(activeBranch) &&
-          order.branch === activeBranch &&
+          getPickingOrderBranch(order) === activeBranch &&
           (statusFilter === "ALL" || order.status === statusFilter) &&
           matchesPickingOrderSearch(order, searchTerm)
       ),
@@ -1385,7 +1386,7 @@ export default function PickingListClient() {
       const status = getAutomaticPickingStatus(order.status);
 
       if (
-        order.branch !== activeBranch ||
+        getPickingOrderBranch(order) !== activeBranch ||
         !status ||
         automaticLoadAttemptedFindocs.current.has(order.findoc)
       ) {

@@ -1,4 +1,5 @@
 import {
+  getKnownBranchName,
   getStorageThesiByBranchCode,
   type StorageThesi,
 } from "@/lib/auth/branches";
@@ -348,6 +349,25 @@ export function getPickingOrderType(
   }
 
   return "OTHER";
+}
+
+export function getPickingOrderBranch(
+  order: Pick<PickingListOrder, "branch" | "comments">
+) {
+  // SoftOne can store Priority documents under a different branch from the
+  // supplier. Use the generated transfer route for picking assignment.
+  const comments = order.comments.trim();
+  const route = comments.match(
+    /^(?:PRIORITY ΕΝΔΟΔΙΑΚΙΝΗΣΗ Νο\d+|ΠΑΡΑΣΤΑΤΙΚΟ PRIORITY)\s+ΑΠΟ\s+[^()]+\((\d+)\)\s+ΠΡΟΣ\s+[^()]+\((\d+)\)/u
+  ) ?? comments.match(
+    /^ΠΑΡΑΣΤΑΤΙΚΟ PRIORITY\s+ΑΠΟ\s+.+?\s+ΣΕ\s+[^\d]+\s+(\d+)-{1,2}>(\d+)(?=\s|$)/u
+  );
+  const [, supplier, requester] = route ?? [];
+
+  if (supplier !== requester && getKnownBranchName(supplier) && getKnownBranchName(requester)) {
+    return supplier;
+  }
+  return order.branch;
 }
 
 export function getPickingOrderTypeOption(type: PickingOrderType) {
