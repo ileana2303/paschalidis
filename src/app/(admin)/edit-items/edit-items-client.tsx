@@ -6,17 +6,17 @@ import flatpickr from "flatpickr";
 import type { Instance as FlatpickrInstance } from "flatpickr/dist/types/instance";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
 import SearchBar from "@/components/search/search-bar";
-import { Calendar, Check, ChevronDown, Loader2 } from "@/lib/icons/lucide";
+import { Calendar, Check, Loader2 } from "@/lib/icons/lucide";
 import { Modal } from "@/components/ui/modal";
-import { Dropdown } from "@/components/ui/dropdown/Dropdown";
-import { DropdownItem } from "@/components/ui/dropdown/dropdown-item";
+import { getKnownBranchName } from "@/lib/auth/branches";
+import { getBranchColor } from "@/lib/branch-colors";
 import toast from "react-hot-toast";
 import {
     useFetchEditableItemMutation,
     useSearchItemsMutation,
     useUpdateEditableItemMutation,
 } from "@/hooks/queries/useApiMutations";
-import type { IItem, ItemEditFields } from "@/lib/interface";
+import type { IItem, ItemEditFields, ItemEditValue } from "@/lib/interface";
 import { useEditItemsSearchStore } from "@/stores/editItemsSearchStore";
 import CopyCodeButton from "@/components/ui/copy-code-button";
 import {
@@ -25,7 +25,9 @@ import {
     formatMarkupPercent,
     formatSoftOneDate,
     getEmptyItemExtraFields,
+    getItemPriceTiers,
     getSalePriceMarkupPercent,
+    isItemSalePriceField,
     normalizeItemExtra,
     parseSoftOneDate,
     SALE_TO_COMPUTED_PRICE,
@@ -38,20 +40,12 @@ const EDITABLE_FIELDS = [
     { name: "MTRUNIT1", label: "Μονάδα μέτρησης" },
     { name: "NAME", label: "Περιγραφή" },
     { name: "PRICEW", label: "Τιμή χονδρικής (€)" },
-    ...[1, 2, 3, 4, 5].map((priceList) => ({
-        name: `PRICEW${String(priceList).padStart(2, "0")}`,
-        label: `Τιμές πώλησης ${String(priceList).padStart(2, "0")}`,
-    })),
-    ...[13, 14, 15, 16, 17].map((priceList, index) => ({
-        name: `CCCPRICEW${priceList}`,
-        label: `Υπολογισμένες τιμές πώλησης ${String(index + 1).padStart(2, "0")} (€)`,
-    })),
+    { name: "PRICER", label: "Τιμή λιανικής (€)" },
     { name: "MTRMANFCTR", label: "Κατασκευαστής" },
     { name: "VARCHAR1", label: "VARCHAR1" },
     { name: "VARCHAR2", label: "VARCHAR2" },
     { name: "VARCHAR3", label: "VARCHAR3" },
     { name: "BOOL03", label: "BOOL03" },
-    { name: "CCCSUFIX", label: "CCCSUFIX" },
 ] as const;
 
 const ITEEXTRA_FIELD_NAMES = [
@@ -68,76 +62,19 @@ const BOOL03_OPTIONS = [
 ] as const;
 
 const INPUT_CLASS_NAME =
-    "h-11 w-full rounded-lg border border-gray-300 bg-white px-3 text-sm text-gray-800 outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
+    "h-8 w-full min-w-0 rounded-md border border-gray-300 bg-white px-2 text-sm text-gray-800 outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-500/10 dark:border-gray-700 dark:bg-gray-900 dark:text-white";
 
-const READONLY_VALUE_CLASS_NAME =
-    "flex h-11 w-full items-center text-sm font-medium text-gray-900 dark:text-white";
+const FIELD_LABEL_CLASS_NAME = "text-xs font-medium text-gray-600 dark:text-gray-300";
+const READONLY_VALUE_CLASS_NAME = "break-words text-sm font-medium text-gray-900 dark:text-white";
 
-const ITEM_SEARCH_COMPUTED_PRICE_FIELDS = [
-    "CCCPRICEW13",
-    "CCCPRICEW14",
-    "CCCPRICEW15",
-    "CCCPRICEW16",
-    "CCCPRICEW17",
+const STOCK_ROWS = [
+    { branch: "1000", stock: "YP1000", reserved: "RES1000", transfer: "END1000" },
+    { branch: "1006", stock: "YP1006", reserved: "RES1006", transfer: "END1006" },
+    { branch: "1007", stock: "YP1007", reserved: "RES1007", transfer: "END1007" },
 ] as const;
 
-function getItemSearchComputedPrices(item: IItem): ItemEditFields {
-    return Object.fromEntries(
-        ITEM_SEARCH_COMPUTED_PRICE_FIELDS.map((name) => [name, item[name]])
-    );
-}
-
-function Bool03Dropdown({
-    value,
-    onChange,
-}: {
-    value: string;
-    onChange: (nextValue: string) => void;
-}) {
-    const [isOpen, setIsOpen] = useState(false);
-    const selectedLabel =
-        BOOL03_OPTIONS.find((option) => option.value === value)?.label ??
-        "Επιλέξτε";
-
-    return (
-        <div className="relative">
-            <button
-                type="button"
-                onClick={() => setIsOpen((current) => !current)}
-                className={`${INPUT_CLASS_NAME} dropdown-toggle flex items-center justify-between gap-2 text-left`}
-                aria-haspopup="listbox"
-                aria-expanded={isOpen}
-            >
-                <span className={value ? "" : "text-gray-400"}>{selectedLabel}</span>
-                <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-gray-500 transition ${isOpen ? "rotate-180" : ""}`}
-                />
-            </button>
-
-            <Dropdown
-                isOpen={isOpen}
-                onClose={() => setIsOpen(false)}
-                className="left-0 right-0 z-50 mt-2 w-full p-1"
-            >
-                {BOOL03_OPTIONS.map((option) => (
-                    <DropdownItem
-                        key={option.value}
-                        onItemClick={() => {
-                            onChange(option.value);
-                            setIsOpen(false);
-                        }}
-                        className={`rounded-lg px-3 py-2.5 ${
-                            value === option.value
-                                ? "bg-brand-50 font-medium text-brand-700 dark:bg-brand-950/40 dark:text-brand-300"
-                                : ""
-                        }`}
-                    >
-                        {option.label}
-                    </DropdownItem>
-                ))}
-            </Dropdown>
-        </div>
-    );
+function displayValue(value: ItemEditValue | undefined) {
+    return toItemEditInputValue(value ?? null).trim() || "—";
 }
 
 function Date03Picker({
@@ -211,6 +148,7 @@ function Date03Picker({
         <div className="relative">
             <input
                 ref={inputRef}
+                id="edit-item-check-date"
                 type="text"
                 readOnly
                 placeholder="Επιλέξτε ημερομηνία"
@@ -236,7 +174,7 @@ export default function EditItemsClient() {
         clearSearchState();
         return clearSearchState;
     }, [clearSearchState]);
-    const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+    const [selectedItem, setSelectedItem] = useState<IItem | null>(null);
     const [loadedKey, setLoadedKey] = useState("");
     const [originalFields, setOriginalFields] = useState<ItemEditFields>({});
     const [fields, setFields] = useState<ItemEditFields>({});
@@ -266,7 +204,7 @@ export default function EditItemsClient() {
         loadRequestIdRef.current += 1;
         setHasSearched(true);
         setSearchResults([]);
-        setIsEditModalOpen(false);
+        setSelectedItem(null);
         setLoadedKey("");
         setOriginalFields({});
         setFields({});
@@ -310,10 +248,20 @@ export default function EditItemsClient() {
             }
 
             const nextItemExtra = normalizeItemExtra(data.itemExtra);
-            const nextFields = {
+            const nextFields: ItemEditFields = {
                 ...item,
-                ...getItemSearchComputedPrices(searchItem),
+                PRICER: item.PRICER ?? searchItem.PRICE_RETAIL ?? "",
+                ...Object.fromEntries(
+                    EDIT_ITEM_CATALOG_PRICE_PAIRS.map(([, name]) => [
+                        name,
+                        searchItem[name] ?? item[name] ?? null,
+                    ])
+                ),
             };
+            for (const tier of getItemPriceTiers(searchItem, item)) {
+                const name = `PRICEW${tier}` as const;
+                nextFields[name] = item[name] ?? searchItem[name] ?? "";
+            }
 
             setLoadedKey(data.key || normalizedKey);
             setOriginalFields(nextFields);
@@ -325,7 +273,7 @@ export default function EditItemsClient() {
                 return;
             }
 
-            setIsEditModalOpen(false);
+            setSelectedItem(null);
             const message =
                 requestError instanceof Error
                     ? requestError.message
@@ -346,7 +294,7 @@ export default function EditItemsClient() {
         setFields({});
         setOriginalItemExtra(getEmptyItemExtraFields());
         setItemExtra(getEmptyItemExtraFields());
-        setIsEditModalOpen(true);
+        setSelectedItem(item);
         void loadItem(normalizedKey, item);
     };
 
@@ -366,49 +314,25 @@ export default function EditItemsClient() {
         }
 
         const isDisabled = DISABLED_ITEM_FIELDS.has(name);
-        const markupPercent = getSalePriceMarkupPercent(fields, name);
-        const showMarkup = markupPercent != null;
-
         const fieldValue = toItemEditInputValue(fields[name]);
 
         return (
-            <div
-                key={name}
-                className={`grid grid-rows-[minmax(2.5rem,auto)_2.75rem] gap-1.5 ${className}`}
-            >
-                <span className="flex flex-wrap items-end gap-1.5 text-xs font-semibold text-gray-600 dark:text-gray-300">
-                    <span>
-                        {Object.prototype.hasOwnProperty.call(
-                            SALE_TO_COMPUTED_PRICE,
-                            name
-                        )
-                            ? `${field.label} (€)`
-                            : field.label}
-                    </span>
-                    {showMarkup && (
-                        <span
-                            className={
-                                markupPercent > 0
-                                    ? "font-medium text-emerald-600 dark:text-emerald-400"
-                                    : markupPercent < 0
-                                      ? "font-semibold text-red-600 dark:text-red-400"
-                                      : "font-medium text-gray-400 dark:text-gray-500"
-                            }
-                        >
-                            {formatMarkupPercent(markupPercent)}
-                        </span>
-                    )}
-                </span>
+            <div key={name} className={`min-w-0 space-y-1 ${className}`}>
+                <label htmlFor={isDisabled ? undefined : `edit-item-${name}`} className={`block ${FIELD_LABEL_CLASS_NAME}`}>
+                    {field.label}
+                </label>
                 {isDisabled ? (
                     <p className={READONLY_VALUE_CLASS_NAME}>
                         {fieldValue || "—"}
                     </p>
                 ) : (
                     <input
+                        id={`edit-item-${name}`}
                         type="text"
+                        inputMode={name === "PRICEW" || name === "PRICER" ? "decimal" : undefined}
                         value={fieldValue}
                         onChange={(event) => updateField(name, event.target.value)}
-                        className={`${INPUT_CLASS_NAME} h-full`}
+                        className={INPUT_CLASS_NAME}
                     />
                 )}
             </div>
@@ -417,12 +341,14 @@ export default function EditItemsClient() {
 
     const saveItem = async () => {
         if (!loadedKey || !hasChanges || saving) return;
+        const requestId = loadRequestIdRef.current;
 
         try {
             const changedFields = Object.fromEntries(
                 Object.entries(fields).filter(
                     ([name, fieldValue]) =>
-                        EDITABLE_FIELDS.some((field) => field.name === name) &&
+                        (isItemSalePriceField(name) ||
+                            EDITABLE_FIELDS.some((field) => field.name === name)) &&
                         !DISABLED_ITEM_FIELDS.has(name) &&
                         (!(name in originalFields) ||
                             fieldValue !== originalFields[name])
@@ -467,8 +393,10 @@ export default function EditItemsClient() {
 
             const data = await updateEditableItem(payload);
 
-            setOriginalFields(fields);
-            setOriginalItemExtra(itemExtra);
+            if (requestId === loadRequestIdRef.current) {
+                setOriginalFields(fields);
+                setOriginalItemExtra(itemExtra);
+            }
             const message = data.message || "Το προϊόν ενημερώθηκε επιτυχώς.";
             toast.success(message);
         } catch (requestError) {
@@ -483,7 +411,7 @@ export default function EditItemsClient() {
     const clearSearch = () => {
         loadRequestIdRef.current += 1;
         clearSearchState();
-        setIsEditModalOpen(false);
+        setSelectedItem(null);
         setLoadedKey("");
         setOriginalFields({});
         setFields({});
@@ -573,7 +501,7 @@ export default function EditItemsClient() {
                             <Loader2 className="h-7 w-7 animate-spin text-brand-500" />
                             Αναζήτηση ειδών…
                         </div>
-                    ) : searchResults.length === 0 && !isEditModalOpen && (
+                    ) : searchResults.length === 0 && !selectedItem && (
                         <div className="flex min-h-72 items-center justify-center rounded-xl border border-dashed border-gray-200 px-6 text-center text-sm text-gray-500 dark:border-gray-800">
                             {hasSearched
                                 ? "Δεν βρέθηκαν είδη για την αναζήτησή σας."
@@ -584,140 +512,234 @@ export default function EditItemsClient() {
             </section>
 
             <Modal
-                isOpen={isEditModalOpen}
-                onClose={() => setIsEditModalOpen(false)}
-                className="m-4 max-w-4xl"
+                isOpen={selectedItem !== null}
+                onClose={() => {
+                    loadRequestIdRef.current += 1;
+                    setSelectedItem(null);
+                }}
+                className="m-1.5 max-h-[calc(100dvh-0.75rem)]! max-w-[110rem] overflow-hidden! sm:m-2 sm:max-h-[calc(100dvh-1rem)]!"
             >
-                <div className="p-6 sm:p-8">
-                    <h3 className="pr-10 text-xl font-semibold text-gray-900 dark:text-white">
-                        Επεξεργασία είδους
-                    </h3>
-
-                    {loadingItem ? (
-                        <div className="flex min-h-72 flex-col items-center justify-center gap-3 text-sm text-gray-500">
-                            <Loader2 className="h-7 w-7 animate-spin text-brand-500" />
-                            Φόρτωση στοιχείων είδους…
-                        </div>
-                    ) : (
-                        <>
-                            <div className="mt-1 flex flex-wrap items-center justify-between gap-3">
-                                <p className="text-sm text-gray-500">
-                                    KEY: <span className="font-medium text-gray-800 dark:text-gray-200">{loadedKey}</span>
+                {selectedItem && (
+                    <div className="flex max-h-[calc(100dvh-0.75rem)] flex-col sm:max-h-[calc(100dvh-1rem)]">
+                        <header className="shrink-0 border-b border-gray-200 bg-gray-50/80 px-4 py-3 dark:border-gray-800 dark:bg-gray-800/35 sm:px-6">
+                            <div className="pr-12 sm:pr-16">
+                                <span className={FIELD_LABEL_CLASS_NAME}>Επεξεργασία είδους</span>
+                                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                                    <h3 className="min-w-0">
+                                        <ItemCodeBadge code={selectedItem.ITEM_CODE} className="text-xl! sm:text-2xl!" wrap />
+                                    </h3>
+                                    <span className="rounded-md border border-gray-200 bg-white px-2 py-0.5 font-mono text-xs font-semibold text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
+                                        KEY: {loadedKey || displayValue(selectedItem.MTRL)}
+                                    </span>
+                                </div>
+                                <p className="mt-0.5 break-words text-sm leading-snug text-gray-600 dark:text-gray-300">
+                                    {displayValue(selectedItem.ITEM_DESCR)}
                                 </p>
-                                {hasChanges && (
-                                    <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-700 dark:bg-amber-950/40 dark:text-amber-300">
-                                        Μη αποθηκευμένες αλλαγές
+                            </div>
+                            <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 sm:grid-cols-4">
+                                {([
+                                    ["Προτεινόμενος προμηθευτής", selectedItem.SUGGESTED_TRDR_NAME],
+                                    ["Όνομα SUFFIX", selectedItem.SUFIX_NAME],
+                                    ["Προμηθευτής SUFFIX", selectedItem.SUFIX_SUPPLIER],
+                                    ["Κωδικός SUFFIX (CCCSUFIX)", fields.CCCSUFIX ?? selectedItem.SUFIX],
+                                ] as const).map(([label, value]) => (
+                                    <div key={label} className="min-w-0">
+                                        <dt className={FIELD_LABEL_CLASS_NAME}>{label}</dt>
+                                        <dd className={`${READONLY_VALUE_CLASS_NAME} font-semibold!`}>{displayValue(value)}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </header>
+
+                        {loadingItem ? (
+                            <div role="status" className="flex min-h-40 flex-col items-center justify-center gap-3 text-sm text-gray-500">
+                                <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
+                                Φόρτωση στοιχείων είδους…
+                            </div>
+                        ) : loadedKey && (
+                            <>
+                                <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-3 py-3 sm:px-6">
+                                    <div className="grid gap-3 lg:grid-cols-2 lg:gap-4">
+                                        <div className="flex min-w-0 flex-col gap-3">
+                                            <section className="flex flex-1 flex-col overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
+                                                <h4 id="edit-item-stock-title" className="px-3 py-2 text-sm font-bold text-gray-900 dark:text-gray-100">
+                                                    Απόθεμα ανά κατάστημα
+                                                </h4>
+                                                <table aria-labelledby="edit-item-stock-title" className="w-full flex-1 text-sm tabular-nums text-gray-900 dark:text-gray-100">
+                                                    <thead className="bg-gray-100 text-xs text-gray-700 dark:bg-gray-800 dark:text-gray-200">
+                                                        <tr>
+                                                            <th scope="col" className="px-3 py-1.5 text-left">Κατάστημα</th>
+                                                            <th scope="col" className="px-1.5 py-1.5 text-right">Απόθεμα</th>
+                                                            <th scope="col" className="px-1.5 py-1.5 text-right"><abbr title="Δεσμευμένα" className="sm:hidden">Δεσμ.</abbr><span className="hidden sm:inline">Δεσμευμένα</span></th>
+                                                            <th scope="col" className="px-3 py-1.5 text-right"><abbr title="Ενδοδιακίνηση" className="sm:hidden">Ενδοδ.</abbr><span className="hidden sm:inline">Ενδοδιακίνηση</span></th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
+                                                        {STOCK_ROWS.map(({ branch, stock, reserved, transfer }) => (
+                                                            <tr key={branch} className="even:bg-gray-50 dark:even:bg-gray-800/45">
+                                                                <th scope="row" className="px-3 py-1.5 text-left">
+                                                                    <span className={`inline-flex rounded-full px-2 py-0.5 text-xs font-semibold ${getBranchColor(branch)}`}>
+                                                                        {getKnownBranchName(branch)}
+                                                                    </span>
+                                                                </th>
+                                                                <td className="px-1.5 py-1.5 text-right font-bold">{displayValue(selectedItem[stock])}</td>
+                                                                <td className="px-1.5 py-1.5 text-right">{displayValue(selectedItem[reserved])}</td>
+                                                                <td className="px-3 py-1.5 text-right">{displayValue(selectedItem[transfer])}</td>
+                                                            </tr>
+                                                        ))}
+                                                    </tbody>
+                                                    <tfoot className="border-t border-brand-200 bg-brand-50 font-bold text-brand-900 dark:border-brand-800 dark:bg-brand-950/40 dark:text-brand-200">
+                                                        <tr>
+                                                            <th scope="row" className="px-3 py-1.5 text-left">Σύνολο</th>
+                                                            <td className="px-1.5 py-1.5 text-right">{displayValue(selectedItem.TOTAL_AVAIL)}</td>
+                                                            <td className="px-1.5 py-1.5 text-right">{displayValue(selectedItem.RES_TOTAL)}</td>
+                                                            <td className="px-3 py-1.5 text-right">{displayValue(selectedItem.END_TOTAL)}</td>
+                                                        </tr>
+                                                    </tfoot>
+                                                </table>
+                                            </section>
+                                            <section aria-label="Χονδρική και λιανική" className="grid grid-cols-2 items-start gap-3 rounded-xl border border-brand-200 bg-brand-50/60 px-3 py-2 dark:border-brand-800 dark:bg-brand-950/30">
+                                                {renderField("PRICEW", "[&_input]:font-semibold [&_input]:tabular-nums") ?? (
+                                                    <div className="space-y-1">
+                                                        <p className={FIELD_LABEL_CLASS_NAME}>Τιμή χονδρικής (€)</p>
+                                                        <p className={READONLY_VALUE_CLASS_NAME}>{displayValue(selectedItem.PRICE_WHOLE)}</p>
+                                                    </div>
+                                                )}
+                                                {renderField("PRICER", "[&_input]:font-semibold [&_input]:tabular-nums")}
+                                            </section>
+                                        </div>
+
+                                        <section aria-labelledby="edit-item-details-title" className="rounded-xl border border-gray-200 px-3 py-2.5 dark:border-gray-700">
+                                            <h4 id="edit-item-details-title" className="mb-2 text-sm font-bold text-gray-900 dark:text-gray-100">
+                                                Στοιχεία είδους
+                                            </h4>
+                                            <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
+                                                {renderField("NAME", "col-span-full")}
+                                                {renderField("CODE")}
+                                                {renderField("CODE2")}
+                                                {renderField("MTRUNIT1")}
+                                                {renderField("MTRMANFCTR")}
+                                                {renderField("VARCHAR1")}
+                                                {renderField("VARCHAR2")}
+                                                {renderField("VARCHAR3")}
+                                                {renderField("BOOL03")}
+                                            </div>
+
+                                            <div className="mt-3 grid grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)] items-end gap-x-4 gap-y-3 border-t border-gray-200 pt-3 dark:border-gray-800">
+                                                <div className="col-span-full space-y-1.5">
+                                                    <p className={FIELD_LABEL_CLASS_NAME}>Θέσεις / Ράφια</p>
+                                                    <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                                                        {(["VARCHAR01", "VARCHAR02", "VARCHAR03"] as const).map(
+                                                            (name, index) => (
+                                                                <input
+                                                                    key={name}
+                                                                    type="text"
+                                                                    value={toItemEditInputValue(itemExtra[name])}
+                                                                    onChange={(event) => updateItemExtraField(name, event.target.value)}
+                                                                    className={INPUT_CLASS_NAME}
+                                                                    aria-label={`Θέση / Ράφι ${index + 1}`}
+                                                                />
+                                                            )
+                                                        )}
+                                                    </div>
+                                                </div>
+                                                <div className="space-y-1.5">
+                                                    <label htmlFor="edit-item-check" className={`block ${FIELD_LABEL_CLASS_NAME}`}>Έλεγχος</label>
+                                                    <select
+                                                        id="edit-item-check"
+                                                        value={toItemEditInputValue(itemExtra.BOOL03)}
+                                                        onChange={(event) => updateItemExtraField("BOOL03", event.target.value)}
+                                                        className={INPUT_CLASS_NAME}
+                                                    >
+                                                        <option value="" disabled>Επιλέξτε</option>
+                                                        {BOOL03_OPTIONS.map(({ value, label }) => (
+                                                            <option key={value} value={value}>{label}</option>
+                                                        ))}
+                                                    </select>
+                                                </div>
+                                                <div className="space-y-1.5">
+                                                    <label htmlFor="edit-item-check-date" className={`block ${FIELD_LABEL_CLASS_NAME}`}>Ημερομηνία ελέγχου</label>
+                                                    <Date03Picker
+                                                        value={toItemEditInputValue(itemExtra.DATE03)}
+                                                        onChange={(nextValue) => updateItemExtraField("DATE03", nextValue)}
+                                                    />
+                                                </div>
+                                            </div>
+                                        </section>
+                                    </div>
+
+                                    <section aria-label="Τιμές καταλόγου" className="min-w-0">
+                                        <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
+                                            <table aria-label="Τιμές καταλόγου σε ευρώ" className="w-full table-fixed text-left text-sm tabular-nums text-gray-900 dark:text-gray-100">
+                                                <thead className="bg-gray-100 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-200">
+                                                    <tr>
+                                                        <th scope="col" className="w-9 px-1.5 py-2 text-center sm:w-12">Λίστα</th>
+                                                        <th scope="col" className="bg-brand-100 px-2 py-2 text-brand-900 dark:bg-brand-900/60 dark:text-brand-100">Τιμή πώλησης (€)</th>
+                                                        <th scope="col" className="px-2 py-2">Υπολογισμός βάσει κόφτη (€)</th>
+                                                        <th scope="col" className="px-2 py-2">Τιμή βάσει SUFFIX (€)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
+                                                    {getItemPriceTiers(selectedItem, fields).map((tier) => {
+                                                        const sale = `PRICEW${tier}` as const;
+                                                        const suffix = `PRICER${tier}` as const;
+                                                        const computed = SALE_TO_COMPUTED_PRICE[sale];
+                                                        const markup = getSalePriceMarkupPercent(fields, sale);
+                                                        return (
+                                                            <tr key={sale} className="even:bg-gray-50 dark:even:bg-gray-800/45">
+                                                                <th scope="row" className="py-1 text-center font-semibold text-gray-700 dark:text-gray-400">{tier}</th>
+                                                                <td className="border-x border-brand-100 px-2 py-1 dark:border-brand-900/60">
+                                                                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
+                                                                        <input
+                                                                            type="text"
+                                                                            aria-label={`Τιμή πώλησης ${tier} (€)`}
+                                                                            inputMode="decimal"
+                                                                            value={toItemEditInputValue(fields[sale])}
+                                                                            onChange={(event) => updateField(sale, event.target.value)}
+                                                                            className={`${INPUT_CLASS_NAME} flex-[1_1_3.25rem] font-semibold tabular-nums sm:max-w-40`}
+                                                                        />
+                                                                        {markup != null && (
+                                                                            <span className={`shrink-0 text-xs font-semibold ${
+                                                                                markup > 0
+                                                                                    ? "text-emerald-700 dark:text-emerald-400"
+                                                                                    : markup < 0
+                                                                                      ? "text-red-700 dark:text-red-400"
+                                                                                      : "text-gray-500 dark:text-gray-400"
+                                                                            }`}>
+                                                                                {formatMarkupPercent(markup)}
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                </td>
+                                                                <td className="px-2 py-1.5 font-medium">{displayValue(computed ? fields[computed] : undefined)}</td>
+                                                                <td className="px-2 py-1.5 font-semibold">{displayValue(selectedItem[suffix] ?? fields[suffix])}</td>
+                                                            </tr>
+                                                        );
+                                                    })}
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </section>
+                                </div>
+
+                                <footer className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t border-gray-200 px-4 py-2.5 dark:border-gray-800 sm:px-6">
+                                    <span role="status" className="text-xs font-medium text-amber-700 dark:text-amber-300">
+                                        {hasChanges ? "Μη αποθηκευμένες αλλαγές" : ""}
                                     </span>
-                                )}
-                            </div>
-
-                            <div className="mt-6 grid gap-4 md:grid-cols-2">
-                                {renderField("CODE")}
-                                {renderField("MTRUNIT1")}
-                                {renderField("CODE2")}
-                                {renderField("NAME", "md:col-span-2")}
-                                {renderField("PRICEW")}
-                            </div>
-
-                            <div className="mt-6 grid gap-6 border-t border-gray-100 pt-6 dark:border-gray-800 md:grid-cols-2 md:gap-4">
-                                <div className="grid gap-4">
-                                    <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                                        Τιμές πώλησης (€)
-                                    </h4>
-                                    {EDIT_ITEM_CATALOG_PRICE_PAIRS.map(([leftName]) =>
-                                        renderField(leftName)
-                                    )}
-                                </div>
-                                <div className="grid gap-4">
-                                    <h4 className="text-sm font-semibold text-gray-800 dark:text-gray-100">
-                                        Υπολογισμός τιμών βάσει SUFIX (€)
-                                    </h4>
-                                    {EDIT_ITEM_CATALOG_PRICE_PAIRS.map(([, rightName]) =>
-                                        renderField(rightName)
-                                    )}
-                                </div>
-                            </div>
-
-                            <div className="mt-4 grid gap-4 md:grid-cols-2">
-                                {renderField("MTRMANFCTR")}
-                                {renderField("VARCHAR1")}
-                                {renderField("VARCHAR2")}
-                                {renderField("VARCHAR3")}
-                                {renderField("BOOL03")}
-                                {renderField("CCCSUFIX")}
-                            </div>
-
-                            <div className="mt-6 border-t border-gray-100 pt-6 dark:border-gray-800">
-                                <div className="block">
-                                    <span className="mb-1.5 block text-xs font-semibold text-gray-600 dark:text-gray-300">
-                                        Θέσεις/Ραφια
-                                    </span>
-                                    <div className="grid gap-3 sm:grid-cols-3">
-                                        {(["VARCHAR01", "VARCHAR02", "VARCHAR03"] as const).map(
-                                            (name) => (
-                                                <input
-                                                    key={name}
-                                                    type="text"
-                                                    value={toItemEditInputValue(itemExtra[name])}
-                                                    onChange={(event) =>
-                                                        updateItemExtraField(
-                                                            name,
-                                                            event.target.value
-                                                        )
-                                                    }
-                                                    className={INPUT_CLASS_NAME}
-                                                    aria-label={`Θέσεις/Ραφια ${name}`}
-                                                />
-                                            )
-                                        )}
-                                    </div>
-                                </div>
-
-                                <div className="mt-4 grid gap-4 md:grid-cols-2">
-                                    <div className="block">
-                                        <span className="mb-1.5 block text-xs font-semibold text-gray-600 dark:text-gray-300">
-                                            Έλεγχος
-                                        </span>
-                                        <Bool03Dropdown
-                                            value={toItemEditInputValue(itemExtra.BOOL03)}
-                                            onChange={(nextValue) =>
-                                                updateItemExtraField("BOOL03", nextValue)
-                                            }
-                                        />
-                                    </div>
-
-                                    <div className="block">
-                                        <span className="mb-1.5 block text-xs font-semibold text-gray-600 dark:text-gray-300">
-                                            Ημερομηνία ελέγχου
-                                        </span>
-                                        <Date03Picker
-                                            value={toItemEditInputValue(itemExtra.DATE03)}
-                                            onChange={(nextValue) =>
-                                                updateItemExtraField("DATE03", nextValue)
-                                            }
-                                        />
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div className="mt-7 flex justify-end">
-                                <button
-                                    type="button"
-                                    onClick={() => void saveItem()}
-                                    disabled={!hasChanges || saving}
-                                    className="inline-flex min-w-40 items-center justify-center gap-2 rounded-lg bg-brand-500 px-5 py-3 text-sm font-medium text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-gray-300 dark:disabled:bg-gray-700"
-                                >
-                                    {saving ? (
-                                        <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                        <Check className="h-4 w-4" />
-                                    )}
-                                    {saving ? "Αποθήκευση..." : "Αποθήκευση αλλαγών"}
-                                </button>
-                            </div>
-                        </>
-                    )}
-                </div>
+                                    <button
+                                        type="button"
+                                        onClick={() => void saveItem()}
+                                        disabled={!hasChanges || saving}
+                                        className="ml-auto inline-flex items-center gap-2 rounded-lg bg-brand-500 px-4 py-2 text-sm font-medium text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-gray-300 dark:disabled:bg-gray-700"
+                                    >
+                                        {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
+                                        {saving ? "Αποθήκευση..." : "Αποθήκευση αλλαγών"}
+                                    </button>
+                                </footer>
+                            </>
+                        )}
+                    </div>
+                )}
             </Modal>
         </div>
     );

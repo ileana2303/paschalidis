@@ -116,6 +116,8 @@ export interface IItem {
     PRICEW03: string;
     PRICEW04: string;
     PRICEW05: string;
+    [price: `PRICEW${number}`]: string | undefined;
+    [price: `PRICER${number}`]: string | undefined;
     CCCPRICEW13: string;
     CCCPRICEW14: string;
     CCCPRICEW15: string;

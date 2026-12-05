@@ -13,8 +13,26 @@ export const SALE_TO_COMPUTED_PRICE: Record<string, string> = Object.fromEntries
     EDIT_ITEM_CATALOG_PRICE_PAIRS
 );
 
+export function isItemSalePriceField(name: string) {
+    return /^PRICEW\d{2}$/.test(name);
+}
+
+export function getItemPriceTiers(...sources: object[]) {
+    const tiers = new Set<`${number}`>();
+
+    for (const source of sources) {
+        for (const field of Object.keys(source)) {
+            const tier = /^(?:PRICEW|PRICER)(\d{2})$/.exec(field)?.[1];
+            if (tier !== undefined) tiers.add(tier as `${number}`);
+        }
+    }
+
+    return [...tiers].sort();
+}
+
 export const DISABLED_ITEM_FIELDS = new Set([
     "MTRUNIT1",
+    "CCCSUFIX",
     "CCCPRICEW13",
     "CCCPRICEW14",
     "CCCPRICEW15",

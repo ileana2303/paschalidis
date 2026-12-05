@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
+import { isItemSalePriceField } from "@/lib/utils/edit-items";
 import {
     getSoftOneClientID,
     parseJsonWithEncodingFallback,
@@ -16,17 +17,12 @@ const EDITABLE_FIELD_NAMES = new Set([
     "MTRUNIT1",
     "NAME",
     "PRICEW",
-    "PRICEW01",
-    "PRICEW02",
-    "PRICEW03",
-    "PRICEW04",
-    "PRICEW05",
+    "PRICER",
     "MTRMANFCTR",
     "VARCHAR1",
     "VARCHAR2",
     "VARCHAR3",
     "BOOL03",
-    "CCCSUFIX",
 ]);
 
 const ITEEXTRA_EDITABLE_FIELD_NAMES = new Set([
@@ -66,7 +62,7 @@ function isEditableValue(value: unknown): value is EditableValue {
 
 function normalizeFields(
     value: unknown,
-    allowedNames: Set<string>
+    isAllowed: (name: string) => boolean
 ): ItemFields | null {
     if (!value || typeof value !== "object" || Array.isArray(value)) {
         return null;
@@ -80,7 +76,7 @@ function normalizeFields(
         if (!/^[A-Z][A-Z0-9_]*$/.test(name)) {
             return null;
         }
-        if (!allowedNames.has(name)) {
+        if (!isAllowed(name)) {
             continue;
         }
         if (!isEditableValue(rawValue)) {
@@ -228,10 +224,12 @@ export async function PATCH(req: NextRequest) {
         };
         const key = normalizeKey(body.key);
         const fields = body.fields
-            ? normalizeFields(body.fields, EDITABLE_FIELD_NAMES)
+            ? normalizeFields(body.fields, (name) =>
+                EDITABLE_FIELD_NAMES.has(name) || isItemSalePriceField(name)
+            )
             : null;
         const itemExtra = body.itemExtra
-            ? normalizeFields(body.itemExtra, ITEEXTRA_EDITABLE_FIELD_NAMES)
+            ? normalizeFields(body.itemExtra, (name) => ITEEXTRA_EDITABLE_FIELD_NAMES.has(name))
             : null;
         const clientID = getSoftOneClientID();
 
