@@ -6,7 +6,7 @@ import flatpickr from "flatpickr";
 import type { Instance as FlatpickrInstance } from "flatpickr/dist/types/instance";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
 import SearchBar from "@/components/search/search-bar";
-import { Calendar, Check, Loader2 } from "@/lib/icons/lucide";
+import { AlertCircle, Calendar, Check, Loader2 } from "@/lib/icons/lucide";
 import { Modal } from "@/components/ui/modal";
 import { getKnownBranchName } from "@/lib/auth/branches";
 import { getBranchColor } from "@/lib/branch-colors";
@@ -85,7 +85,7 @@ function displayValue(value: ItemEditValue | undefined) {
 const basePriceFormatter = new Intl.NumberFormat("el-GR", {
     style: "percent",
     maximumFractionDigits: 2,
-    signDisplay: "exceptZero",
+    signDisplay: "negative",
 });
 
 function BasePriceValue({
@@ -97,10 +97,21 @@ function BasePriceValue({
 }) {
     const ratio = getItemBasePriceRatio(price, cost);
     const value = ratio === null ? "—" : basePriceFormatter.format(ratio);
+    const isTooLow = ratio !== null && 0.05 - ratio > Number.EPSILON;
+    const warning = "Πολύ χαμηλή τιμή βάσης (κάτω από 5%)";
 
     return (
-        <span className="inline-flex whitespace-nowrap rounded-md bg-violet-700/90 px-2 py-0.5 text-xs font-semibold tabular-nums text-white dark:bg-violet-500/45 dark:text-violet-50">
+        <span
+            title={isTooLow ? warning : undefined}
+            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${
+                isTooLow
+                    ? "bg-red-700/90 text-white dark:bg-red-500/45 dark:text-red-50"
+                    : "bg-violet-700/90 text-white dark:bg-violet-500/45 dark:text-violet-50"
+            }`}
+        >
+            {isTooLow && <AlertCircle aria-hidden="true" className="h-3 w-3 shrink-0" />}
             <span className="sr-only">Τιμή βάσης: </span>{value}
+            {isTooLow && <span className="sr-only">. {warning}</span>}
         </span>
     );
 }
