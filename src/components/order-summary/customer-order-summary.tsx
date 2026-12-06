@@ -11,6 +11,8 @@ import {
 } from "@/lib/icons/lucide";
 import BasketLines from "@/components/ui/basket-lines/basket-lines";
 import CustomerInfoContainer from "@/components/customer/customer-info-container";
+import CustomerBalanceBadge from "@/components/customer/customer-balance-badge";
+import CustomerGroupBadge from "@/components/customer/customer-group-badge";
 import SummaryPanel, {
     SummaryPanelMessage,
 } from "@/components/ui/summary-panel/summary-panel";
@@ -265,7 +267,15 @@ export default function CustomerOrderSummary({
                     compact
                     description={
                         customer
-                            ? `ΑΦΜ: ${customer.AFM}`
+                            ? (
+                                <>
+                                    <span>ΑΦΜ: {customer.AFM}</span>
+                                    <span className="mt-1 flex flex-wrap items-center gap-1">
+                                        <CustomerGroupBadge customer={customer} />
+                                        <CustomerBalanceBadge balance={customer.YPOLOIPO} />
+                                    </span>
+                                </>
+                            )
                             : "Επιλέξτε πελάτη για να εμφανιστούν στοιχεία καλαθιού."
                     }
                 />

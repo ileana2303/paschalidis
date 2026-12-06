@@ -3,11 +3,12 @@
 import { useState } from "react";
 import { ChevronDown, Plus, X } from "@/lib/icons/lucide";
 import type { ICustomerInfo } from "@/lib/interface";
+import CustomerBalanceBadge from "@/components/customer/customer-balance-badge";
 import CustomerGroupBadge from "@/components/customer/customer-group-badge";
 
 
-// Shown first (with Greek labels) in the expanded details, so skip them in the raw dump.
-const PINNED_INFO_KEYS = new Set(["AFM", "CODE"]);
+// These fields are displayed explicitly elsewhere on the card.
+const EXPLICIT_INFO_KEYS = new Set(["AFM", "CODE", "YPOLOIPO"]);
 
 interface CustomerInfoContainerProps {
     hasMounted: boolean;
@@ -52,8 +53,9 @@ export default function CustomerInfoContainer({
                                     {customer.NAME}
                                 </span>
 
-                                <span className="mt-1 flex min-w-0">
+                                <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
                                     <CustomerGroupBadge customer={customer} />
+                                    <CustomerBalanceBadge balance={customer.YPOLOIPO} />
                                 </span>
                             </span>
 
@@ -87,7 +89,7 @@ export default function CustomerInfoContainer({
                                 <InfoItem label="ΑΦΜ" value={customer.AFM} />
                                 <InfoItem label="Κωδικός" value={customer.CODE} />
                                 {Object.entries(customer)
-                                    .filter(([key]) => !PINNED_INFO_KEYS.has(key))
+                                    .filter(([key]) => !EXPLICIT_INFO_KEYS.has(key))
                                     .map(([key, value]) => (
                                         <InfoItem key={key} label={key} value={value} />
                                     ))}

@@ -34,6 +34,7 @@ export interface ICustomerInfo {
     GROUP_CODE?: string;
     GROUP_NAME?: string;
     NUMBER_OF_BRANCHES: string;
+    YPOLOIPO: string;
     INDEX_SEARCH: string;
     IS_RETAIL_CUSTOMER?: boolean;
 }

@@ -1,4 +1,5 @@
 import type { ICustomerInfo } from "@/lib/interface";
+import CustomerBalanceBadge from "@/components/customer/customer-balance-badge";
 import CustomerGroupBadge from "@/components/customer/customer-group-badge";
 
 interface CustomerResultsProps {
@@ -29,7 +30,10 @@ export default function CustomerResults({
                             </span>
                         </span>
 
-                        <CustomerGroupBadge customer={customer} className="max-w-[55%]" />
+                        <span className="flex min-w-0 max-w-[55%] flex-col items-end gap-1">
+                            <CustomerGroupBadge customer={customer} />
+                            <CustomerBalanceBadge balance={customer.YPOLOIPO} />
+                        </span>
                     </span>
 
                     <span className="mt-3 grid gap-x-4 gap-y-1.5 text-xs sm:grid-cols-2">

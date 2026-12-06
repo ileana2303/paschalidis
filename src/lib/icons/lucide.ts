@@ -4,6 +4,7 @@ export {
   ArrowRight,
   ArrowUp,
   BadgePercent,
+  Banknote,
   Bell,
   BookOpenText,
   Boxes,

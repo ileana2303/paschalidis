@@ -75,6 +75,7 @@ export default function CreateRetailCustomerModal({
                 MAIN_CITY: city,
                 PRICE_TIER: "RETAIL",
                 NUMBER_OF_BRANCHES: "1",
+                YPOLOIPO: "0",
                 INDEX_SEARCH: [normalizedName, normalizedPhone].join(" "),
                 IS_RETAIL_CUSTOMER: true,
             };
