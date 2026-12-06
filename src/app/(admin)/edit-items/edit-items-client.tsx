@@ -1,7 +1,7 @@
 "use client";
 
 import ItemCodeBadge from "@/components/ui/item-code-badge";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import flatpickr from "flatpickr";
 import type { Instance as FlatpickrInstance } from "flatpickr/dist/types/instance";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
@@ -19,18 +19,16 @@ import {
 import type { IItem, ItemEditFields, ItemEditValue } from "@/lib/interface";
 import { useEditItemsSearchStore } from "@/stores/editItemsSearchStore";
 import CopyCodeButton from "@/components/ui/copy-code-button";
+import { parseSoftOneNumber } from "@/lib/utils/number";
 import {
     DISABLED_ITEM_FIELDS,
-    EDIT_ITEM_CATALOG_PRICE_PAIRS,
-    formatMarkupPercent,
+    EDIT_ITEM_CATALOG_PRICE_ROWS,
     formatSoftOneDate,
     getEmptyItemExtraFields,
-    getItemPriceTiers,
-    getSalePriceMarkupPercent,
+    getItemBasePriceRatio,
     isItemSalePriceField,
     normalizeItemExtra,
     parseSoftOneDate,
-    SALE_TO_COMPUTED_PRICE,
     toItemEditInputValue,
 } from "@/lib/utils/edit-items";
 
@@ -67,6 +65,13 @@ const INPUT_CLASS_NAME =
 const FIELD_LABEL_CLASS_NAME = "text-xs font-medium text-gray-600 dark:text-gray-300";
 const READONLY_VALUE_CLASS_NAME = "break-words text-sm font-medium text-gray-900 dark:text-white";
 
+const PRICE_GROUPS = [
+    "Τιμή πώλησης (€)",
+    "Υπολογισμός βάσει κόφτη (€)",
+    "Τιμή βάσει SUFFIX (€)",
+];
+const PRICE_TABLE_CELL_CLASS_NAME = "py-1 pl-2 pr-1 text-left";
+
 const STOCK_ROWS = [
     { branch: "1000", stock: "YP1000", reserved: "RES1000", transfer: "END1000" },
     { branch: "1006", stock: "YP1006", reserved: "RES1006", transfer: "END1006" },
@@ -75,6 +80,29 @@ const STOCK_ROWS = [
 
 function displayValue(value: ItemEditValue | undefined) {
     return toItemEditInputValue(value ?? null).trim() || "—";
+}
+
+const basePriceFormatter = new Intl.NumberFormat("el-GR", {
+    style: "percent",
+    maximumFractionDigits: 2,
+    signDisplay: "exceptZero",
+});
+
+function BasePriceValue({
+    price,
+    cost,
+}: {
+    price?: ItemEditValue;
+    cost?: ItemEditValue;
+}) {
+    const ratio = getItemBasePriceRatio(price, cost);
+    const value = ratio === null ? "—" : basePriceFormatter.format(ratio);
+
+    return (
+        <span className="inline-flex whitespace-nowrap rounded-md bg-violet-700/90 px-2 py-0.5 text-xs font-semibold tabular-nums text-white dark:bg-violet-500/45 dark:text-violet-50">
+            <span className="sr-only">Τιμή βάσης: </span>{value}
+        </span>
+    );
 }
 
 function Date03Picker({
@@ -250,17 +278,12 @@ export default function EditItemsClient() {
             const nextItemExtra = normalizeItemExtra(data.itemExtra);
             const nextFields: ItemEditFields = {
                 ...item,
+                PRICEW: searchItem.PRICE_WHOLE ?? item.PRICEW ?? "",
                 PRICER: item.PRICER ?? searchItem.PRICE_RETAIL ?? "",
-                ...Object.fromEntries(
-                    EDIT_ITEM_CATALOG_PRICE_PAIRS.map(([, name]) => [
-                        name,
-                        searchItem[name] ?? item[name] ?? null,
-                    ])
-                ),
             };
-            for (const tier of getItemPriceTiers(searchItem, item)) {
-                const name = `PRICEW${tier}` as const;
-                nextFields[name] = item[name] ?? searchItem[name] ?? "";
+            for (const { sale, computed } of EDIT_ITEM_CATALOG_PRICE_ROWS) {
+                nextFields[sale] = item[sale] ?? searchItem[sale] ?? "";
+                nextFields[computed] = searchItem[computed] ?? item[computed] ?? null;
             }
 
             setLoadedKey(data.key || normalizedKey);
@@ -306,7 +329,9 @@ export default function EditItemsClient() {
         setItemExtra((current) => ({ ...current, [name]: nextValue }));
     };
 
-    const renderField = (name: string, className = "") => {
+    const standCost = selectedItem?.STANDCOST ?? fields.STANDCOST;
+
+    const renderField = (name: string, { withBasePrice = false, className = "" } = {}) => {
         const field = EDITABLE_FIELDS.find((candidate) => candidate.name === name);
 
         if (!field || !Object.prototype.hasOwnProperty.call(fields, name)) {
@@ -317,23 +342,31 @@ export default function EditItemsClient() {
         const fieldValue = toItemEditInputValue(fields[name]);
 
         return (
-            <div key={name} className={`min-w-0 space-y-1 ${className}`}>
-                <label htmlFor={isDisabled ? undefined : `edit-item-${name}`} className={`block ${FIELD_LABEL_CLASS_NAME}`}>
-                    {field.label}
-                </label>
-                {isDisabled ? (
-                    <p className={READONLY_VALUE_CLASS_NAME}>
-                        {fieldValue || "—"}
-                    </p>
-                ) : (
-                    <input
-                        id={`edit-item-${name}`}
-                        type="text"
-                        inputMode={name === "PRICEW" || name === "PRICER" ? "decimal" : undefined}
-                        value={fieldValue}
-                        onChange={(event) => updateField(name, event.target.value)}
-                        className={INPUT_CLASS_NAME}
-                    />
+            <div key={name} className={`min-w-0 ${withBasePrice ? "grid items-end gap-x-2 gap-y-1 sm:grid-cols-[minmax(0,1fr)_auto]" : ""} ${className}`}>
+                <div className="min-w-0 space-y-1">
+                    <label htmlFor={isDisabled ? undefined : `edit-item-${name}`} className={`block ${FIELD_LABEL_CLASS_NAME}`}>
+                        {field.label}
+                    </label>
+                    {isDisabled ? (
+                        <p className={READONLY_VALUE_CLASS_NAME}>{fieldValue || "—"}</p>
+                    ) : (
+                        <input
+                            id={`edit-item-${name}`}
+                            type="text"
+                            inputMode={withBasePrice ? "decimal" : undefined}
+                            value={fieldValue}
+                            onChange={(event) => updateField(name, event.target.value)}
+                            className={`${INPUT_CLASS_NAME}${withBasePrice ? " font-semibold tabular-nums" : ""}`}
+                        />
+                    )}
+                </div>
+                {withBasePrice && (
+                    <div className="space-y-1">
+                        <p aria-hidden="true" className={`whitespace-nowrap ${FIELD_LABEL_CLASS_NAME}`}>Τιμή βάσης</p>
+                        <div className="flex items-center sm:min-h-8">
+                            <BasePriceValue price={fields[name]} cost={standCost} />
+                        </div>
+                    </div>
                 )}
             </div>
         );
@@ -598,14 +631,20 @@ export default function EditItemsClient() {
                                                     </tfoot>
                                                 </table>
                                             </section>
-                                            <section aria-label="Χονδρική και λιανική" className="grid grid-cols-2 items-start gap-3 rounded-xl border border-brand-200 bg-brand-50/60 px-3 py-2 dark:border-brand-800 dark:bg-brand-950/30">
-                                                {renderField("PRICEW", "[&_input]:font-semibold [&_input]:tabular-nums") ?? (
-                                                    <div className="space-y-1">
-                                                        <p className={FIELD_LABEL_CLASS_NAME}>Τιμή χονδρικής (€)</p>
-                                                        <p className={READONLY_VALUE_CLASS_NAME}>{displayValue(selectedItem.PRICE_WHOLE)}</p>
-                                                    </div>
+                                            <section aria-label="Χονδρική, λιανική και κόστος" className="grid grid-cols-3 items-start gap-2 rounded-xl border border-brand-200 bg-brand-50/60 px-3 py-2 dark:border-brand-800 dark:bg-brand-950/30 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.65fr)]">
+                                                {renderField("PRICEW", { withBasePrice: true })}
+                                                {renderField("PRICER", { withBasePrice: true })}
+                                                <div className="flex min-w-0 justify-end self-center">
+                                                    <span className="inline-flex max-w-full flex-wrap items-baseline justify-end gap-x-1.5 rounded-lg border border-gray-200 bg-white/80 px-2 py-1 text-right text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-800/80 dark:text-gray-200">
+                                                        <span className="font-medium">STANDCOST</span>
+                                                        <span className="whitespace-nowrap font-bold tabular-nums">{displayValue(standCost)} €</span>
+                                                    </span>
+                                                </div>
+                                                {parseSoftOneNumber(standCost) === 0 && (
+                                                    <p className="col-span-full rounded-md bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
+                                                        Το STANDCOST είναι 0. Δεν υπάρχει τιμή βάσης.
+                                                    </p>
                                                 )}
-                                                {renderField("PRICER", "[&_input]:font-semibold [&_input]:tabular-nums")}
                                             </section>
                                         </div>
 
@@ -614,7 +653,7 @@ export default function EditItemsClient() {
                                                 Στοιχεία είδους
                                             </h4>
                                             <div className="grid grid-cols-2 gap-x-3 gap-y-2 sm:grid-cols-4">
-                                                {renderField("NAME", "col-span-full")}
+                                                {renderField("NAME", { className: "col-span-full" })}
                                                 {renderField("CODE")}
                                                 {renderField("CODE2")}
                                                 {renderField("MTRUNIT1")}
@@ -669,50 +708,61 @@ export default function EditItemsClient() {
                                     </div>
 
                                     <section aria-label="Τιμές καταλόγου" className="min-w-0">
-                                        <div className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700">
-                                            <table aria-label="Τιμές καταλόγου σε ευρώ" className="w-full table-fixed text-left text-sm tabular-nums text-gray-900 dark:text-gray-100">
+                                        <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
+                                            <table aria-label="Τιμές καταλόγου σε ευρώ" className="w-full min-w-[32rem] table-fixed text-left text-sm tabular-nums text-gray-900 dark:text-gray-100">
+                                                <colgroup><col className="w-10 sm:w-12" /></colgroup>
+                                                {PRICE_GROUPS.map((label) => (
+                                                    <colgroup key={label}><col className="w-16 sm:w-20" /><col /></colgroup>
+                                                ))}
                                                 <thead className="bg-gray-100 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-200">
                                                     <tr>
-                                                        <th scope="col" className="w-9 px-1.5 py-2 text-center sm:w-12">Λίστα</th>
-                                                        <th scope="col" className="bg-brand-100 px-2 py-2 text-brand-900 dark:bg-brand-900/60 dark:text-brand-100">Τιμή πώλησης (€)</th>
-                                                        <th scope="col" className="px-2 py-2">Υπολογισμός βάσει κόφτη (€)</th>
-                                                        <th scope="col" className="px-2 py-2">Τιμή βάσει SUFFIX (€)</th>
+                                                        <th scope="col" rowSpan={2} className="px-1.5 py-2 text-center">Λίστα</th>
+                                                        {PRICE_GROUPS.map((label) => (
+                                                            <th key={label} scope="colgroup" colSpan={2} className="border-l border-gray-200 px-2 py-1.5 dark:border-gray-700">
+                                                                {label}
+                                                            </th>
+                                                        ))}
+                                                    </tr>
+                                                    <tr className="border-t border-gray-200 dark:border-gray-700">
+                                                        {PRICE_GROUPS.map((label) => (
+                                                            <Fragment key={label}>
+                                                                <th scope="col" className={`${PRICE_TABLE_CELL_CLASS_NAME} border-l border-gray-200 dark:border-gray-700`}>Τιμή</th>
+                                                                <th scope="col" className={PRICE_TABLE_CELL_CLASS_NAME}>Τιμή βάσης</th>
+                                                            </Fragment>
+                                                        ))}
                                                     </tr>
                                                 </thead>
                                                 <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
-                                                    {getItemPriceTiers(selectedItem, fields).map((tier) => {
-                                                        const sale = `PRICEW${tier}` as const;
-                                                        const suffix = `PRICER${tier}` as const;
-                                                        const computed = SALE_TO_COMPUTED_PRICE[sale];
-                                                        const markup = getSalePriceMarkupPercent(fields, sale);
+                                                    {EDIT_ITEM_CATALOG_PRICE_ROWS.map(({ tier, sale, computed, suffix }) => {
+                                                        const suffixPrice = selectedItem[suffix] ?? fields[suffix];
                                                         return (
                                                             <tr key={sale} className="even:bg-gray-50 dark:even:bg-gray-800/45">
                                                                 <th scope="row" className="py-1 text-center font-semibold text-gray-700 dark:text-gray-400">{tier}</th>
-                                                                <td className="border-x border-brand-100 px-2 py-1 dark:border-brand-900/60">
-                                                                    <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5">
-                                                                        <input
-                                                                            type="text"
-                                                                            aria-label={`Τιμή πώλησης ${tier} (€)`}
-                                                                            inputMode="decimal"
-                                                                            value={toItemEditInputValue(fields[sale])}
-                                                                            onChange={(event) => updateField(sale, event.target.value)}
-                                                                            className={`${INPUT_CLASS_NAME} flex-[1_1_3.25rem] font-semibold tabular-nums sm:max-w-40`}
-                                                                        />
-                                                                        {markup != null && (
-                                                                            <span className={`shrink-0 text-xs font-semibold ${
-                                                                                markup > 0
-                                                                                    ? "text-emerald-700 dark:text-emerald-400"
-                                                                                    : markup < 0
-                                                                                      ? "text-red-700 dark:text-red-400"
-                                                                                      : "text-gray-500 dark:text-gray-400"
-                                                                            }`}>
-                                                                                {formatMarkupPercent(markup)}
-                                                                            </span>
-                                                                        )}
-                                                                    </div>
+                                                                <td className={`${PRICE_TABLE_CELL_CLASS_NAME} border-l border-gray-200 dark:border-gray-700`}>
+                                                                    <input
+                                                                        type="text"
+                                                                        aria-label={`Τιμή πώλησης ${tier} (€)`}
+                                                                        inputMode="decimal"
+                                                                        value={toItemEditInputValue(fields[sale])}
+                                                                        onChange={(event) => updateField(sale, event.target.value)}
+                                                                        className={`${INPUT_CLASS_NAME} font-semibold tabular-nums`}
+                                                                    />
                                                                 </td>
-                                                                <td className="px-2 py-1.5 font-medium">{displayValue(computed ? fields[computed] : undefined)}</td>
-                                                                <td className="px-2 py-1.5 font-semibold">{displayValue(selectedItem[suffix] ?? fields[suffix])}</td>
+                                                                <td className={PRICE_TABLE_CELL_CLASS_NAME}>
+                                                                    <BasePriceValue price={fields[sale]} cost={standCost} />
+                                                                </td>
+                                                                <td className={`${PRICE_TABLE_CELL_CLASS_NAME} border-l border-gray-200 font-medium dark:border-gray-700`}>
+                                                                    {displayValue(fields[computed])}
+                                                                </td>
+                                                                <td className={PRICE_TABLE_CELL_CLASS_NAME}>
+                                                                    <BasePriceValue price={fields[computed]} cost={standCost} />
+                                                                </td>
+                                                                <td className={`${PRICE_TABLE_CELL_CLASS_NAME} border-l border-gray-200 font-semibold dark:border-gray-700`}>
+                                                                    {displayValue(suffixPrice)}
+                                                                </td>
+                                                                <td className={PRICE_TABLE_CELL_CLASS_NAME}>
+                                                                    <BasePriceValue price={suffixPrice} cost={standCost} />
+                                                                </td>
                                                             </tr>
                                                         );
                                                     })}

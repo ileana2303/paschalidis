@@ -1,33 +1,16 @@
 import type { ItemEditFields, ItemEditValue } from "@/lib/interface";
 import { parseSoftOneNumber } from "@/lib/utils/number";
 
-export const EDIT_ITEM_CATALOG_PRICE_PAIRS = [
-    ["PRICEW01", "CCCPRICEW13"],
-    ["PRICEW02", "CCCPRICEW14"],
-    ["PRICEW03", "CCCPRICEW15"],
-    ["PRICEW04", "CCCPRICEW16"],
-    ["PRICEW05", "CCCPRICEW17"],
+export const EDIT_ITEM_CATALOG_PRICE_ROWS = [
+    { tier: "01", sale: "PRICEW01", computed: "CCCPRICEW13", suffix: "PRICER01" },
+    { tier: "02", sale: "PRICEW02", computed: "CCCPRICEW14", suffix: "PRICER02" },
+    { tier: "03", sale: "PRICEW03", computed: "CCCPRICEW15", suffix: "PRICER03" },
+    { tier: "04", sale: "PRICEW04", computed: "CCCPRICEW16", suffix: "PRICER04" },
+    { tier: "05", sale: "PRICEW05", computed: "CCCPRICEW17", suffix: "PRICER05" },
 ] as const;
 
-export const SALE_TO_COMPUTED_PRICE: Record<string, string> = Object.fromEntries(
-    EDIT_ITEM_CATALOG_PRICE_PAIRS
-);
-
 export function isItemSalePriceField(name: string) {
-    return /^PRICEW\d{2}$/.test(name);
-}
-
-export function getItemPriceTiers(...sources: object[]) {
-    const tiers = new Set<`${number}`>();
-
-    for (const source of sources) {
-        for (const field of Object.keys(source)) {
-            const tier = /^(?:PRICEW|PRICER)(\d{2})$/.exec(field)?.[1];
-            if (tier !== undefined) tiers.add(tier as `${number}`);
-        }
-    }
-
-    return [...tiers].sort();
+    return EDIT_ITEM_CATALOG_PRICE_ROWS.some(({ sale }) => sale === name);
 }
 
 export const DISABLED_ITEM_FIELDS = new Set([
@@ -44,31 +27,19 @@ export function toItemEditInputValue(value: ItemEditValue): string {
     return value == null ? "" : String(value);
 }
 
-export function getSalePriceMarkupPercent(
-    values: ItemEditFields,
-    saleFieldName: string
+export function getItemBasePriceRatio(
+    priceValue: ItemEditValue | undefined,
+    costValue: ItemEditValue | undefined
 ): number | null {
-    const computedFieldName = SALE_TO_COMPUTED_PRICE[saleFieldName];
-    if (!computedFieldName) {
+    const price = parseSoftOneNumber(priceValue);
+    const cost = parseSoftOneNumber(costValue);
+
+    if (price == null || cost == null || cost === 0) {
         return null;
     }
 
-    const salePrice = parseSoftOneNumber(values[saleFieldName]);
-    const computedPrice = parseSoftOneNumber(values[computedFieldName]);
-
-    if (salePrice == null || computedPrice == null || computedPrice === 0) {
-        return null;
-    }
-
-    return ((salePrice - computedPrice) / computedPrice) * 100;
-}
-
-export function formatMarkupPercent(percent: number): string {
-    const absolute = Math.abs(percent)
-        .toFixed(2)
-        .replace(/\.?0+$/, "");
-    const sign = percent > 0 ? "+" : percent < 0 ? "-" : "";
-    return `${sign}${absolute}%`;
+    const ratio = (price - cost) / cost;
+    return Number.isFinite(ratio) ? ratio : null;
 }
 
 export function normalizeBool03(value: ItemEditValue): string {
