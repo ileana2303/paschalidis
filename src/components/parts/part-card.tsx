@@ -185,6 +185,21 @@ export default function PartResults({
         parsedDiscountPercentage != null && parsedDiscountPercentage > 0;
     const unitPriceLabel = getCustomerUnitPriceLabel(customer);
     const retailOnlyPrices = usesRetailOnlyPriceDisplay(customer);
+    const headerTierLabel = (() => {
+        if (retailOnlyPrices) {
+            return "";
+        }
+
+        const locatedTier = String(item.LOCATED_TIER ?? "").trim();
+
+        if (locatedTier && locatedTier !== "0") {
+            return locatedTier;
+        }
+
+        const customerTier = String(customer?.PRICE_TIER ?? "").trim();
+
+        return customerTier && customerTier !== "0" ? customerTier : "";
+    })();
     const basketQuantity = basketItem != null
         ? Math.max(1, getBasketItemQty(basketItem))
         : null;
@@ -415,6 +430,12 @@ export default function PartResults({
                                         collapseNameOnMobile
                                         className="max-w-[45%]"
                                     />
+                                )}
+
+                                {hasCustomer && headerTierLabel && (
+                                    <span className="inline-flex shrink-0 rounded-full bg-gray-100 px-1.5 py-0.5 text-[9px] font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400">
+                                        Βαθμίδα {headerTierLabel}
+                                    </span>
                                 )}
 
                                 {!showStockFeedback && renderStockSummary(true)}
