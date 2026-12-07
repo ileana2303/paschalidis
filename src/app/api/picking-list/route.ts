@@ -28,7 +28,7 @@ const S1_APP_ID = "1305";
 const DEFAULT_SQL_NAME = "PICKING_LIST_TO_DO";
 const FILTERED_SQL_NAME = "PICKING_W_FILTER";
 const PICKING_DOCUMENT_LOCATE_INFO =
-  "SALDOC:TRDR,SERIES,PAYMENT,SUMAMNT;ITELINES:LINENUM,MTRL,MTRL_ITEM_CODE,MTRL_ITEM_NAME,QTY1,LINEVAL,COMMENTS1";
+  "SALDOC:TRDR,SERIES,PAYMENT,SUMAMNT;ITELINES:LINENUM,MTRL,MTRL_ITEM_CODE,MTRL_ITEM_NAME,QTY1,PRICE,LINEVAL,COMMENTS1";
 
 async function getAccessError(req: NextRequest, read = false) {
   const session = await verifySessionToken(req.cookies.get(SESSION_COOKIE_NAME)?.value);
@@ -498,7 +498,7 @@ export async function PUT(req: NextRequest) {
       );
     }
 
-    const nextLines = action === "delete"
+    const editedLines = action === "delete"
       ? rows.filter((_, index) => index !== lineIndex)
       : rows.map((line, index) =>
           index === lineIndex
@@ -509,6 +509,9 @@ export async function PUT(req: NextRequest) {
               }
             : line
         );
+    // Never send LINEVAL back: SoftOne keeps a sent LINEVAL as a manual value,
+    // so it would not be recalculated from QTY1 × PRICE.
+    const nextLines = editedLines.map(({ LINEVAL: _lineValue, ...line }) => line);
 
     const upstreamResponse = await postSoftOne({
       service: "setData",
