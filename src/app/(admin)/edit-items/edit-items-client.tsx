@@ -98,19 +98,18 @@ function BasePriceValue({
     const ratio = getItemBasePriceRatio(price, cost);
     const value = ratio === null ? "—" : basePriceFormatter.format(ratio);
     const isTooLow = ratio !== null && 0.05 - ratio > Number.EPSILON;
-    const warning = "Πολύ χαμηλή τιμή βάσης (κάτω από 5%)";
+    const warning = "Πολύ χαμηλή Μ.Κ (% μικτού κέρδους) (κάτω από 5%)";
 
     return (
         <span
             title={isTooLow ? warning : undefined}
-            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${
-                isTooLow
+            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${isTooLow
                     ? "bg-red-700/90 text-white dark:bg-red-500/45 dark:text-red-50"
                     : "bg-violet-700/90 text-white dark:bg-violet-500/45 dark:text-violet-50"
-            }`}
+                }`}
         >
             {isTooLow && <AlertCircle aria-hidden="true" className="h-3 w-3 shrink-0" />}
-            <span className="sr-only">Τιμή βάσης: </span>{value}
+            <span className="sr-only">Μ.Κ (% μικτού κέρδους): </span>{value}
             {isTooLow && <span className="sr-only">. {warning}</span>}
         </span>
     );
@@ -373,7 +372,7 @@ export default function EditItemsClient() {
                 </div>
                 {withBasePrice && (
                     <div className="space-y-1">
-                        <p aria-hidden="true" className={`whitespace-nowrap ${FIELD_LABEL_CLASS_NAME}`}>Τιμή βάσης</p>
+                        <p aria-hidden="true" className={`whitespace-nowrap ${FIELD_LABEL_CLASS_NAME}`}>Μ.Κ (% μικτού κέρδους)</p>
                         <div className="flex items-center sm:min-h-8">
                             <BasePriceValue price={fields[name]} cost={standCost} />
                         </div>
@@ -653,7 +652,7 @@ export default function EditItemsClient() {
                                                 </div>
                                                 {parseSoftOneNumber(standCost) === 0 && (
                                                     <p className="col-span-full rounded-md bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
-                                                        Το STANDCOST είναι 0. Δεν υπάρχει τιμή βάσης.
+                                                        Το STANDCOST είναι 0. Δεν υπάρχει Μ.Κ (% μικτού κέρδους).
                                                     </p>
                                                 )}
                                             </section>
@@ -738,7 +737,7 @@ export default function EditItemsClient() {
                                                         {PRICE_GROUPS.map((label) => (
                                                             <Fragment key={label}>
                                                                 <th scope="col" className={`${PRICE_TABLE_CELL_CLASS_NAME} border-l border-gray-200 dark:border-gray-700`}>Τιμή</th>
-                                                                <th scope="col" className={PRICE_TABLE_CELL_CLASS_NAME}>Τιμή βάσης</th>
+                                                                <th scope="col" className={PRICE_TABLE_CELL_CLASS_NAME}>Μ.Κ (% μικτού κέρδους)</th>
                                                             </Fragment>
                                                         ))}
                                                     </tr>
