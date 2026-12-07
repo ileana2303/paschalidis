@@ -23,6 +23,7 @@ import {
     StockRequestUpdateResponse,
     StockRequestUpdateRoutePayload,
 } from "@/lib/interface";
+import { normalizeSearchItems } from "@/lib/utils/normalize-search-item";
 import { httpClient } from "@/lib/http/client";
 import type { AnatrofOrderRequestBody } from "@/lib/orders/anatrof/submit-anatrof-order";
 import type { SupplierBasketOrderRequestBody } from "@/lib/orders/supplier-basket/submit-supplier-basket-order";
@@ -86,7 +87,15 @@ export async function searchItems(
         "/api/items/search",
         { search }
     );
-    return data;
+
+    if (!data?.rows?.length) {
+        return data;
+    }
+
+    return {
+        ...data,
+        rows: normalizeSearchItems(data.rows),
+    };
 }
 
 export async function searchItemsByTrdr(
@@ -103,7 +112,15 @@ export async function searchItemsByTrdr(
         "/api/items/search",
         { search, trdr: parsedTrdr }
     );
-    return data;
+
+    if (!data?.rows?.length) {
+        return data;
+    }
+
+    return {
+        ...data,
+        rows: normalizeSearchItems(data.rows) as IItemTRDR[],
+    };
 }
 
 async function fetchPartInsights<TResponse extends PartInsightsResponse<unknown>>(

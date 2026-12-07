@@ -2,6 +2,10 @@ import {
     parseJsonWithEncodingFallback,
     postSoftOne,
 } from "@/lib/softone";
+import {
+    normalizeCustomerRow,
+    selectCustomerRowForTrdr,
+} from "@/lib/customers/normalize-customer-row";
 import type { ICustomerInfo } from "@/lib/interface";
 
 const S1_APP_ID = "1305";
@@ -57,27 +61,6 @@ export function normalizeCustomerLookupText(value: unknown, maxLength: number) {
     return typeof value === "string"
         ? value.trim().replace(/\s+/g, " ").slice(0, maxLength)
         : "";
-}
-
-function matchesTrdr(value: unknown, trdr: string) {
-    const candidate = String(value ?? "").trim();
-
-    if (!candidate) {
-        return false;
-    }
-
-    if (candidate === trdr) {
-        return true;
-    }
-
-    const candidateNumber = Number(candidate);
-    const trdrNumber = Number(trdr);
-
-    return (
-        Number.isFinite(candidateNumber) &&
-        Number.isFinite(trdrNumber) &&
-        candidateNumber === trdrNumber
-    );
 }
 
 function buildSearchTerms(trdr: string, name: string) {
@@ -146,10 +129,10 @@ async function searchCustomersByTerm(clientID: string, term: string) {
 async function resolveCustomer(clientID: string, trdr: string, name: string) {
     for (const term of buildSearchTerms(trdr, name)) {
         const rows = await searchCustomersByTerm(clientID, term);
-        const match = rows.find((customer) => matchesTrdr(customer?.TRDR, trdr));
+        const match = selectCustomerRowForTrdr(rows, trdr);
 
         if (match) {
-            return match;
+            return normalizeCustomerRow(match);
         }
     }
 

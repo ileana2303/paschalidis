@@ -7,11 +7,23 @@ interface CustomerGroupBadgeProps {
     className?: string;
 }
 
+function resolveCustomerGroupId(
+    trdpGroup: ICustomerInfo["TRDPGROUP"]
+): string | undefined {
+    const id = String(trdpGroup ?? "").trim();
+
+    if (!id || id === "0") {
+        return undefined;
+    }
+
+    return id;
+}
+
 /** Customer group (TRDPGROUP · GROUP_CODE - GROUP_NAME). */
 export default function CustomerGroupBadge({ customer, className = "" }: CustomerGroupBadgeProps) {
     return (
         <GroupBadge
-            id={customer.TRDPGROUP}
+            id={resolveCustomerGroupId(customer.TRDPGROUP)}
             code={customer.GROUP_CODE}
             name={customer.GROUP_NAME}
             icon={UsersRound}

@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { normalizeCustomerRow } from "@/lib/customers/normalize-customer-row";
 import { ICustomerInfo } from "@/lib/interface";
 import { storageKey } from "@/lib/storage-keys";
 
@@ -14,7 +15,8 @@ export const useCustomerStore = create<CustomerStore>()(
         (set) => ({
             customer: null,
 
-            setCustomer: (customer) => set({ customer }),
+            setCustomer: (customer) =>
+                set({ customer: normalizeCustomerRow(customer) }),
 
             clearCustomer: () => set({ customer: null }),
         }),

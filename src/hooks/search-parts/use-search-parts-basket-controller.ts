@@ -27,6 +27,7 @@ import {
     applyCustomerDiscount,
     getCustomerBasketUnitPrice,
     parseCustomerDiscountPercentage,
+    shouldAutoApprovePriceRequest,
 } from "@/lib/utils/customer-price-tier";
 import {
     getBasketDiscountOriginalPrice,
@@ -292,11 +293,31 @@ export function useSearchPartsBasketController({
             baseBasketUnitPrice,
             discountPercentage ?? 0
         );
-        const shouldUpdatePrice = basketItem != null && hasDiscountOverride &&
-            (getBasketItemBasePrice(basketItem) !== basketUnitPrice ||
-                getBasketItemEffectivePrice(basketItem) !== basketUnitPrice);
-        if ((!basketItem || shouldUpdatePrice) && basketUnitPrice <= 0) {
+        const hasActiveDiscount =
+            hasDiscountOverride && (discountPercentage ?? 0) > 0;
+        const discountAutoApproved =
+            !hasActiveDiscount ||
+            shouldAutoApprovePriceRequest(item, customer, basketUnitPrice);
+        const discountNeedsPriceRequest =
+            hasActiveDiscount && !discountAutoApproved;
+        const erpUnitPrice = discountNeedsPriceRequest
+            ? baseBasketUnitPrice
+            : basketUnitPrice;
+
+        const shouldUpdatePrice =
+            basketItem != null &&
+            hasDiscountOverride &&
+            (getBasketItemBasePrice(basketItem) !== erpUnitPrice ||
+                (discountAutoApproved &&
+                    getBasketItemEffectivePrice(basketItem) !== basketUnitPrice));
+
+        if ((!basketItem || shouldUpdatePrice || discountNeedsPriceRequest) && erpUnitPrice <= 0) {
             toast.error("Το είδος δεν έχει διαθέσιμη τιμή για τον πελάτη.");
+            return;
+        }
+
+        if (discountNeedsPriceRequest && basketUnitPrice <= 0) {
+            toast.error("Η έκπτωση οδηγεί σε μη έγκυρη τιμή.");
             return;
         }
 
@@ -322,12 +343,17 @@ export function useSearchPartsBasketController({
         setAddingToBasket((prev) => new Set(prev).add(item.ITEM_CODE));
 
         try {
+            const needsBasketPriceWrite =
+                !basketItem ||
+                shouldUpdatePrice ||
+                (discountNeedsPriceRequest && basketItem != null);
+
             if (basketItem) {
                 await updateBasketItemQty({
                     BASKETID: basketItem.BASKETID,
                     QTY: requestedQty,
-                    ...(shouldUpdatePrice
-                        ? { PRICE_ERP: basketUnitPrice, PRICE_REQ: 0 }
+                    ...(needsBasketPriceWrite
+                        ? { PRICE_ERP: erpUnitPrice, PRICE_REQ: 0 }
                         : {}),
                 });
             } else {
@@ -335,7 +361,7 @@ export function useSearchPartsBasketController({
                     TRDR: customer.TRDR,
                     MTRL: Number(item.MTRL),
                     QTY: requestedQty,
-                    PRICE_ERP: basketUnitPrice,
+                    PRICE_ERP: erpUnitPrice,
                     PRICE_REQ: 0,
                     BRANCH: normalizedBranch,
                     TRD_BRANCH:
@@ -346,40 +372,71 @@ export function useSearchPartsBasketController({
                 });
             }
 
-            const isNewDiscountedLine = !basketItem && basketUnitPrice < baseBasketUnitPrice &&
-                discountPercentage != null && discountPercentage > 0;
-            if ((shouldUpdatePrice || isNewDiscountedLine) &&
+            const isNewDiscountedLine =
+                !basketItem &&
+                hasActiveDiscount;
+            if ((needsBasketPriceWrite || isNewDiscountedLine) &&
                 basketLoadInFlightTrdrRef.current === String(customer.TRDR).trim()) {
                 await basketLoadInFlightRef.current;
             }
             const savedBasket = await loadBasket(customer.TRDR);
-            const matchingLines = savedBasket?.items.filter((line) => basketItem
-                ? line.BASKETID === basketItem.BASKETID
-                : (
-                    String(line.MTRL).trim() === String(item.MTRL).trim() &&
-                    getBasketItemBasePrice(line) === basketUnitPrice
-                )
-            ) ?? [];
-            const savedLine = matchingLines.length === 1 ? matchingLines[0] : undefined;
+            const matchingLines =
+                savedBasket?.items.filter((line) =>
+                    basketItem
+                        ? line.BASKETID === basketItem.BASKETID
+                        : (
+                            String(line.MTRL).trim() === String(item.MTRL).trim() &&
+                            getBasketItemBasePrice(line) === erpUnitPrice
+                        )
+                ) ?? [];
+            let savedLine =
+                matchingLines.length === 1 ? matchingLines[0] : undefined;
 
-            if (shouldUpdatePrice &&
-                (!savedLine || getBasketItemBasePrice(savedLine) !== basketUnitPrice ||
-                    getBasketItemEffectivePrice(savedLine) !== basketUnitPrice)) {
+            if (discountNeedsPriceRequest && savedLine) {
+                await submitBasketPriceRequest({
+                    item,
+                    customer,
+                    basketItem: savedLine,
+                    requestedPrice: basketUnitPrice,
+                    requestPrice,
+                    approveRequestedPrice,
+                    branchCode: normalizedBranch,
+                    userId,
+                    deleteBasketItems,
+                    addItemToBasket,
+                    reloadBasketItem: () =>
+                        reloadBasketLine(item.MTRL, item.ITEM_CODE),
+                });
+                savedLine = await reloadBasketLine(item.MTRL, item.ITEM_CODE);
+            }
+
+            if (
+                shouldUpdatePrice &&
+                discountAutoApproved &&
+                (!savedLine ||
+                    getBasketItemBasePrice(savedLine) !== basketUnitPrice ||
+                    getBasketItemEffectivePrice(savedLine) !== basketUnitPrice)
+            ) {
                 toast.error("Δεν επιβεβαιώθηκε η νέα τιμή στο καλάθι. Δοκιμάστε ξανά.");
                 return;
             }
 
-            if (savedLine && (shouldUpdatePrice || isNewDiscountedLine)) {
+            if (
+                savedLine &&
+                hasActiveDiscount &&
+                (shouldUpdatePrice || isNewDiscountedLine || discountNeedsPriceRequest)
+            ) {
                 saveBasketDiscountDisplay(savedLine, baseBasketUnitPrice, basketUnitPrice);
                 const discountOriginalPrice = getBasketDiscountOriginalPrice(savedLine);
                 setBasket((current) => {
                     if (!current) return current;
 
+                    const savedBasketId = savedLine?.BASKETID;
+
                     return {
                         ...current,
                         items: current.items.map((line) =>
-                            line.TRDR === savedLine.TRDR && line.BASKETID === savedLine.BASKETID &&
-                            getBasketItemBasePrice(line) === basketUnitPrice
+                            line.BASKETID === savedBasketId
                                 ? { ...line, discountOriginalPrice }
                                 : line
                         ),
@@ -387,13 +444,20 @@ export function useSearchPartsBasketController({
                 });
             }
             clearQuantityOverride(item.ITEM_CODE);
-            toast.success(
-                basketItem
-                    ? shouldUpdatePrice
-                        ? "Η τιμή και η ποσότητα στο καλάθι ενημερώθηκαν."
-                        : "Η ποσότητα στο καλάθι ενημερώθηκε."
-                    : "Το είδος προστέθηκε στο καλάθι."
-            );
+
+            if (discountNeedsPriceRequest) {
+                toast.success(
+                    "Το αίτημα τιμής για την έκπτωση υποβλήθηκε προς έγκριση."
+                );
+            } else {
+                toast.success(
+                    basketItem
+                        ? shouldUpdatePrice
+                            ? "Η τιμή και η ποσότητα στο καλάθι ενημερώθηκαν."
+                            : "Η ποσότητα στο καλάθι ενημερώθηκε."
+                        : "Το είδος προστέθηκε στο καλάθι."
+                );
+            }
         } catch (error) {
             if (isAxiosError(error)) {
                 const responseMessage =
@@ -418,13 +482,17 @@ export function useSearchPartsBasketController({
         }
     }, [
         addItemToBasket,
+        approveRequestedPrice,
         clearQuantityOverride,
         currentBranchCode,
         customer,
+        deleteBasketItems,
         discountPercentages,
         findBasketItem,
         getQuantity,
         loadBasket,
+        reloadBasketLine,
+        requestPrice,
         updateBasketItemQty,
         userId,
     ]);

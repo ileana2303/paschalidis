@@ -286,6 +286,17 @@ export default function SearchPartsClient() {
     }, []);
 
     useEffect(() => {
+        if (!storesReady) {
+            return;
+        }
+
+        const persistedCustomer = useCustomerStore.getState().customer;
+        if (persistedCustomer) {
+            setCustomer(persistedCustomer);
+        }
+    }, [setCustomer, storesReady]);
+
+    useEffect(() => {
         if (!storesReady || !hasMounted) {
             return;
         }
@@ -315,15 +326,6 @@ export default function SearchPartsClient() {
             return;
         }
 
-        const customerTrdr = String(customer?.TRDR ?? "").trim();
-        const priceTier = String(customer?.PRICE_TIER ?? "").trim();
-        const hasCompleteCustomer =
-            customerTrdr === urlTrdr && priceTier.length > 0;
-
-        if (hasCompleteCustomer) {
-            return;
-        }
-
         if (customerHydrationAttemptedRef.current.has(urlTrdr)) {
             return;
         }
@@ -347,7 +349,6 @@ export default function SearchPartsClient() {
             });
     }, [
         customer?.NAME,
-        customer?.PRICE_TIER,
         customer?.TRDR,
         fetchCustomerByTrdr,
         searchParams,

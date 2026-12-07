@@ -18,7 +18,7 @@ import {
     getCustomerBasketUnitPrice,
     getCustomerUnitListPrice,
     getCustomerUnitPriceLabel,
-    isRetailCustomer,
+    usesRetailOnlyPriceDisplay,
     applyCustomerDiscount,
     parseCustomerDiscountPercentage,
 } from "@/lib/utils/customer-price-tier";
@@ -184,8 +184,7 @@ export default function PartResults({
     const hasActiveDiscount =
         parsedDiscountPercentage != null && parsedDiscountPercentage > 0;
     const unitPriceLabel = getCustomerUnitPriceLabel(customer);
-    const retailOnlyPrices = !customer || isRetailCustomer(customer);
-    const locatedTier = String(item.LOCATED_TIER ?? "").trim();
+    const retailOnlyPrices = usesRetailOnlyPriceDisplay(customer);
     const basketQuantity = basketItem != null
         ? Math.max(1, getBasketItemQty(basketItem))
         : null;
@@ -347,7 +346,7 @@ export default function PartResults({
         <div className={`grid grid-cols-1 items-stretch gap-2 ${showRequestCards ? requestCardColumns : ""}`}>
 
             <div
-                className={`overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm transition dark:border-gray-800 dark:bg-white/[0.03] ${isInBasket
+                className={`${isExpanded ? "overflow-visible" : "overflow-hidden"} rounded-xl border border-gray-200 bg-white shadow-sm transition dark:border-gray-800 dark:bg-white/[0.03] ${isInBasket
                     ? "border-t-3 border-t-green-500 dark:border-t-green-400"
                     : ""
                     }`}
@@ -499,11 +498,6 @@ export default function PartResults({
                                     <span className="text-xs tabular-nums">
                                         {formatCustomerSearchPrice(item.PRICE_RETAIL)}
                                     </span>
-                                    {locatedTier && (
-                                        <span className="rounded-full bg-gray-100 px-1.5 py-0.5 text-[9px] font-medium text-gray-500 dark:bg-gray-800 dark:text-gray-400">
-                                            Βαθμίδα {locatedTier}
-                                        </span>
-                                    )}
                                 </div>
                             )}
 

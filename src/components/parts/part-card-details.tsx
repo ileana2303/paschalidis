@@ -1,9 +1,8 @@
+import { useMemo } from "react";
 import type { ICustomerInfo, IItem } from "@/lib/interface";
 import PartCardPriceLadder from "@/components/parts/part-card-price-ladder";
-import {
-    formatCustomerSearchPrice,
-    getCustomerActivePriceLadderLabel,
-} from "@/lib/utils/customer-price-tier";
+import { getItemActivePriceLadderLabel } from "@/lib/utils/customer-price-tier";
+import { normalizeSearchItem } from "@/lib/utils/normalize-search-item";
 
 interface PartCardDetailsProps {
     item: IItem;
@@ -20,16 +19,19 @@ export default function PartCardDetails({
     customer = null,
     showPrices = true,
 }: PartCardDetailsProps) {
-    const retailOnlyPrices = !customer;
-    const activePriceLabel = getCustomerActivePriceLadderLabel(customer);
+    const pricingItem = useMemo(() => normalizeSearchItem(item), [item]);
+    const activePriceLabel = useMemo(
+        () => getItemActivePriceLadderLabel(pricingItem, customer),
+        [pricingItem, customer]
+    );
     const isWholesaleActive = activePriceLabel === "Χονδρική";
+
+    if (!isExpanded) {
+        return null;
+    }
+
     return (
-        <div
-            className={`overflow-hidden transition-[max-height,opacity] duration-75 ease-out ${
-                isExpanded ? "max-h-[1200px] opacity-100" : "max-h-0 opacity-0"
-            }`}
-        >
-            <div className="px-4 pb-4 text-sm">
+        <div className="px-4 pb-4 text-sm">
                 <div className="rounded-xl border border-gray-100 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
                     <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
                         <div className="rounded-lg border border-gray-100 bg-gray-50 px-3 py-2 dark:border-gray-800 dark:bg-white/[0.03]">
@@ -159,7 +161,7 @@ export default function PartCardDetails({
                                 </span>
                             </div>
 
-                            {showPrices && !retailOnlyPrices && (
+                            {showPrices && (
                             <>
                             <div className="flex justify-between">
                                 <span className="text-gray-400">Req. Τιμή</span>
@@ -185,49 +187,35 @@ export default function PartCardDetails({
                                 Τιμές
                             </div>
 
-                            {!retailOnlyPrices && item.PRICE_MESSAGE && item.PRICE_MESSAGE !== "0" && (
+                            {item.PRICE_MESSAGE && item.PRICE_MESSAGE !== "0" && (
                                 <div className="mb-2 rounded-md bg-amber-50 px-2 py-1 text-[10px] font-medium text-amber-700 dark:bg-amber-500/10 dark:text-amber-400">
                                     {item.PRICE_MESSAGE}
                                 </div>
                             )}
 
-                            {retailOnlyPrices ? (
-                                <div className="flex min-w-0 items-center justify-between gap-2 rounded-lg bg-brand-50/80 px-2 py-1 text-xs ring-1 ring-inset ring-brand-300 dark:bg-brand-500/10 dark:ring-brand-500/40">
-                                    <span className="font-semibold text-brand-700 dark:text-brand-300">
-                                        Τιμή λιανικής
-                                    </span>
-                                    <span className="shrink-0 font-semibold tabular-nums text-brand-800 dark:text-brand-200">
-                                        {formatCustomerSearchPrice(item.PRICE_RETAIL)}
-                                    </span>
-                                </div>
-                            ) : (
-                                <>
-                                    <div
-                                        className={`mb-3 flex min-w-0 items-center justify-between gap-2 rounded-lg text-xs ${
-                                            isWholesaleActive
-                                                ? "bg-brand-50/80 px-2 py-1 ring-1 ring-inset ring-brand-300 dark:bg-brand-500/10 dark:ring-brand-500/40"
-                                                : ""
-                                        }`}
-                                    >
-                                        <span className={isWholesaleActive ? "font-semibold text-brand-700 dark:text-brand-300" : "text-gray-400"}>
-                                            Χονδρική
-                                        </span>
-                                        <span className={`shrink-0 tabular-nums ${isWholesaleActive ? "font-semibold text-brand-800 dark:text-brand-200" : "text-gray-700 dark:text-gray-300"}`}>
-                                            {formatPrice(item.PRICE_WHOLE)}
-                                        </span>
-                                    </div>
+                            <div
+                                className={`mb-3 flex min-w-0 items-center justify-between gap-2 rounded-lg text-xs ${
+                                    isWholesaleActive
+                                        ? "bg-brand-50/80 px-2 py-1 ring-1 ring-inset ring-brand-300 dark:bg-brand-500/10 dark:ring-brand-500/40"
+                                        : ""
+                                }`}
+                            >
+                                <span className={isWholesaleActive ? "font-semibold text-brand-700 dark:text-brand-300" : "text-gray-400"}>
+                                    Χονδρική
+                                </span>
+                                <span className={`shrink-0 tabular-nums ${isWholesaleActive ? "font-semibold text-brand-800 dark:text-brand-200" : "text-gray-700 dark:text-gray-300"}`}>
+                                    {formatPrice(pricingItem.PRICE_WHOLE)}
+                                </span>
+                            </div>
 
-                                    <PartCardPriceLadder
-                                        item={item}
-                                        formatPrice={formatPrice}
-                                        activeLabel={activePriceLabel}
-                                    />
-                                </>
-                            )}
+                            <PartCardPriceLadder
+                                item={pricingItem}
+                                formatPrice={formatPrice}
+                                activeLabel={activePriceLabel}
+                            />
                         </div>
                     )}
                 </div>
-            </div>
         </div>
     );
 }

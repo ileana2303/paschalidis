@@ -7,6 +7,10 @@ import {
     CreateRetailCustomerPayload,
     CreateRetailCustomerResponse,
 } from "@/lib/interface";
+import {
+    dedupeCustomersByTrdr,
+    normalizeCustomerRow,
+} from "@/lib/customers/normalize-customer-row";
 import { httpClient } from "@/lib/http/client";
 
 export async function searchCustomers(
@@ -21,20 +25,7 @@ export async function searchCustomers(
         throw new Error(data.message ?? 'Αποτυχία αναζήτησης πελατών.');
     }
 
-    // BCUSTOMERS can return the same customer more than once. TRDR is the
-    // customer identity used by selection, routing, and basket operations, so
-    // keep the first row for each TRDR before exposing the search results.
-    const customersByTrdr = new Map<string, ICustomerInfo>();
-
-    for (const customer of data.rows) {
-        const trdr = String(customer.TRDR).trim();
-
-        if (!customersByTrdr.has(trdr)) {
-            customersByTrdr.set(trdr, customer);
-        }
-    }
-
-    const rows = Array.from(customersByTrdr.values());
+    const rows = dedupeCustomersByTrdr(data.rows);
 
     return {
         ...data,
@@ -96,7 +87,7 @@ export async function fetchCustomerByTrdr({
             throw new Error(data?.message?.trim() || fallbackMessage);
         }
 
-        return data.customer;
+        return normalizeCustomerRow(data.customer);
     } catch (error) {
         if (axios.isAxiosError(error)) {
             const message = (error.response?.data as CustomerByTrdrResponse | undefined)

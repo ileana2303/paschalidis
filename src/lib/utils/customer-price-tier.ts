@@ -11,6 +11,56 @@ const CATALOG_PRICE_KEYS = [
 
 export type CatalogPriceKey = (typeof CATALOG_PRICE_KEYS)[number];
 
+const UNIVERSAL_CUSTOMER_GROUP_CODES = new Set(
+    ["UNIVERSAL", "ΚΟΙΝΗ", "ΚΟΙΝΟΣ", "GENERAL"].map((code) => code.toUpperCase())
+);
+
+function normalizeCustomerGroupId(value: unknown): string {
+    const id = String(value ?? "").trim();
+
+    return id && id !== "0" ? id : "";
+}
+
+export function hasAssignedCustomerGroup(
+    customer: Pick<ICustomerInfo, "TRDPGROUP"> | null | undefined
+): boolean {
+    return normalizeCustomerGroupId(customer?.TRDPGROUP) !== "";
+}
+
+export function isUniversalCustomerGroup(
+    customer: Pick<ICustomerInfo, "GROUP_CODE" | "GROUP_NAME"> | null | undefined
+): boolean {
+    if (!customer) {
+        return false;
+    }
+
+    const code = String(customer.GROUP_CODE ?? "").trim().toUpperCase();
+    if (code && UNIVERSAL_CUSTOMER_GROUP_CODES.has(code)) {
+        return true;
+    }
+
+    const name = String(customer.GROUP_NAME ?? "").trim().toUpperCase();
+    return name.includes("UNIVERSAL") || name.includes("ΚΟΙΝ");
+}
+
+export function usesRetailOnlyPriceDisplay(
+    customer: ICustomerInfo | null | undefined
+): boolean {
+    if (!customer) {
+        return true;
+    }
+
+    if (isRetailCustomer(customer)) {
+        return true;
+    }
+
+    if (!hasAssignedCustomerGroup(customer)) {
+        return true;
+    }
+
+    return isUniversalCustomerGroup(customer);
+}
+
 export function isRetailCustomer(
     customer: ICustomerInfo | null | undefined
 ): boolean {
@@ -50,7 +100,7 @@ export function getCatalogPriceKeyForTier(
 }
 
 export function getItemCatalogPrice(
-    item: IItem,
+    item: Pick<IItem, CatalogPriceKey>,
     priceKey: CatalogPriceKey
 ): number | null {
     return parseSoftOneNumber(item[priceKey]);
@@ -60,7 +110,7 @@ export function getCustomerUnitListPrice(
     item: IItem,
     customer: ICustomerInfo | null | undefined
 ): string | number | null | undefined {
-    if (!customer || isRetailCustomer(customer)) {
+    if (!customer || usesRetailOnlyPriceDisplay(customer)) {
         return item.PRICE_RETAIL;
     }
 
@@ -98,8 +148,8 @@ export function applyCustomerDiscount(
 export function getCustomerUnitPriceLabel(
     customer: ICustomerInfo | null | undefined
 ): string {
-    if (!customer || isRetailCustomer(customer)) {
-        return "Τιμή λιανικής";
+    if (!customer || usesRetailOnlyPriceDisplay(customer)) {
+        return "Λιανική";
     }
 
     return "Τιμή πελάτη";
@@ -118,15 +168,82 @@ export function formatCustomerSearchPrice(
     return `${raw} €`;
 }
 
-/** Label used in the expanded price ladder for the tier shown in the part card header. */
+const ITEM_LADDER_PRICE_ROWS: ReadonlyArray<{
+    label: string;
+    read: (item: IItem) => string | number | null | undefined;
+}> = [
+    { label: "Χονδρική", read: (item) => item.PRICE_WHOLE },
+    { label: "Τιμοκ. 01", read: (item) => item.PRICEW01 },
+    { label: "Τιμοκ. 02", read: (item) => item.PRICEW02 },
+    { label: "Τιμοκ. 03", read: (item) => item.PRICEW03 },
+    { label: "Τιμοκ. 04", read: (item) => item.PRICEW04 },
+    { label: "Τιμοκ. 05", read: (item) => item.PRICEW05 },
+    { label: "Λιανική", read: (item) => item.PRICE_RETAIL },
+];
+
+function unitPricesMatch(left: number, right: number): boolean {
+    return Math.abs(left - right) < 0.011;
+}
+
+function ladderLabelFromLocatedTier(locatedTier: string): string | null {
+    const raw = String(locatedTier ?? "").trim();
+
+    if (!raw || raw === "0") {
+        return null;
+    }
+
+    const upper = raw.toUpperCase();
+
+    if (upper === "WHOLE" || upper === "W" || upper === "ΧΟΝΔΡΙΚΗ") {
+        return "Χονδρική";
+    }
+
+    if (upper === "RETAIL" || upper === "R" || upper === "ΛΙΑΝΙΚΗ") {
+        return "Λιανική";
+    }
+
+    const digitsOnly = raw.replace(/^0+/, "");
+
+    if (isNamedPriceTier(digitsOnly)) {
+        return `Τιμοκ. ${digitsOnly.padStart(2, "0")}`;
+    }
+
+    if (/^0?[1-5]$/.test(raw)) {
+        const tier = String(Number(raw));
+
+        return `Τιμοκ. ${tier.padStart(2, "0")}`;
+    }
+
+    return null;
+}
+
+function matchLadderLabelToUnitPrice(
+    item: IItem,
+    unitPrice: number
+): string | null {
+    for (const row of ITEM_LADDER_PRICE_ROWS) {
+        const rowPrice = parseSoftOneNumber(row.read(item));
+
+        if (rowPrice != null && rowPrice > 0 && unitPricesMatch(rowPrice, unitPrice)) {
+            return row.label;
+        }
+    }
+
+    return null;
+}
+
 export function getCustomerActivePriceLadderLabel(
     customer: ICustomerInfo | null | undefined
 ): string | null {
-    if (!customer || isRetailCustomer(customer)) {
+    if (!customer || usesRetailOnlyPriceDisplay(customer)) {
         return "Λιανική";
     }
 
     const tier = getCustomerPriceTier(customer);
+
+    if (tier === "-100") {
+        return "Τιμοκ. 04";
+    }
 
     if (isNamedPriceTier(tier)) {
         return `Τιμοκ. ${tier.padStart(2, "0")}`;
@@ -135,35 +252,48 @@ export function getCustomerActivePriceLadderLabel(
     return "Χονδρική";
 }
 
-export function getPriceRequestAutoApproveThreshold(
+/** Ladder highlight for expanded Τιμές — follows the price shown for this item, not PRICEW03. */
+export function getItemActivePriceLadderLabel(
     item: IItem,
     customer: ICustomerInfo | null | undefined
+): string | null {
+    if (!customer || usesRetailOnlyPriceDisplay(customer)) {
+        return "Λιανική";
+    }
+
+    const customerUnitPrice = parseSoftOneNumber(
+        item.FINAL_CUSTOMER_PRICE_BASED_ON_TIER
+    );
+
+    if (customerUnitPrice != null && customerUnitPrice > 0) {
+        const matchedLabel = matchLadderLabelToUnitPrice(item, customerUnitPrice);
+
+        if (matchedLabel) {
+            return matchedLabel;
+        }
+    }
+
+    const locatedLabel = ladderLabelFromLocatedTier(String(item.LOCATED_TIER ?? ""));
+
+    if (locatedLabel) {
+        return locatedLabel;
+    }
+
+    return getCustomerActivePriceLadderLabel(customer);
+}
+
+export function getPriceRequestAutoApproveThreshold(
+    item: Pick<IItem, "PRICEW03">
 ): number | null {
-    const tier = getCustomerPriceTier(customer);
-
-    if (!tier) {
-        return null;
-    }
-
-    if (tier === "-100") {
-        return getItemCatalogPrice(item, "PRICEW04");
-    }
-
-    const catalogKey = getCatalogPriceKeyForTier(tier);
-
-    if (!catalogKey) {
-        return null;
-    }
-
-    return getItemCatalogPrice(item, catalogKey);
+    return parseSoftOneNumber(item.PRICEW03);
 }
 
 export function shouldAutoApprovePriceRequest(
-    item: IItem,
-    customer: ICustomerInfo | null | undefined,
+    item: Pick<IItem, "PRICEW03">,
+    _customer: ICustomerInfo | null | undefined,
     requestedPrice: number
 ): boolean {
-    const threshold = getPriceRequestAutoApproveThreshold(item, customer);
+    const threshold = getPriceRequestAutoApproveThreshold(item);
 
     if (threshold == null || requestedPrice <= 0) {
         return false;

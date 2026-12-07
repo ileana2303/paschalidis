@@ -5,9 +5,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCustomerStore } from "@/stores/customerStore";
 import { hasInvoiceAfm } from "@/lib/customers/afm";
-import { IBasket } from "@/lib/interface";
+import type { IBasket, IBasketItem } from "@/lib/interface";
 import { useAuthStore } from "@/stores/authStore";
 import {
+    getBasketItemBasePrice,
     getBasketItemId,
     getBasketItemLineTotal,
     getBasketItemQty,
@@ -16,12 +17,15 @@ import {
     UNPRICED_BASKET_NOTICE,
 } from "@/lib/utils/basket-helpers";
 import {
+    useAddItemToBasketMutation,
     useDeleteBasketItemsMutation,
     useFetchCustomerByTrdrMutation,
     useFetchBasketItemsMutation,
     useRequestPriceMutation,
+    useSearchItemsMutation,
     useSubmitBasketOrderMutation,
     useUpdateBasketItemQtyMutation,
+    useUpdateRequestedPriceRequestMutation,
 } from "@/hooks/queries/useApiMutations";
 import BasketTable from "@/components/ui/basket-lines/basket-table";
 import CustomerOrderSummary from "@/components/order-summary/customer-order-summary";
@@ -31,6 +35,11 @@ import { useCan } from "@/hooks/usePermissions";
 import { parseSoftOneNumber } from "@/lib/utils/number";
 import { getCustomerUnitPriceLabel } from "@/lib/utils/customer-price-tier";
 import { executeAutomaticPriceTiers } from "@/lib/api-client/price-tiers";
+import {
+    recreateBasketLineForLowerPriceRequest,
+    shouldRecreateBasketLineForLowerPriceRequest,
+    submitBasketPriceRequest,
+} from "@/lib/utils/basket-price-request";
 
 type ReceiptType = "receipt" | "invoice";
 
@@ -83,7 +92,47 @@ export default function BasketClient() {
     const { mutateAsync: deleteBasketItems } = useDeleteBasketItemsMutation();
     const { mutateAsync: updateBasketItemQty } = useUpdateBasketItemQtyMutation();
     const { mutateAsync: requestPrice } = useRequestPriceMutation();
+    const { mutateAsync: approveRequestedPrice } =
+        useUpdateRequestedPriceRequestMutation();
+    const { mutateAsync: addItemToBasket } = useAddItemToBasketMutation();
+    const { mutateAsync: searchItemsRequest } = useSearchItemsMutation();
     const basketCustomerName = basket?.items[0]?.CUST_NAME;
+
+    const reloadBasketLine = useCallback(
+        async (mtrl: string | number, itemCode?: string): Promise<IBasketItem> => {
+            if (!urlTrdr) {
+                throw new Error("Δεν βρέθηκε πελάτης καλαθιού.");
+            }
+
+            const data = await fetchBasketItems(urlTrdr);
+            const nextBasket = normalizeBasket(data);
+            setBasket(nextBasket);
+
+            const normalizedMtrl = String(mtrl).trim();
+            const normalizedItemCode = String(itemCode ?? "").trim();
+            const found = nextBasket.items.find((line) => {
+                if (String(line.MTRL).trim() === normalizedMtrl) {
+                    return true;
+                }
+
+                if (!normalizedItemCode) {
+                    return false;
+                }
+
+                return (
+                    String(line.CODE ?? "").trim() === normalizedItemCode ||
+                    String(line.ITEM_CODE ?? "").trim() === normalizedItemCode
+                );
+            });
+
+            if (!found) {
+                throw new Error("Δεν βρέθηκε η γραμμή μετά την επανεισαγωγή στο καλάθι.");
+            }
+
+            return found;
+        },
+        [fetchBasketItems, urlTrdr]
+    );
 
     useEffect(() => {
         if (!urlTrdr || selectedCustomer || !basketCustomerName) return;
@@ -369,11 +418,11 @@ export default function BasketClient() {
     };
 
     const handleRequestPrice = async (uid: string) => {
-        const item = basket?.items.find((basketItem) => getBasketItemId(basketItem) === uid);
+        const basketItem = basket?.items.find((line) => getBasketItemId(line) === uid);
         const requestedPriceInput = requestedPrices[uid] ?? "";
         const requestedPrice = parseSoftOneNumber(requestedPriceInput);
 
-        if (!item) {
+        if (!basketItem) {
             setError("Δεν βρέθηκε η γραμμή για αίτημα τιμής");
             return;
         }
@@ -382,18 +431,84 @@ export default function BasketClient() {
             return;
         }
 
+        if (!selectedCustomer) {
+            setError("Δεν βρέθηκαν στοιχεία πελάτη για αίτημα τιμής.");
+            return;
+        }
+
+        const normalizedBranch = Number(user?.mainBranch);
+        if (!Number.isFinite(normalizedBranch) || normalizedBranch <= 0) {
+            setError("Δεν βρέθηκε ενεργό κατάστημα χρήστη");
+            return;
+        }
+
         setError("");
         setOrderSubmittedSuccess(false);
         setSubmittingRequestedPrices((prev) => new Set(prev).add(uid));
 
+        const itemCode = String(basketItem.ITEM_CODE ?? basketItem.CODE ?? "").trim();
+
         try {
-            await requestPrice({
-                BASKETID: item.BASKETID,
-                NEW_PRICE: requestedPrice,
-            });
+            let catalogItem = null as Awaited<ReturnType<typeof searchItemsRequest>>["rows"][number] | null;
+
+            if (itemCode) {
+                const searchResult = await searchItemsRequest(itemCode);
+                catalogItem =
+                    searchResult.rows?.find(
+                        (row) => String(row.MTRL).trim() === String(basketItem.MTRL).trim()
+                    ) ??
+                    searchResult.rows?.[0] ??
+                    null;
+            }
+
+            if (catalogItem) {
+                await submitBasketPriceRequest({
+                    item: catalogItem,
+                    customer: selectedCustomer,
+                    basketItem,
+                    requestedPrice,
+                    requestPrice,
+                    approveRequestedPrice,
+                    branchCode: normalizedBranch,
+                    userId: user?.username,
+                    deleteBasketItems,
+                    addItemToBasket,
+                    reloadBasketItem: () =>
+                        reloadBasketLine(basketItem.MTRL, itemCode),
+                });
+            } else {
+                let targetBasketItem = basketItem;
+
+                if (
+                    shouldRecreateBasketLineForLowerPriceRequest(
+                        null,
+                        selectedCustomer,
+                        basketItem,
+                        requestedPrice
+                    )
+                ) {
+                    targetBasketItem = await recreateBasketLineForLowerPriceRequest({
+                        customer: selectedCustomer,
+                        basketItem,
+                        requestedPrice,
+                        branchCode: normalizedBranch,
+                        userId: user?.username,
+                        catalogUnitPrice: getBasketItemBasePrice(basketItem),
+                        mtrl: Number(basketItem.MTRL),
+                        deleteBasketItems,
+                        addItemToBasket,
+                        reloadBasketItem: () => reloadBasketLine(basketItem.MTRL, itemCode),
+                    });
+                }
+
+                await requestPrice({
+                    BASKETID: targetBasketItem.BASKETID,
+                    NEW_PRICE: requestedPrice,
+                });
+            }
+
             setRequestedPrices((prev) => ({ ...prev, [uid]: "" }));
-            const message = "Το αίτημα τιμής υποβλήθηκε";
-            toast.success(message);
+            toast.success("Το αίτημα τιμής υποβλήθηκε.");
             await refreshBasket();
         } catch (err) {
             const message =
