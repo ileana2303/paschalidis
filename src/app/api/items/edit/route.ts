@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
-import { isItemSalePriceField } from "@/lib/utils/edit-items";
+import { isItemComputedPriceField, isItemSalePriceField } from "@/lib/utils/edit-items";
 import {
     getSoftOneClientID,
     parseJsonWithEncodingFallback,
@@ -225,7 +225,9 @@ export async function PATCH(req: NextRequest) {
         const key = normalizeKey(body.key);
         const fields = body.fields
             ? normalizeFields(body.fields, (name) =>
-                EDITABLE_FIELD_NAMES.has(name) || isItemSalePriceField(name)
+                EDITABLE_FIELD_NAMES.has(name) ||
+                isItemSalePriceField(name) ||
+                isItemComputedPriceField(name)
             )
             : null;
         const itemExtra = body.itemExtra

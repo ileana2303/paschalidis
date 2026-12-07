@@ -21,11 +21,13 @@ import { useEditItemsSearchStore } from "@/stores/editItemsSearchStore";
 import CopyCodeButton from "@/components/ui/copy-code-button";
 import { parseSoftOneNumber } from "@/lib/utils/number";
 import {
+    applyItemWholesalePrice,
     DISABLED_ITEM_FIELDS,
     EDIT_ITEM_CATALOG_PRICE_ROWS,
     formatSoftOneDate,
     getEmptyItemExtraFields,
     getItemBasePriceRatio,
+    isItemComputedPriceField,
     isItemSalePriceField,
     normalizeItemExtra,
     parseSoftOneDate,
@@ -70,6 +72,7 @@ const PRICE_GROUPS = [
     "Υπολογισμός βάσει κόφτη (€)",
     "Τιμή βάσει SUFFIX (€)",
 ];
+const SALE_MARKUP_COLUMNS = ["Markup βάσει κόφτη", "Markup βάσει suffix"];
 const PRICE_TABLE_CELL_CLASS_NAME = "py-1 pl-2 pr-1 text-left";
 
 const STOCK_ROWS = [
@@ -82,7 +85,7 @@ function displayValue(value: ItemEditValue | undefined) {
     return toItemEditInputValue(value ?? null).trim() || "—";
 }
 
-const basePriceFormatter = new Intl.NumberFormat("el-GR", {
+const priceRatioFormatter = new Intl.NumberFormat("el-GR", {
     style: "percent",
     maximumFractionDigits: 2,
     signDisplay: "negative",
@@ -96,21 +99,42 @@ function BasePriceValue({
     cost?: ItemEditValue;
 }) {
     const ratio = getItemBasePriceRatio(price, cost);
-    const value = ratio === null ? "—" : basePriceFormatter.format(ratio);
+    const value = ratio === null ? "—" : priceRatioFormatter.format(ratio);
     const isTooLow = ratio !== null && 0.05 - ratio > Number.EPSILON;
-    const warning = "Πολύ χαμηλή Μ.Κ (% μικτού κέρδους) (κάτω από 5%)";
+    const warning = "Πολύ χαμηλή Μ.Κ (%) (κάτω από 5%)";
 
     return (
         <span
             title={isTooLow ? warning : undefined}
             className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${isTooLow
-                    ? "bg-red-700/90 text-white dark:bg-red-500/45 dark:text-red-50"
-                    : "bg-violet-700/90 text-white dark:bg-violet-500/45 dark:text-violet-50"
+                ? "bg-red-700/90 text-white dark:bg-red-500/45 dark:text-red-50"
+                : "bg-violet-700/90 text-white dark:bg-violet-500/45 dark:text-violet-50"
                 }`}
         >
             {isTooLow && <AlertCircle aria-hidden="true" className="h-3 w-3 shrink-0" />}
-            <span className="sr-only">Μ.Κ (% μικτού κέρδους): </span>{value}
+            <span className="sr-only">Μ.Κ (%): </span>{value}
             {isTooLow && <span className="sr-only">. {warning}</span>}
+        </span>
+    );
+}
+
+function SaleMarkupValue({
+    price,
+    referencePrice,
+}: {
+    price?: ItemEditValue;
+    referencePrice?: ItemEditValue;
+}) {
+    const ratio = getItemBasePriceRatio(price, referencePrice);
+    const color = ratio === null || ratio === 0
+        ? "bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-200"
+        : ratio > 0
+          ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-500/25 dark:text-emerald-200"
+          : "bg-red-100 text-red-800 dark:bg-red-500/25 dark:text-red-200";
+
+    return (
+        <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${color}`}>
+            {ratio === null ? "—" : priceRatioFormatter.format(ratio)}
         </span>
     );
 }
@@ -220,6 +244,7 @@ export default function EditItemsClient() {
         getEmptyItemExtraFields
     );
     const [itemExtra, setItemExtra] = useState<ItemEditFields>(getEmptyItemExtraFields);
+    const pricesBeforeWholesaleEditRef = useRef<ItemEditFields | null>(null);
     const loadRequestIdRef = useRef(0);
     const { mutateAsync: searchItemsRequest, isPending: searchingItems } =
         useSearchItemsMutation();
@@ -322,6 +347,7 @@ export default function EditItemsClient() {
             return;
         }
 
+        pricesBeforeWholesaleEditRef.current = null;
         setLoadedKey("");
         setOriginalFields({});
         setFields({});
@@ -332,7 +358,14 @@ export default function EditItemsClient() {
     };
 
     const updateField = (name: string, nextValue: string) => {
-        setFields((current) => ({ ...current, [name]: nextValue }));
+        if (name === "PRICEW") {
+            // Compare against the same prices while the user is still typing.
+            const pricesBeforeEdit = pricesBeforeWholesaleEditRef.current ?? fields;
+            pricesBeforeWholesaleEditRef.current = pricesBeforeEdit;
+            setFields((current) => applyItemWholesalePrice(current, nextValue, pricesBeforeEdit));
+        } else {
+            setFields((current) => ({ ...current, [name]: nextValue }));
+        }
     };
 
     const updateItemExtraField = (name: string, nextValue: string) => {
@@ -340,8 +373,28 @@ export default function EditItemsClient() {
     };
 
     const standCost = selectedItem?.STANDCOST ?? fields.STANDCOST;
+    const costAmount = parseSoftOneNumber(standCost);
+    const wholesaleAmount = parseSoftOneNumber(fields.PRICEW);
+    const originalWholesaleAmount = parseSoftOneNumber(originalFields.PRICEW);
+    const retailAmount = parseSoftOneNumber(fields.PRICER);
+    const wholesaleLimitsExceeded = wholesaleAmount !== null && wholesaleAmount !== originalWholesaleAmount
+        ? [
+            ...(costAmount !== null && wholesaleAmount > costAmount ? ["την τιμή βάσης"] : []),
+            ...(retailAmount !== null && wholesaleAmount > retailAmount ? ["την τιμή λιανική"] : []),
+        ]
+        : [];
+    const wholesaleWarningId = wholesaleLimitsExceeded.length > 0
+        ? "edit-item-wholesale-warning"
+        : undefined;
 
-    const renderField = (name: string, { withBasePrice = false, className = "" } = {}) => {
+    const renderField = (
+        name: string,
+        { withBasePrice = false, className = "", descriptionId }: {
+            withBasePrice?: boolean;
+            className?: string;
+            descriptionId?: string;
+        } = {}
+    ) => {
         const field = EDITABLE_FIELDS.find((candidate) => candidate.name === name);
 
         if (!field || !Object.prototype.hasOwnProperty.call(fields, name)) {
@@ -363,16 +416,20 @@ export default function EditItemsClient() {
                         <input
                             id={`edit-item-${name}`}
                             type="text"
+                            aria-describedby={descriptionId}
                             inputMode={withBasePrice ? "decimal" : undefined}
                             value={fieldValue}
                             onChange={(event) => updateField(name, event.target.value)}
+                            onBlur={name === "PRICEW" ? () => {
+                                pricesBeforeWholesaleEditRef.current = null;
+                            } : undefined}
                             className={`${INPUT_CLASS_NAME}${withBasePrice ? " font-semibold tabular-nums" : ""}`}
                         />
                     )}
                 </div>
                 {withBasePrice && (
                     <div className="space-y-1">
-                        <p aria-hidden="true" className={`whitespace-nowrap ${FIELD_LABEL_CLASS_NAME}`}>Μ.Κ (% μικτού κέρδους)</p>
+                        <p aria-hidden="true" className={`whitespace-nowrap ${FIELD_LABEL_CLASS_NAME}`}>Μ.Κ (%)</p>
                         <div className="flex items-center sm:min-h-8">
                             <BasePriceValue price={fields[name]} cost={standCost} />
                         </div>
@@ -390,9 +447,10 @@ export default function EditItemsClient() {
             const changedFields = Object.fromEntries(
                 Object.entries(fields).filter(
                     ([name, fieldValue]) =>
-                        (isItemSalePriceField(name) ||
-                            EDITABLE_FIELDS.some((field) => field.name === name)) &&
-                        !DISABLED_ITEM_FIELDS.has(name) &&
+                        (isItemComputedPriceField(name) ||
+                            (!DISABLED_ITEM_FIELDS.has(name) &&
+                                (isItemSalePriceField(name) ||
+                                    EDITABLE_FIELDS.some((field) => field.name === name)))) &&
                         (!(name in originalFields) ||
                             fieldValue !== originalFields[name])
                 )
@@ -642,17 +700,22 @@ export default function EditItemsClient() {
                                                 </table>
                                             </section>
                                             <section aria-label="Χονδρική, λιανική και κόστος" className="grid grid-cols-3 items-start gap-2 rounded-xl border border-brand-200 bg-brand-50/60 px-3 py-2 dark:border-brand-800 dark:bg-brand-950/30 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,0.65fr)]">
-                                                {renderField("PRICEW", { withBasePrice: true })}
+                                                {renderField("PRICEW", { withBasePrice: true, descriptionId: wholesaleWarningId })}
                                                 {renderField("PRICER", { withBasePrice: true })}
                                                 <div className="flex min-w-0 justify-end self-center">
                                                     <span className="inline-flex max-w-full flex-wrap items-baseline justify-end gap-x-1.5 rounded-lg border border-gray-200 bg-white/80 px-2 py-1 text-right text-xs text-gray-700 dark:border-gray-700 dark:bg-gray-800/80 dark:text-gray-200">
-                                                        <span className="font-medium">STANDCOST</span>
+                                                        <span className="font-medium">Τιμή βάσης</span>
                                                         <span className="whitespace-nowrap font-bold tabular-nums">{displayValue(standCost)} €</span>
                                                     </span>
                                                 </div>
-                                                {parseSoftOneNumber(standCost) === 0 && (
+                                                {wholesaleWarningId && (
+                                                    <p id={wholesaleWarningId} role="status" className="col-span-full rounded-md bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
+                                                        Η τιμή χονδρικής υπερβαίνει {wholesaleLimitsExceeded.join(" και ")}.
+                                                    </p>
+                                                )}
+                                                {costAmount === 0 && (
                                                     <p className="col-span-full rounded-md bg-amber-100 px-2 py-1 text-xs font-medium text-amber-900 dark:bg-amber-950/60 dark:text-amber-200">
-                                                        Το STANDCOST είναι 0. Δεν υπάρχει Μ.Κ (% μικτού κέρδους).
+                                                        Η τιμή βάσης είναι 0. Δεν υπάρχει Μ.Κ (%).
                                                     </p>
                                                 )}
                                             </section>
@@ -719,25 +782,31 @@ export default function EditItemsClient() {
 
                                     <section aria-label="Τιμές καταλόγου" className="min-w-0">
                                         <div className="overflow-x-auto rounded-xl border border-gray-200 dark:border-gray-700">
-                                            <table aria-label="Τιμές καταλόγου σε ευρώ" className="w-full min-w-[32rem] table-fixed text-left text-sm tabular-nums text-gray-900 dark:text-gray-100">
+                                            <table aria-label="Τιμές καταλόγου σε ευρώ" className="w-full min-w-[52rem] table-fixed text-left text-sm tabular-nums text-gray-900 dark:text-gray-100">
                                                 <colgroup><col className="w-10 sm:w-12" /></colgroup>
-                                                {PRICE_GROUPS.map((label) => (
-                                                    <colgroup key={label}><col className="w-16 sm:w-20" /><col /></colgroup>
+                                                {PRICE_GROUPS.map((label, index) => (
+                                                    <colgroup key={label}>
+                                                        <col className="w-16 sm:w-20" />
+                                                        <col span={index === 0 ? 1 + SALE_MARKUP_COLUMNS.length : 1} />
+                                                    </colgroup>
                                                 ))}
                                                 <thead className="bg-gray-100 text-xs font-semibold text-gray-700 dark:bg-gray-800 dark:text-gray-200">
                                                     <tr>
                                                         <th scope="col" rowSpan={2} className="px-1.5 py-2 text-center">Λίστα</th>
-                                                        {PRICE_GROUPS.map((label) => (
-                                                            <th key={label} scope="colgroup" colSpan={2} className="border-l border-gray-200 px-2 py-1.5 dark:border-gray-700">
+                                                        {PRICE_GROUPS.map((label, index) => (
+                                                            <th key={label} scope="colgroup" colSpan={index === 0 ? 2 + SALE_MARKUP_COLUMNS.length : 2} className="border-l border-gray-200 px-2 py-1.5 dark:border-gray-700">
                                                                 {label}
                                                             </th>
                                                         ))}
                                                     </tr>
                                                     <tr className="border-t border-gray-200 dark:border-gray-700">
-                                                        {PRICE_GROUPS.map((label) => (
+                                                        {PRICE_GROUPS.map((label, index) => (
                                                             <Fragment key={label}>
                                                                 <th scope="col" className={`${PRICE_TABLE_CELL_CLASS_NAME} border-l border-gray-200 dark:border-gray-700`}>Τιμή</th>
-                                                                <th scope="col" className={PRICE_TABLE_CELL_CLASS_NAME}>Μ.Κ (% μικτού κέρδους)</th>
+                                                                <th scope="col" className={PRICE_TABLE_CELL_CLASS_NAME}>Μ.Κ (%)</th>
+                                                                {index === 0 && SALE_MARKUP_COLUMNS.map((column) => (
+                                                                    <th key={column} scope="col" className={PRICE_TABLE_CELL_CLASS_NAME}>{column}</th>
+                                                                ))}
                                                             </Fragment>
                                                         ))}
                                                     </tr>
@@ -760,6 +829,12 @@ export default function EditItemsClient() {
                                                                 </td>
                                                                 <td className={PRICE_TABLE_CELL_CLASS_NAME}>
                                                                     <BasePriceValue price={fields[sale]} cost={standCost} />
+                                                                </td>
+                                                                <td className={PRICE_TABLE_CELL_CLASS_NAME}>
+                                                                    <SaleMarkupValue price={fields[sale]} referencePrice={fields[computed]} />
+                                                                </td>
+                                                                <td className={PRICE_TABLE_CELL_CLASS_NAME}>
+                                                                    <SaleMarkupValue price={fields[sale]} referencePrice={suffixPrice} />
                                                                 </td>
                                                                 <td className={`${PRICE_TABLE_CELL_CLASS_NAME} border-l border-gray-200 font-medium dark:border-gray-700`}>
                                                                     {displayValue(fields[computed])}

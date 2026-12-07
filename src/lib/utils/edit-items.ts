@@ -13,6 +13,36 @@ export function isItemSalePriceField(name: string) {
     return EDIT_ITEM_CATALOG_PRICE_ROWS.some(({ sale }) => sale === name);
 }
 
+export function isItemComputedPriceField(name: string) {
+    return EDIT_ITEM_CATALOG_PRICE_ROWS.some(({ computed }) => computed === name);
+}
+
+export function applyItemWholesalePrice(
+    fields: ItemEditFields,
+    wholesaleValue: string,
+    pricesBeforeEdit: ItemEditFields
+): ItemEditFields {
+    const wholesale = parseSoftOneNumber(wholesaleValue);
+    const previousWholesale = parseSoftOneNumber(pricesBeforeEdit.PRICEW);
+    const nextFields: ItemEditFields = { ...fields, PRICEW: wholesaleValue };
+
+    for (const { sale, computed } of EDIT_ITEM_CATALOG_PRICE_ROWS) {
+        for (const name of [sale, computed]) {
+            const previousValue = pricesBeforeEdit[name];
+            if (previousValue === undefined) continue;
+
+            const previousPrice = parseSoftOneNumber(previousValue);
+            nextFields[name] =
+                wholesale !== null && wholesale !== previousWholesale &&
+                previousPrice !== null && previousPrice < wholesale
+                    ? wholesaleValue
+                    : previousValue;
+        }
+    }
+
+    return nextFields;
+}
+
 export const DISABLED_ITEM_FIELDS = new Set([
     "MTRUNIT1",
     "CCCSUFIX",
