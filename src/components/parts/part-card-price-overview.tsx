@@ -1,5 +1,5 @@
 import type { IItem } from "@/lib/interface";
-import { Check, Shield } from "@/lib/icons/lucide";
+import { Check, Mail, Shield } from "@/lib/icons/lucide";
 import { parseSoftOneNumber } from "@/lib/utils/number";
 import { useId } from "react";
 
@@ -55,18 +55,17 @@ export default function PartCardPriceOverview({
 
             {item.PRICE_MESSAGE && item.PRICE_MESSAGE !== "0" && (
                 <div className="m-2.5 flex items-start gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-300">
+                    <Mail aria-hidden="true" className="h-4 w-4 shrink-0" />
                     {item.PRICE_MESSAGE}
                 </div>
             )}
 
             {approvalThreshold != null && approvalThreshold > 0 && (
                 <div className="m-2.5 flex items-start gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-2 text-emerald-800 dark:border-emerald-500/25 dark:bg-emerald-500/10 dark:text-emerald-200">
-                    <Shield aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
+                    <Shield aria-hidden="true" className="h-4 w-4 shrink-0" />
                     <div className="min-w-0 text-[11px] leading-4">
-                        <p className="font-bold">Χωρίς αίτημα έγκρισης</p>
                         <p>
-                            Από {formatPrice(item.PRICEW03)} και πάνω η τιμή εγκρίνεται
-                            αυτόματα (όριο Τιμοκ. 03).
+                            <strong className="font-bold">Χωρίς αίτημα έγκρισης</strong> από {formatPrice(item.PRICEW03)} και πάνω (όριο Τιμοκ. 03) αυτόματη έγκριση.
                         </p>
                     </div>
                 </div>
