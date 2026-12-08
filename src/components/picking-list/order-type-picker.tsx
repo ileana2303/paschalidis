@@ -64,11 +64,21 @@ export function OrderTypeFilterPicker<T extends string>({
 }) {
   const allSelected = selectedType === null;
 
+  const allOptions: { value: T | "ALL"; label: string; count: number }[] = [
+    { value: "ALL", label: "Όλες", count: totalCount },
+    ...options.map((option) => ({
+      value: option.value,
+      label: option.label,
+      count: option.count,
+    })),
+  ];
+  const selectedValue = selectedType ?? "ALL";
+
   return (
-    <section className="border-b border-gray-100 bg-gray-50/60 px-3 py-4 sm:px-5 dark:border-gray-800 dark:bg-white/[0.015]">
-      <div className="mb-3">
+    <section className="border-b border-gray-100 bg-gray-50/60 px-3 py-2.5 sm:px-5 sm:py-4 dark:border-gray-800 dark:bg-white/[0.015]">
+      <div className="mb-2 hidden lg:mb-3 lg:block">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-gray-900 dark:text-white">
-          <Layers2 aria-hidden="true" className="size-4 text-brand-500" />
+          <Layers2 aria-hidden="true" className="size-4 shrink-0 text-brand-500" />
           {title}
         </h3>
         <p className="mt-1 text-xs leading-5 text-gray-500 dark:text-gray-400">
@@ -76,10 +86,28 @@ export function OrderTypeFilterPicker<T extends string>({
         </p>
       </div>
 
+      <label className="flex h-10 w-full items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-500 lg:hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
+        <span className="shrink-0">{title}</span>
+        <select
+          value={selectedValue}
+          onChange={(event) => {
+            const value = event.target.value;
+            onSelect(value === "ALL" ? null : (value as T));
+          }}
+          className="min-w-0 flex-1 border-0 bg-transparent text-xs font-semibold text-gray-700 outline-none focus:ring-0 dark:text-gray-200"
+        >
+          {allOptions.map((option) => (
+            <option key={String(option.value)} value={option.value}>
+              {option.label} ({option.count})
+            </option>
+          ))}
+        </select>
+      </label>
+
       <div
         role="radiogroup"
         aria-label={title}
-        className="flex flex-wrap gap-2"
+        className="hidden flex-wrap gap-2 lg:flex"
       >
         <button
           type="button"

@@ -37,6 +37,7 @@ import {
     hasBasketItemPriceRequest,
 } from "@/lib/utils/basket-helpers";
 import { IBasketItem } from "@/lib/interface";
+import { DATA_TABLE_SCROLL_BODY_CLASS } from "@/components/ui/data-table/data-table-scroll-body";
 import { SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS } from "@/components/search/search-layout";
 
 interface BasketTableProps {
@@ -144,7 +145,7 @@ export default function BasketTable({
     };
 
     return (
-        <DataTable className={`${SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS} flex min-h-0 shrink-0 flex-col 2xl:h-full 2xl:max-h-none 2xl:basis-2/3 2xl:grow 2xl:shrink`}>
+        <DataTable className={`${SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS} flex min-h-0 shrink-0 flex-col xl:h-full xl:max-h-none xl:basis-2/3 xl:grow xl:shrink`}>
             <DataTableHeader
                 title="Γραμμές Καλαθιού"
                 description="Ενημέρωση ποσοτήτων και επιλογή γραμμών για παραγγελία."
@@ -201,7 +202,7 @@ export default function BasketTable({
                 />
             ) : (
                 <>
-                    <div className="min-h-0 min-w-0 max-w-full flex-1 overflow-auto">
+                    <div className={DATA_TABLE_SCROLL_BODY_CLASS}>
                         <table className="w-full min-w-[42rem] table-fixed divide-y divide-gray-100 text-xs dark:divide-gray-800 xl:text-sm">
                             <colgroup>
                                 <col className="w-[4%]" />

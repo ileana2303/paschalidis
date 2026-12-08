@@ -12,7 +12,7 @@ import SuggestedSupplierCell, {
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
-import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
+import DataTablePeriodSearchToolbar from "@/components/ui/data-table/data-table-period-search-toolbar";
 import NumberBadge from "@/components/ui/data-table/number-badge";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
 import CopyCodeButton from "@/components/ui/copy-code-button";
@@ -758,40 +758,27 @@ export default function CompanyStockClient() {
             className="shrink-0"
             title="Πωλήσεις και Κεντρικό Απόθεμα"
             description={`${filteredRows.length} από ${availableRows.length} είδη · Τελευταίες ${formatDaysLabel(days)}`}
+            collapseDescriptionOnMobile
             action={(
-              <div className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row lg:items-center">
-                <label className="flex h-10 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
-                  Περίοδος:
-                  <select
-                    value={days}
-                    onChange={(event) =>
-                      handleDaysChange(Number(event.target.value))
-                    }
-                    disabled={loading}
-                    aria-label="Ημέρες δεδομένων πωλήσεων"
-                    className="min-w-[110px] border-0 bg-transparent text-xs font-semibold text-gray-700 outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-200"
-                  >
-                    {DAY_OPTIONS.map((option) => (
-                      <option key={option} value={option}>
-                        {formatDaysLabel(option)}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-
-                <DataTableSearchBar
-                  value={searchTerm}
-                  onChange={handleSearchTermChange}
-                  onSubmit={() => void handleItemSearch()}
-                  onClear={() => handleSearchTermChange("")}
-                  onRefresh={refreshRows}
-                  isRefreshing={loading}
-                  isSubmitting={searchingItems}
-                  refreshDisabled={loading}
-                  submitDisabled={loading}
-                  placeholder="Κωδικός ή περιγραφή · Enter για ERP..."
-                />
-              </div>
+              <DataTablePeriodSearchToolbar
+                days={days}
+                dayOptions={DAY_OPTIONS}
+                formatDayLabel={formatDaysLabel}
+                onDaysChange={handleDaysChange}
+                periodDisabled={loading}
+                searchBarProps={{
+                  value: searchTerm,
+                  onChange: handleSearchTermChange,
+                  onSubmit: () => void handleItemSearch(),
+                  onClear: () => handleSearchTermChange(""),
+                  onRefresh: refreshRows,
+                  isRefreshing: loading,
+                  isSubmitting: searchingItems,
+                  refreshDisabled: loading,
+                  submitDisabled: loading,
+                  placeholder: "Κωδικός ή περιγραφή · Enter για ERP...",
+                }}
+              />
             )}
           />
 

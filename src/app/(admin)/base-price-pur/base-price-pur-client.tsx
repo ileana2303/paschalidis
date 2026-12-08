@@ -438,7 +438,7 @@ export default function BasePricePurClient() {
     const headerCount = `${filteredDocuments.length} παραστατικά · ${filteredLineCount} γραμμές`;
 
     return (
-        <div className="flex h-[calc(100dvh-8rem)] flex-col overflow-hidden md:h-[calc(100dvh-9rem)]">
+        <div className="flex min-h-0 flex-col md:min-h-[calc(100dvh-9rem)] lg:h-[calc(100dvh-9rem)] lg:overflow-hidden">
             <div className="shrink-0">
                 <PageBreadcrumb pageTitle="Διαμόρφωση Τιμών" />
             </div>
@@ -448,8 +448,10 @@ export default function BasePricePurClient() {
                     title="Εκκρεμή παραστατικά"
                     description="Παραστατικά αγοράς με αλλαγή κόστος που αναμένουν έγκριση και ανατίμηση τιμών πώλησης."
                     count={headerCount}
+                    collapseDescriptionOnMobile
                     action={(
                         <DataTableSearchBar
+                            compact
                             value={search}
                             onChange={setSearch}
                             onRefresh={() => void refetchList()}

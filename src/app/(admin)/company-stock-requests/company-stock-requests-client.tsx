@@ -444,8 +444,9 @@ export default function CompanyStockRequestsClient() {
                             </span>
                         )}
                         description="Συγκεντρωτική προβολή ειδών ανατροφοδοσίας εταιρίας ανά προμηθευτή."
+                        collapseDescriptionOnMobile
                         count={(
-                            <div className="flex flex-wrap items-center gap-2 text-xs">
+                            <div className="flex flex-nowrap items-center gap-2 text-xs max-lg:pb-0.5">
                                 <span className="rounded-full bg-brand-50 px-2.5 py-1 font-semibold text-brand-700 dark:bg-brand-500/10 dark:text-brand-300">
                                     {supplierGroups.length} προμηθευτές
                                 </span>
@@ -459,6 +460,7 @@ export default function CompanyStockRequestsClient() {
                         )}
                         action={(
                             <DataTableSearchBar
+                                compact
                                 value={searchTerm}
                                 onChange={setSearchTerm}
                                 onRefresh={loadRows}

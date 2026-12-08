@@ -10,7 +10,7 @@ export default function NotificationPreview({ item, now }: { item: AppNotificati
                             <span
                                 key={label}
                                 title={label}
-                                className={`min-w-0 truncate rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}
+                                className={`max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-bold ${tone}`}
                             >
                                 {label}
                             </span>

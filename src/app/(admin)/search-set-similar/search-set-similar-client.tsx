@@ -233,7 +233,7 @@ export default function SearchSetSimilarClient() {
           : null;
 
     return (
-        <div className="flex h-[calc(100dvh-8rem)] flex-col overflow-hidden md:h-[calc(100dvh-9rem)]">
+        <div className="flex min-h-0 flex-col md:min-h-[calc(100dvh-9rem)] lg:h-[calc(100dvh-9rem)] lg:overflow-hidden">
             <div className="shrink-0">
                 <PageBreadcrumb pageTitle="Ορισμός Ομοίων Ανταλλακτικών" />
             </div>
@@ -252,7 +252,7 @@ export default function SearchSetSimilarClient() {
             )}
 
             <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-3">
-                <section className="flex min-h-[480px] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 lg:col-span-2 lg:min-h-0">
+                <section className="flex min-h-[min(28rem,55dvh)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 lg:col-span-2 lg:min-h-0">
                     <header className="shrink-0 border-b border-gray-100 p-5 dark:border-gray-800">
                         <div className="mb-4">
                             <p className="text-xs font-semibold uppercase tracking-wider text-brand-600">
@@ -352,7 +352,7 @@ export default function SearchSetSimilarClient() {
                     </div>
                 </section>
 
-                <section className="flex min-h-[480px] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 lg:min-h-0">
+                <section className="flex min-h-[min(24rem,50dvh)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 lg:min-h-0">
                     <header className="shrink-0 border-b border-gray-100 p-5 dark:border-gray-800">
                         <div className="mb-4">
                             <p className="text-xs font-semibold uppercase tracking-wider text-brand-600">

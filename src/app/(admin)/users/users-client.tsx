@@ -7,6 +7,7 @@ import PageBreadcrumb from "@/components/template-components/common/PageBreadCru
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
+import DataTableMobileToolsMenu from "@/components/ui/data-table/data-table-mobile-tools-menu";
 import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
 import StatusBadge from "@/components/ui/data-table/status-badge";
 import UserFormModal from "@/components/users/user-form-modal";
@@ -304,39 +305,79 @@ export default function UsersClient() {
                     title="Χρήστες"
                     description="Διαχείριση στοιχείων, κατάστασης, καταστημάτων και δικαιωμάτων χρηστών."
                     count={records.length}
+                    collapseDescriptionOnMobile
                     action={
-                        <div className="flex w-full min-w-0 flex-col gap-2 @5xl:flex-row @5xl:items-center">
-                            <DataTableSearchBar
-                                value={searchTerm}
-                                onChange={setSearchTerm}
-                                onRefresh={() => void loadUsers()}
-                                isRefreshing={loadingUsers}
-                                refreshDisabled={loadingUsers}
-                                placeholder="Username, όνομα, email, ρόλος..."
-                            />
-                            {canManagePerms && (
-                                <Link
-                                    href="/users-list/permissions"
-                                    prefetch={false}
-                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-gray-300 px-4 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
-                                >
-                                    <Shield className="h-4 w-4" />
-                                    Κατάλογος δικαιωμάτων
-                                </Link>
-                            )}
-                            {canCreate && (
-                                <button
-                                    type="button"
-                                    onClick={openCreateForm}
-                                    disabled={!catalogQuery.data}
-                                    title={catalogQuery.data ? undefined : "Φόρτωση δικαιωμάτων…"}
-                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
-                                >
-                                    <Plus className="h-4 w-4" />
-                                    Νέος χρήστης
-                                </button>
-                            )}
-                        </div>
+                        <>
+                            <div className="flex w-full min-w-0 items-center gap-2 lg:hidden">
+                                <DataTableSearchBar
+                                    compact
+                                    className="min-w-0 flex-1"
+                                    value={searchTerm}
+                                    onChange={setSearchTerm}
+                                    onRefresh={() => void loadUsers()}
+                                    isRefreshing={loadingUsers}
+                                    refreshDisabled={loadingUsers}
+                                    placeholder="Username, όνομα, email, ρόλος..."
+                                />
+                                {(canManagePerms || canCreate) ? (
+                                    <DataTableMobileToolsMenu ariaLabel="Ενέργειες χρηστών">
+                                        {canManagePerms ? (
+                                            <Link
+                                                href="/users-list/permissions"
+                                                prefetch={false}
+                                                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-gray-300 px-4 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                                            >
+                                                <Shield className="h-4 w-4" />
+                                                Κατάλογος δικαιωμάτων
+                                            </Link>
+                                        ) : null}
+                                        {canCreate ? (
+                                            <button
+                                                type="button"
+                                                onClick={openCreateForm}
+                                                disabled={!catalogQuery.data}
+                                                className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                            >
+                                                <Plus className="h-4 w-4" />
+                                                Νέος χρήστης
+                                            </button>
+                                        ) : null}
+                                    </DataTableMobileToolsMenu>
+                                ) : null}
+                            </div>
+                            <div className="hidden w-full min-w-0 flex-col gap-2 lg:flex lg:flex-row lg:flex-wrap lg:items-center">
+                                <DataTableSearchBar
+                                    value={searchTerm}
+                                    onChange={setSearchTerm}
+                                    onRefresh={() => void loadUsers()}
+                                    isRefreshing={loadingUsers}
+                                    refreshDisabled={loadingUsers}
+                                    placeholder="Username, όνομα, email, ρόλος..."
+                                />
+                                {canManagePerms && (
+                                    <Link
+                                        href="/users-list/permissions"
+                                        prefetch={false}
+                                        className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl border border-gray-300 px-4 text-sm font-semibold text-gray-700 transition hover:bg-gray-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
+                                    >
+                                        <Shield className="h-4 w-4" />
+                                        Κατάλογος δικαιωμάτων
+                                    </Link>
+                                )}
+                                {canCreate && (
+                                    <button
+                                        type="button"
+                                        onClick={openCreateForm}
+                                        disabled={!catalogQuery.data}
+                                        title={catalogQuery.data ? undefined : "Φόρτωση δικαιωμάτων…"}
+                                        className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        <Plus className="h-4 w-4" />
+                                        Νέος χρήστης
+                                    </button>
+                                )}
+                            </div>
+                        </>
                     }
                 />
 
@@ -368,7 +409,101 @@ export default function UsersClient() {
                         }
                     />
                 ) : (
-                    <div className="max-w-full overflow-x-auto overscroll-x-contain">
+                    <>
+                    <ul className="flex flex-col gap-3 p-4 xl:hidden">
+                        {filteredRecords.map((record) => {
+                            const { user, permissions } = record;
+                            const key = user.username.toLocaleLowerCase();
+                            const fullName = [user.fname, user.lname]
+                                .map((part) => String(part ?? "").trim())
+                                .filter(Boolean)
+                                .join(" ");
+                            const expanded = expandedUsers.has(key);
+                            const updating = updatingUsername === user.username;
+                            return (
+                                <li key={key}>
+                                    <article className="rounded-xl border border-gray-200 bg-white p-4 shadow-theme-xs dark:border-gray-800 dark:bg-gray-900">
+                                        <div className="flex items-start justify-between gap-3">
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-semibold text-gray-900 dark:text-white">
+                                                    {user.username}
+                                                </p>
+                                                <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
+                                                    {fullName || "—"} · {user.role || "—"}
+                                                </p>
+                                                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                                    {user.mainBranch ? formatBranchLabel(user.mainBranch) : "—"}
+                                                </p>
+                                                {(user.email || user.mobile) && (
+                                                    <p className="mt-1 break-words text-xs text-gray-500 dark:text-gray-400">
+                                                        {[user.email, user.mobile].filter(Boolean).join(" · ")}
+                                                    </p>
+                                                )}
+                                            </div>
+                                            <StatusBadge
+                                                status={user.isActive === 1 ? "Active" : "Inactive"}
+                                                label={user.isActive === 1 ? "Ενεργός" : "Ανενεργός"}
+                                                className={
+                                                    user.isActive === 1
+                                                        ? "bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-400"
+                                                        : "bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400"
+                                                }
+                                            />
+                                        </div>
+                                        <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleDetails(user.username)}
+                                                className="inline-flex items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-medium hover:bg-gray-50 dark:border-gray-700 dark:hover:bg-gray-800"
+                                                aria-expanded={expanded}
+                                            >
+                                                <Eye className="h-3.5 w-3.5" />
+                                                {countActive(permissions.modules) + countActive(permissions.features)} δικαιώματα
+                                                <ChevronDown className={`h-3.5 w-3.5 transition ${expanded ? "rotate-180" : ""}`} />
+                                            </button>
+                                            {canEdit && (
+                                                <>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => openEditForm(record)}
+                                                        disabled={Boolean(updatingUsername) || !catalogQuery.data}
+                                                        className="inline-flex flex-1 items-center justify-center gap-2 rounded-lg border border-gray-200 px-3 py-2 text-xs font-semibold hover:bg-gray-50 disabled:opacity-40 dark:border-gray-700 dark:hover:bg-gray-800"
+                                                    >
+                                                        <Pencil className="h-3.5 w-3.5" />
+                                                        Επεξεργασία
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => void toggleActive(record)}
+                                                        disabled={Boolean(updatingUsername)}
+                                                        className={`inline-flex flex-1 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold disabled:opacity-40 ${
+                                                            user.isActive === 1
+                                                                ? "border-red-200 text-red-600 hover:bg-red-50 dark:border-red-500/30 dark:text-red-400"
+                                                                : "border-emerald-200 text-emerald-600 hover:bg-emerald-50 dark:border-emerald-500/30 dark:text-emerald-400"
+                                                        }`}
+                                                    >
+                                                        {updating ? (
+                                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                                        ) : user.isActive === 1 ? (
+                                                            "Απενεργοποίηση"
+                                                        ) : (
+                                                            "Ενεργοποίηση"
+                                                        )}
+                                                    </button>
+                                                </>
+                                            )}
+                                        </div>
+                                        {expanded && (
+                                            <div className="mt-3 border-t border-gray-100 pt-3 dark:border-gray-800">
+                                                <PermissionsDetails record={record} catalog={catalogQuery.data} />
+                                            </div>
+                                        )}
+                                    </article>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                    <div className="hidden max-w-full overflow-x-auto overscroll-x-contain xl:block">
                         <table className="w-full min-w-[1320px] table-auto">
                             <thead className="bg-gray-50 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:bg-gray-900/60 dark:text-gray-400">
                                 <tr>
@@ -381,7 +516,7 @@ export default function UsersClient() {
                                     <th className="px-4 py-3">Τύπος</th>
                                     <th className="px-4 py-3">Δικαιώματα</th>
                                     {canEdit && (
-                                        <th className="sticky right-0 z-20 border-l border-gray-200 bg-gray-50 px-4 py-3 text-right shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.45)] dark:border-gray-700 dark:bg-gray-900">
+                                        <th className="sticky top-0 z-20 right-auto xl:right-0 bg-gray-50 px-4 py-3 text-right xl:border-l xl:border-gray-200 xl:shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.45)] dark:bg-gray-900 dark:xl:border-gray-700">
                                             Ενέργειες
                                         </th>
                                     )}
@@ -456,7 +591,7 @@ export default function UsersClient() {
                                                     </button>
                                                 </td>
                                                 {canEdit && (
-                                                    <td className="sticky right-0 z-10 whitespace-nowrap border-l border-gray-200 bg-white px-4 py-4 text-right shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.45)] group-hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-950 dark:group-hover:bg-gray-900">
+                                                    <td className="whitespace-nowrap bg-white px-4 py-4 text-right group-hover:bg-gray-50 xl:sticky xl:right-0 xl:z-10 xl:border-l xl:border-gray-200 xl:shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.45)] dark:bg-gray-950 dark:group-hover:bg-gray-900 dark:xl:border-gray-700">
                                                         <div className="inline-flex items-center overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
                                                             <button
                                                                 type="button"
@@ -500,6 +635,7 @@ export default function UsersClient() {
                             </tbody>
                         </table>
                     </div>
+                    </>
                 )}
             </DataTable>
 

@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
+import DataTableBranchSearchToolbar from "@/components/ui/data-table/data-table-branch-search-toolbar";
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
-import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
+import { DATA_TABLE_SCROLL_BODY_CLASS } from "@/components/ui/data-table/data-table-scroll-body";
 import NumberBadge from "@/components/ui/data-table/number-badge";
 import {
   ChevronLeft,
@@ -380,25 +381,11 @@ export default function AllBasketsClient() {
           title="Καλάθια Πελατών"
           description="Αναζήτηση και προβολή όλων των καλαθιών πελατών."
           count={totalcount}
+          collapseDescriptionOnMobile
           action={
-            <div className="grid w-full min-w-0 gap-2 @3xl:grid-cols-2 @7xl:flex @7xl:w-auto @7xl:flex-row @7xl:items-center">
-              <button
-                type="button"
-                onClick={() => void handleDeleteSelectedBaskets()}
-                disabled={selectedOnPageCount === 0 || isDeleting || loading}
-                className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 dark:border-red-500/30 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600"
-              >
-                {deletingSelected ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Trash2 className="h-4 w-4" />
-                )}
-                Διαγραφή επιλεγμένων
-                {selectedOnPageCount > 0 ? ` (${selectedOnPageCount})` : ""}
-              </button>
-
-              <label className="flex h-10 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
-                Κατάστημα
+            <DataTableBranchSearchToolbar
+              branchLabel="Κατάστημα"
+              branchSelect={(
                 <select
                   value={selectedBranchCode}
                   onChange={(event) => {
@@ -412,7 +399,7 @@ export default function AllBasketsClient() {
                     setPage(1);
                   }}
                   disabled={loading || isDeleting}
-                  className="min-w-[140px] border-0 bg-transparent text-xs font-semibold text-gray-700 outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-200"
+                  className="min-w-0 flex-1 border-0 bg-transparent text-xs font-semibold text-gray-700 outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 lg:min-w-[140px] lg:flex-none dark:text-gray-200"
                 >
                   {BASKET_BRANCH_OPTIONS.map((branch) => (
                     <option key={branch.code} value={branch.code}>
@@ -420,19 +407,50 @@ export default function AllBasketsClient() {
                     </option>
                   ))}
                 </select>
-              </label>
-
-              <DataTableSearchBar
-                value={searchInput}
-                onChange={setSearchInput}
-                onRefresh={handleSearchOrRefresh}
-                onSubmit={handleSearchOrRefresh}
-                isRefreshing={loading}
-                refreshDisabled={loading}
-                placeholder="Όνομα πελάτη ή TRDR..."
-                className="@3xl:col-span-2 @7xl:col-span-1"
-              />
-            </div>
+              )}
+              menuItems={(
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteSelectedBaskets()}
+                  disabled={selectedOnPageCount === 0 || isDeleting || loading}
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 dark:border-red-500/30 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600"
+                >
+                  {deletingSelected ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-4 w-4" />
+                  )}
+                  Διαγραφή επιλεγμένων
+                  {selectedOnPageCount > 0 ? ` (${selectedOnPageCount})` : ""}
+                </button>
+              )}
+              desktopPrefix={(
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteSelectedBaskets()}
+                  disabled={selectedOnPageCount === 0 || isDeleting || loading}
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 dark:border-red-500/30 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600"
+                >
+                  {deletingSelected ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-4 w-4" />
+                  )}
+                  Διαγραφή επιλεγμένων
+                  {selectedOnPageCount > 0 ? ` (${selectedOnPageCount})` : ""}
+                </button>
+              )}
+              searchBarProps={{
+                value: searchInput,
+                onChange: setSearchInput,
+                onRefresh: handleSearchOrRefresh,
+                onSubmit: handleSearchOrRefresh,
+                submitLabel: "Αναζήτηση",
+                isRefreshing: loading,
+                refreshDisabled: loading,
+                placeholder: "Όνομα πελάτη ή TRDR...",
+              }}
+            />
           }
         />
 
@@ -448,8 +466,84 @@ export default function AllBasketsClient() {
             description="Δεν βρέθηκαν καλάθια για τα τρέχοντα κριτήρια αναζήτησης."
           />
         ) : (
-          <div className="w-full overflow-hidden">
-            <table className="w-full table-fixed divide-y divide-gray-100 dark:divide-gray-800">
+          <>
+            <ul className="flex flex-col gap-3 p-4 lg:hidden">
+              {rows.map((row) => {
+                const trdr = String(row.TRDR).trim();
+                const isSelected = selectedTrdrs.has(trdr);
+                return (
+                  <li key={row.TRDR}>
+                    <article
+                      role="link"
+                      tabIndex={0}
+                      onClick={() => void handleBasketRowClick(row)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          void handleBasketRowClick(row);
+                        }
+                      }}
+                      className={`rounded-xl border border-gray-200 bg-white p-4 shadow-theme-xs transition hover:border-brand-300 dark:border-gray-800 dark:bg-gray-900 ${
+                        navigatingTrdr === trdr ? "opacity-60" : ""
+                      }`}
+                    >
+                      <div
+                        className="mb-3 flex items-start gap-3"
+                        onClick={(event) => event.stopPropagation()}
+                        onKeyDown={(event) => event.stopPropagation()}
+                      >
+                        <DataTableSelectionCheckbox
+                          ariaLabel={`Επιλογή καλαθιού πελάτη ${row.CUSTOMER_NAME || row.TRDR}`}
+                          checked={isSelected}
+                          onCheckedChange={() => toggleBasketSelection(row.TRDR)}
+                          disabled={isDeleting}
+                        />
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                            {row.CUSTOMER_NAME || "—"}
+                          </p>
+                          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            TRDR {row.TRDR}
+                          </p>
+                        </div>
+                      </div>
+                      <dl className="grid grid-cols-3 gap-2 border-t border-gray-100 pt-3 text-center dark:border-gray-800">
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                            Γραμμές
+                          </dt>
+                          <dd className="mt-1">
+                            <NumberBadge value={row.BASKETROWS || "0"} className="min-w-0 w-full" />
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                            Τεμάχια
+                          </dt>
+                          <dd className="mt-1">
+                            <NumberBadge
+                              value={row.TOT_QTY || "0"}
+                              variant="brand"
+                              className="min-w-0 w-full"
+                            />
+                          </dd>
+                        </div>
+                        <div>
+                          <dt className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
+                            Σύνολο
+                          </dt>
+                          <dd className="mt-1 text-sm font-semibold tabular-nums text-gray-800 dark:text-gray-100">
+                            {formatPrice(row.TOTAL_VALUE)}
+                          </dd>
+                        </div>
+                      </dl>
+                    </article>
+                  </li>
+                );
+              })}
+            </ul>
+            <div className={`hidden lg:block ${DATA_TABLE_SCROLL_BODY_CLASS}`}>
+            <table className="w-full min-w-[36rem] table-fixed divide-y divide-gray-100 dark:divide-gray-800">
               <colgroup>
                 <col className="w-[5%]" />
                 <col className="w-[28%]" />
@@ -538,7 +632,8 @@ export default function AllBasketsClient() {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </DataTable>
 

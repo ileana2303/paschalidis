@@ -113,7 +113,7 @@ export default function PriceTierGrid({
         ];
 
     return (
-        <div className="max-h-[70dvh] overflow-x-hidden overflow-y-auto">
+        <div className="max-h-[70dvh] overflow-x-auto overflow-y-auto overscroll-contain">
             <table className="w-full table-fixed border-separate border-spacing-0 text-sm">
                 <colgroup>
                     <col

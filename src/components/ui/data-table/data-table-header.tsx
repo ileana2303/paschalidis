@@ -7,6 +7,8 @@ interface DataTableHeaderProps {
   action?: ReactNode;
   className?: string;
   countClassName?: string;
+  /** Hides the description below `lg` to save vertical space on phones/tablets. */
+  collapseDescriptionOnMobile?: boolean;
 }
 
 export default function DataTableHeader({
@@ -16,14 +18,24 @@ export default function DataTableHeader({
   action,
   className = "",
   countClassName = "",
+  collapseDescriptionOnMobile = false,
 }: DataTableHeaderProps) {
   const shouldRenderCount = count != null;
+  const isComplexCount =
+    shouldRenderCount && typeof count !== "number" && typeof count !== "string";
 
   return (
-    <div className={["@container min-w-0 border-b border-gray-100 px-4 py-4 dark:border-gray-800 sm:px-5", className].join(" ")}>
-      <div className="flex min-w-0 flex-col gap-4 @6xl:flex-row @6xl:items-center @6xl:justify-between">
+    <div className={["@container min-w-0 border-b border-gray-100 px-4 py-3 dark:border-gray-800 sm:px-5 lg:py-4", className].join(" ")}>
+      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4 xl:items-center">
         <div className="min-w-0">
-          <div className="flex min-w-0 items-center gap-2">
+          <div
+            className={[
+              "flex min-w-0 items-center gap-2",
+              isComplexCount
+                ? "max-lg:flex-col max-lg:items-start max-lg:gap-1.5"
+                : "",
+            ].join(" ")}
+          >
             <h2 className="text-base font-semibold text-gray-900 dark:text-white">
               {title}
             </h2>
@@ -39,18 +51,25 @@ export default function DataTableHeader({
                   {count}
                 </span>
               ) : (
-                count
+                <div className="max-lg:max-w-full max-lg:overflow-x-auto max-lg:pb-0.5">
+                  {count}
+                </div>
               ))}
           </div>
 
           {description && (
-            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
+            <p
+              className={[
+                "mt-1 text-sm text-gray-500 dark:text-gray-400",
+                collapseDescriptionOnMobile ? "hidden lg:block" : "",
+              ].join(" ")}
+            >
               {description}
             </p>
           )}
         </div>
 
-        {action && <div className="min-w-0 w-full @6xl:w-auto">{action}</div>}
+        {action && <div className="min-w-0 w-full shrink-0 lg:max-w-none lg:w-auto">{action}</div>}
       </div>
     </div>
   );

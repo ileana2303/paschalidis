@@ -8,6 +8,7 @@ import PageBreadcrumb from "@/components/template-components/common/PageBreadCru
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
+import DataTableMobileToolsMenu from "@/components/ui/data-table/data-table-mobile-tools-menu";
 import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
 import PermissionCatalogFormModal from "@/components/users/permission-catalog-form-modal";
 import PermissionParentPicker, {
@@ -279,26 +280,52 @@ export default function PermissionCatalogClient() {
                     title="Κατάλογος δικαιωμάτων"
                     description="Σελίδες, λειτουργίες και καταστήματα που μπορούν να αποδοθούν σε χρήστες."
                     count={entries.length}
+                    collapseDescriptionOnMobile
                     action={
-                        <div className="flex w-full min-w-0 flex-col gap-2 @5xl:flex-row @5xl:items-center">
-                            <DataTableSearchBar
-                                value={searchTerm}
-                                onChange={setSearchTerm}
-                                onRefresh={() => void catalogQuery.refetch()}
-                                isRefreshing={catalogQuery.isFetching}
-                                refreshDisabled={catalogQuery.isFetching}
-                                placeholder="Κωδικός, γονέας, περιγραφή..."
-                            />
-                            <button
-                                type="button"
-                                onClick={() => setForm({ type: activeType })}
-                                disabled={!catalog}
-                                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                <Plus className="h-4 w-4" />
-                                Νέο δικαίωμα
-                            </button>
-                        </div>
+                        <>
+                            <div className="flex w-full min-w-0 items-center gap-2 lg:hidden">
+                                <DataTableSearchBar
+                                    compact
+                                    className="min-w-0 flex-1"
+                                    value={searchTerm}
+                                    onChange={setSearchTerm}
+                                    onRefresh={() => void catalogQuery.refetch()}
+                                    isRefreshing={catalogQuery.isFetching}
+                                    refreshDisabled={catalogQuery.isFetching}
+                                    placeholder="Κωδικός, γονέας, περιγραφή..."
+                                />
+                                <DataTableMobileToolsMenu ariaLabel="Ενέργειες καταλόγου">
+                                    <button
+                                        type="button"
+                                        onClick={() => setForm({ type: activeType })}
+                                        disabled={!catalog}
+                                        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                        <Plus className="h-4 w-4" />
+                                        Νέο δικαίωμα
+                                    </button>
+                                </DataTableMobileToolsMenu>
+                            </div>
+                            <div className="hidden w-full min-w-0 flex-col gap-2 lg:flex @5xl:flex-row @5xl:items-center">
+                                <DataTableSearchBar
+                                    value={searchTerm}
+                                    onChange={setSearchTerm}
+                                    onRefresh={() => void catalogQuery.refetch()}
+                                    isRefreshing={catalogQuery.isFetching}
+                                    refreshDisabled={catalogQuery.isFetching}
+                                    placeholder="Κωδικός, γονέας, περιγραφή..."
+                                />
+                                <button
+                                    type="button"
+                                    onClick={() => setForm({ type: activeType })}
+                                    disabled={!catalog}
+                                    className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    <Plus className="h-4 w-4" />
+                                    Νέο δικαίωμα
+                                </button>
+                            </div>
+                        </>
                     }
                 />
 
@@ -357,7 +384,7 @@ export default function PermissionCatalogClient() {
                                     <th className="px-4 py-3">Περιγραφή</th>
                                     <th className="px-4 py-3">Γονέας</th>
                                     <th className="px-4 py-3">Κατάσταση</th>
-                                    <th className="sticky right-0 z-20 border-l border-gray-200 bg-gray-50 px-4 py-3 text-right shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.45)] dark:border-gray-700 dark:bg-gray-900">
+                                    <th className="sticky top-0 z-20 right-auto xl:right-0 bg-gray-50 px-4 py-3 text-right xl:border-l xl:border-gray-200 xl:shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.45)] dark:bg-gray-900 dark:xl:border-gray-700">
                                         Ενέργειες
                                     </th>
                                 </tr>
@@ -398,7 +425,7 @@ export default function PermissionCatalogClient() {
                                                     {entry.isActive === 1 ? "Ενεργό" : "Ανενεργό"}
                                                 </span>
                                             </td>
-                                            <td className="sticky right-0 z-10 whitespace-nowrap border-l border-gray-200 bg-white px-4 py-3 text-right shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.45)] group-hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-950 dark:group-hover:bg-gray-900">
+                                            <td className="whitespace-nowrap bg-white px-4 py-3 text-right group-hover:bg-gray-50 xl:sticky xl:right-0 xl:z-10 xl:border-l xl:border-gray-200 xl:shadow-[-8px_0_12px_-12px_rgba(15,23,42,0.45)] dark:bg-gray-950 dark:group-hover:bg-gray-900 dark:xl:border-gray-700">
                                                 <div className="inline-flex items-center overflow-hidden rounded-xl border border-gray-200 bg-white shadow-sm dark:border-gray-700 dark:bg-gray-900">
                                                     <button
                                                         type="button"

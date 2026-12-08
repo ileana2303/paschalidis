@@ -669,7 +669,7 @@ export default function BasketClient() {
     const customerName = selectedCustomer?.NAME ?? (urlTrdr ? `TRDR ${urlTrdr}` : "—");
 
     return (
-        <div className="flex min-h-[calc(100dvh-8rem)] min-w-0 max-w-full flex-col md:min-h-[calc(100dvh-9rem)] 2xl:h-[calc(100dvh-9rem)] 2xl:min-h-0 2xl:overflow-hidden">
+        <div className="flex min-h-[calc(100dvh-8rem)] min-w-0 max-w-full flex-col md:min-h-[calc(100dvh-9rem)] xl:h-[calc(100dvh-9rem)] xl:min-h-0 xl:overflow-hidden">
             <div className="shrink-0">
                 <PageBreadcrumb
                     pageTitle={`Καλάθι ${customerName}`}
@@ -678,7 +678,7 @@ export default function BasketClient() {
                 />
             </div>
 
-            <div className="flex min-w-0 max-w-full flex-col gap-4 2xl:min-h-0 2xl:flex-1 2xl:flex-row">
+            <div className="flex min-w-0 max-w-full flex-col gap-4 xl:min-h-0 xl:flex-1 xl:flex-row">
                 <BasketTable
                     items={basketItems}
                     unitPriceLabel={getCustomerUnitPriceLabel(selectedCustomer)}
@@ -748,7 +748,7 @@ export default function BasketClient() {
                     onRequestPrice={canRequestPrice ? handleRequestPrice : undefined}
                     submittingRequestedPrices={submittingRequestedPrices}
                     fitContentWhenStacked
-                    wideLayoutBreakpoint="2xl"
+                    wideLayoutBreakpoint="xl"
                 />
             </div>
         </div>

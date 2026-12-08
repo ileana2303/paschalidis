@@ -17,8 +17,8 @@ import {
 import DataTable from "@/components/ui/data-table/data-table";
 import { RowActionGroup } from "@/components/ui/data-table/data-table-action";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
+import DataTableBranchSearchToolbar from "@/components/ui/data-table/data-table-branch-search-toolbar";
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
-import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
 import NumberBadge from "@/components/ui/data-table/number-badge";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
@@ -687,33 +687,11 @@ export default function StockRequestsClient({
                                 : "Εκκρεμή Αιτήματα Ανατροφοδοσίας"
                         }
                         description={`${filteredPendingRows.length} από ${pendingRows.length} ${isStockList ? "γραμμές" : "αιτήματα"} · ${selectedBranchLabel}`}
+                        collapseDescriptionOnMobile
                         action={(
-                            <div className="flex w-full flex-col gap-2 lg:w-auto lg:flex-row lg:flex-wrap lg:items-center lg:justify-end">
-                                <button
-                                    type="button"
-                                    onClick={() => void handleDeleteSelectedRows()}
-                                    disabled={
-                                        selectedTableBasketIds.size === 0 ||
-                                        deletingSelectedRows ||
-                                        loading ||
-                                        Boolean(updatingId) ||
-                                        submittingAnatrof
-                                    }
-                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 dark:border-red-500/30 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600"
-                                >
-                                    {deletingSelectedRows ? (
-                                        <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                        <Trash2 className="h-4 w-4" />
-                                    )}
-                                    Διαγραφή επιλεγμένων
-                                    {selectedTableBasketIds.size > 0
-                                        ? ` (${selectedTableBasketIds.size})`
-                                        : ""}
-                                </button>
-
-                                <label className="flex h-10 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
-                                    {isStockList ? "Κατάστημα" : "Κατάστημα αιτήματος"}
+                            <DataTableBranchSearchToolbar
+                                branchLabel={isStockList ? "Κατάστημα" : "Κατάστημα αιτήματος"}
+                                branchSelect={(
                                     <select
                                         value={selectedBranchCode}
                                         onChange={(event) => {
@@ -735,7 +713,7 @@ export default function StockRequestsClient({
                                             submittingAnatrof ||
                                             Boolean(updatingId)
                                         }
-                                        className="min-w-[140px] border-0 bg-transparent text-xs font-semibold text-gray-700 outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-200"
+                                        className="min-w-0 flex-1 border-0 bg-transparent text-xs font-semibold text-gray-700 outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 lg:min-w-[140px] lg:flex-none dark:text-gray-200"
                                     >
                                         {STOCK_REQUEST_BRANCH_OPTIONS.map((branch) => (
                                             <option key={branch.code} value={branch.code}>
@@ -743,21 +721,67 @@ export default function StockRequestsClient({
                                             </option>
                                         ))}
                                     </select>
-                                </label>
-
-                                <DataTableSearchBar
-                                    value={searchTerm}
-                                    onChange={setSearchTerm}
-                                    onRefresh={loadRows}
-                                    isRefreshing={loading}
-                                    refreshDisabled={
+                                )}
+                                menuItems={(
+                                    <button
+                                        type="button"
+                                        onClick={() => void handleDeleteSelectedRows()}
+                                        disabled={
+                                            selectedTableBasketIds.size === 0 ||
+                                            deletingSelectedRows ||
+                                            loading ||
+                                            Boolean(updatingId) ||
+                                            submittingAnatrof
+                                        }
+                                        className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 dark:border-red-500/30 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600"
+                                    >
+                                        {deletingSelectedRows ? (
+                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                        ) : (
+                                            <Trash2 className="h-4 w-4" />
+                                        )}
+                                        Διαγραφή επιλεγμένων
+                                        {selectedTableBasketIds.size > 0
+                                            ? ` (${selectedTableBasketIds.size})`
+                                            : ""}
+                                    </button>
+                                )}
+                                desktopPrefix={(
+                                    <button
+                                        type="button"
+                                        onClick={() => void handleDeleteSelectedRows()}
+                                        disabled={
+                                            selectedTableBasketIds.size === 0 ||
+                                            deletingSelectedRows ||
+                                            loading ||
+                                            Boolean(updatingId) ||
+                                            submittingAnatrof
+                                        }
+                                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 dark:border-red-500/30 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600"
+                                    >
+                                        {deletingSelectedRows ? (
+                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                        ) : (
+                                            <Trash2 className="h-4 w-4" />
+                                        )}
+                                        Διαγραφή επιλεγμένων
+                                        {selectedTableBasketIds.size > 0
+                                            ? ` (${selectedTableBasketIds.size})`
+                                            : ""}
+                                    </button>
+                                )}
+                                searchBarProps={{
+                                    value: searchTerm,
+                                    onChange: setSearchTerm,
+                                    onRefresh: loadRows,
+                                    isRefreshing: loading,
+                                    refreshDisabled:
                                         loading ||
                                         deletingSelectedRows ||
-                                        Boolean(updatingId)
-                                    }
-                                    placeholder="Αναζήτηση με ID, MTRL, κωδικό ή περιγραφή..."
-                                />
-                            </div>
+                                        Boolean(updatingId),
+                                    placeholder: "Αναζήτηση με ID, MTRL, κωδικό ή περιγραφή...",
+                                }}
+                            />
                         )}
                     />
 
@@ -789,7 +813,7 @@ export default function StockRequestsClient({
                             <table className={`w-full min-w-[1280px] table-fixed divide-y divide-gray-100 text-sm dark:divide-gray-800 ${isStockList ? stockTableLayout.table : ""}`}>
                                 <thead className="bg-gray-50 shadow-sm dark:bg-gray-900 [&_th]:sticky [&_th]:top-0 [&_th]:z-20 [&_th]:bg-gray-50 dark:[&_th]:bg-gray-900">
                                     <tr>
-                                        <th className={`!sticky !z-30 w-11 px-3 py-3 text-left ${isStockList ? "@xl:!left-0" : "!left-0"}`}>
+                                        <th className="sticky top-0 z-30 left-auto xl:left-0 w-11 px-3 py-3 text-left">
                                             <DataTableSelectionCheckbox
                                                 ariaLabel="Επιλογή όλων των ορατών γραμμών"
                                                 checked={allVisibleRowsSelected}
@@ -798,7 +822,7 @@ export default function StockRequestsClient({
                                                 disabled={deletingSelectedRows}
                                             />
                                         </th>
-                                        <th className={`!sticky !z-30 border-r border-gray-200 px-2 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] @md:px-3 dark:border-gray-700 dark:text-gray-400 ${isStockList ? `@xl:!left-11 ${stockTableLayout.code}` : "!left-11 w-32 @md:w-48"}`}>
+                                        <th className={`sticky top-0 z-30 left-auto xl:left-11 px-2 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 @md:px-3 xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:xl:border-gray-700 dark:text-gray-400 ${isStockList ? stockTableLayout.code : "w-32 @md:w-48"}`}>
                                             <div className="flex items-center gap-2">
                                                 <button
                                                     type="button"
@@ -834,7 +858,7 @@ export default function StockRequestsClient({
                                             Ποσότητα
                                         </th>
 
-                                        <th className="!sticky !right-0 !z-30 w-22 whitespace-nowrap border-l border-gray-200 px-1.5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 shadow-[-8px_0_12px_-12px_rgba(16,24,40,0.45)] @md:w-40 @md:px-4 dark:border-gray-700 dark:text-gray-400">
+                                        <th className="sticky top-0 z-30 right-auto xl:right-0 w-22 whitespace-nowrap px-1.5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 @md:w-40 @md:px-4 xl:border-l xl:border-gray-200 xl:shadow-[-8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:xl:border-gray-700 dark:text-gray-400">
                                             Ενέργειες
                                         </th>
                                     </tr>
@@ -853,7 +877,7 @@ export default function StockRequestsClient({
                                         return (
                                             <Fragment key={row.BASKETID}>
                                                 <tr className="group transition hover:bg-gray-50 dark:hover:bg-white/[0.04]">
-                                                    <td className={`bg-white px-3 py-3 align-middle transition group-hover:bg-gray-50 dark:bg-gray-950 dark:group-hover:bg-gray-900 ${isStockList ? "@xl:sticky @xl:left-0 @xl:z-10" : "sticky left-0 z-10"}`}>
+                                                    <td className="bg-white px-3 py-3 align-middle transition group-hover:bg-gray-50 xl:sticky xl:left-0 xl:z-10 dark:bg-gray-950 dark:group-hover:bg-gray-900">
                                                         <DataTableSelectionCheckbox
                                                             ariaLabel={`Επιλογή αιτήματος ${row.BASKETID}`}
                                                             checked={selectedTableBasketIds.has(
@@ -870,7 +894,7 @@ export default function StockRequestsClient({
                                                             }
                                                         />
                                                     </td>
-                                                    <td className={`border-r border-gray-200 bg-white px-2 py-2 align-middle shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] transition group-hover:bg-gray-50 @md:px-3 dark:border-gray-700 dark:bg-gray-950 dark:group-hover:bg-gray-900 ${isStockList ? "@xl:sticky @xl:left-11 @xl:z-10" : "sticky left-11 z-10"}`}>
+                                                    <td className="bg-white px-2 py-2 align-middle transition group-hover:bg-gray-50 @md:px-3 xl:sticky xl:left-11 xl:z-10 xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-950 dark:group-hover:bg-gray-900 dark:xl:border-gray-700">
                                                         <div className="flex min-w-0 items-center gap-2">
                                                             <button
                                                                 type="button"
@@ -1004,7 +1028,7 @@ export default function StockRequestsClient({
                                                         </div>
                                                     </td>
 
-                                                    <td className="sticky right-0 z-10 border-l border-gray-200 bg-white px-1.5 py-3 text-right align-middle shadow-[-8px_0_12px_-12px_rgba(16,24,40,0.45)] transition group-hover:bg-gray-50 @md:px-4 dark:border-gray-700 dark:bg-gray-950 dark:group-hover:bg-gray-900">
+                                                    <td className="bg-white px-1.5 py-3 text-right align-middle transition group-hover:bg-gray-50 @md:px-4 xl:sticky xl:right-0 xl:z-10 xl:border-l xl:border-gray-200 xl:shadow-[-8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-950 dark:group-hover:bg-gray-900 dark:xl:border-gray-700">
                                                         <RowActionGroup
                                                             loading={rowUpdating}
                                                             disabled={

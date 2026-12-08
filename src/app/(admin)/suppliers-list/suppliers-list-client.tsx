@@ -82,14 +82,17 @@ export default function SuppliersListClient() {
                             ? `${totalCount} αποτελέσματα`
                             : "Αναζητήστε με όνομα, κωδικό ή ΑΦΜ"
                     }
+                    collapseDescriptionOnMobile
                     action={(
                         <DataTableSearchBar
+                            compact
                             value={searchTerm}
                             onChange={setSearchTerm}
                             onSubmit={() => void handleSearch()}
                             onRefresh={() => void handleSearch()}
                             isRefreshing={isPending}
                             refreshDisabled={isPending || !searchTerm.trim()}
+                            submitLabel="Αναζήτηση"
                             placeholder="Π.χ. ΑΦΜ, κωδικός..."
                             onClear={handleClearSearch}
                         />
@@ -123,8 +126,23 @@ export default function SuppliersListClient() {
                         description="Δοκιμάστε διαφορετικό όρο αναζήτησης."
                     />
                 ) : (
-                    <div className="min-h-0 flex-1 overflow-auto">
-                        <table className="w-full min-w-[480px] divide-y divide-gray-100 text-sm dark:divide-gray-800">
+                    <>
+                        <ul className="flex flex-col gap-2 p-4 md:hidden">
+                            {rows.map((row, index) => (
+                                <li key={`${row.TRDR}-${index}`}>
+                                    <article className="rounded-xl border border-gray-200 bg-gray-50/50 px-4 py-3 dark:border-gray-800 dark:bg-white/[0.02]">
+                                        <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                                            {row.NAME || "—"}
+                                        </p>
+                                        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                            ΑΦΜ {row.AFM || "—"}
+                                        </p>
+                                    </article>
+                                </li>
+                            ))}
+                        </ul>
+                        <div className="hidden min-h-0 min-w-0 flex-1 overflow-x-auto overflow-y-auto md:block">
+                        <table className="w-full min-w-[28rem] divide-y divide-gray-100 text-sm dark:divide-gray-800">
                             <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-950">
                                 <tr>
                                     <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
@@ -151,7 +169,8 @@ export default function SuppliersListClient() {
                                 ))}
                             </tbody>
                         </table>
-                    </div>
+                        </div>
+                    </>
                 )}
             </DataTable>
         </div>

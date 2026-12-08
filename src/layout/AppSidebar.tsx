@@ -201,40 +201,6 @@ const navItems: NavItem[] = [
   },
 ];
 
-const mobileNavItems: NavItem[] = [
-  {
-    icon: ListTodo,
-    name: "Picking",
-    subItems: [
-      {
-        icon: ListTodo,
-        name: "Picking List",
-        path: PICKING_LIST_PATH,
-      },
-      {
-        icon: ClipboardList,
-        name: "Κατάσταση Picking List",
-        path: PICKING_LIST_STATUS_PATH,
-      },
-    ],
-  },
-  {
-    icon: History,
-    name: "Ιστορικό Παραγγελιών",
-    path: "/basket-history",
-  },
-  {
-    icon: ClipboardList,
-    name: "Αιτήματα Ανατροφοδοσίας",
-    path: STOCK_REQUESTS_PATH,
-  },
-  {
-    icon: BadgePercent,
-    name: "Αιτήματα Τιμών",
-    path: PRICE_REQUESTS_PATH,
-  },
-];
-
 /** Keeps the pages the user may open and drops groups left without any. */
 function filterNavItems(
   items: NavItem[],
@@ -267,14 +233,18 @@ function NotificationBadge({ count, compact = false }: { count: number; compact?
 }
 
 const AppSidebar: React.FC<{ notificationCounts: Record<string, number> }> = ({ notificationCounts }) => {
-  const { isExpanded, isMobile, isMobileOpen } = useSidebar();
+  const { isExpanded, isMobileOpen, closeMobileSidebar } = useSidebar();
   const pathname = usePathname();
   const permissions = useAuthStore((state) => state.permissions);
   const activeBranch = useAuthStore((state) => state.user?.mainBranch ?? null);
   const visibleNavItems = React.useMemo(
-    () => filterNavItems(isMobile ? mobileNavItems : navItems, permissions, activeBranch),
-    [activeBranch, isMobile, permissions]
+    () => filterNavItems(navItems, permissions, activeBranch),
+    [activeBranch, permissions]
   );
+
+  React.useEffect(() => {
+    closeMobileSidebar();
+  }, [pathname, closeMobileSidebar]);
   const isActive = (path: string) => path === pathname;
   const isSidebarExpanded = isExpanded || isMobileOpen;
   const [expandedGroups, setExpandedGroups] = React.useState<
@@ -322,7 +292,7 @@ const AppSidebar: React.FC<{ notificationCounts: Record<string, number> }> = ({ 
           return (
             <li key={nav.name}>
               {isSidebarExpanded ? (
-                <div className="rounded-2xl bg-white/60 dark:bg-white/[0.03] border border-gray-200/60 dark:border-gray-800/60 shadow-sm backdrop-blur-sm p-4">
+                <div className="rounded-2xl border border-gray-200/60 bg-white/60 p-4 shadow-sm backdrop-blur-sm dark:border-gray-800/60 dark:bg-white/[0.03] max-lg:border-gray-200 max-lg:bg-gray-50 max-lg:backdrop-blur-none dark:max-lg:border-gray-700 dark:max-lg:bg-gray-800/90">
                   <button
                     type="button"
                     onClick={() => toggleGroup(nav.name)}
@@ -590,13 +560,19 @@ const AppSidebar: React.FC<{ notificationCounts: Record<string, number> }> = ({ 
 
   return (
     <aside
-      className={`fixed mt-16 flex flex-col lg:mt-0 top-2 px-5 left-2 border border-gray-200/60 bg-brand-100/40 dark:border-gray-800 dark:bg-white/[0.03] rounded-2xl shadow-sm dark:shadow-none backdrop-blur-sm text-gray-900 dark:text-gray-100 h-screen transition-all duration-300 ease-in-out z-50
-        ${isSidebarExpanded ? "w-[290px]" : "w-[90px]"}
-        ${isMobileOpen ? "translate-x-0" : "-translate-x-[calc(100%+1rem)]"}
-        lg:translate-x-0`}
+      className={[
+        "fixed z-[60] flex flex-col overflow-hidden text-gray-900 transition-all duration-300 ease-in-out dark:text-gray-100",
+        "max-lg:top-16 max-lg:bottom-0 max-lg:left-0 max-lg:w-[min(19.5rem,calc(100vw-2rem))] max-lg:max-h-none max-lg:rounded-none max-lg:rounded-r-2xl max-lg:border-0 max-lg:border-r max-lg:border-gray-200 max-lg:bg-white max-lg:px-4 max-lg:shadow-2xl max-lg:backdrop-blur-none dark:max-lg:border-gray-800 dark:max-lg:bg-gray-900",
+        "lg:top-2 lg:left-2 lg:h-screen lg:max-h-none lg:rounded-2xl lg:border lg:border-gray-200/60 lg:bg-brand-100/40 lg:px-5 lg:shadow-sm lg:backdrop-blur-sm dark:lg:border-gray-800 dark:lg:bg-white/[0.03] dark:lg:shadow-none",
+        isSidebarExpanded ? "w-[290px]" : "w-[90px]",
+        isMobileOpen
+          ? "max-lg:translate-x-0 max-lg:pointer-events-auto"
+          : "max-lg:-translate-x-full max-lg:pointer-events-none",
+        "lg:translate-x-0",
+      ].join(" ")}
     >
       <div
-        className={`py-8 flex  ${isSidebarExpanded ? "justify-start" : "lg:justify-center"
+        className={`flex py-5 lg:py-8 ${isSidebarExpanded ? "justify-start" : "lg:justify-center"
           }`}
       >
         <Link href="/" prefetch={false}>

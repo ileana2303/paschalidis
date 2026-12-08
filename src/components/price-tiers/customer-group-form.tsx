@@ -126,16 +126,29 @@ export default function CustomerGroupForm({
 
     if (collapsed) {
         return (
-            <aside className="hidden min-w-0 shrink-0 2xl:flex">
-                <button
-                    type="button"
-                    onClick={onToggleCollapse}
-                    aria-label="Εμφάνιση ανάθεσης ομάδας σε πελάτη"
-                    className="mt-6 flex h-8 w-8 items-center justify-center self-start rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
-                >
-                    <PanelRightOpen className="h-4 w-4" />
-                </button>
-            </aside>
+            <>
+                <aside className="flex w-full min-w-0 shrink-0 xl:hidden">
+                    <button
+                        type="button"
+                        onClick={onToggleCollapse}
+                        aria-label="Εμφάνιση ανάθεσης ομάδας σε πελάτη"
+                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+                    >
+                        <PanelRightOpen className="h-4 w-4 shrink-0" />
+                        Εμφάνιση ανάθεσης ομάδας
+                    </button>
+                </aside>
+                <aside className="hidden min-w-0 shrink-0 xl:flex">
+                    <button
+                        type="button"
+                        onClick={onToggleCollapse}
+                        aria-label="Εμφάνιση ανάθεσης ομάδας σε πελάτη"
+                        className="mt-6 flex h-8 w-8 items-center justify-center self-start rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                    >
+                        <PanelRightOpen className="h-4 w-4" />
+                    </button>
+                </aside>
+            </>
         );
     }
 
@@ -152,7 +165,7 @@ export default function CustomerGroupForm({
                             onClick={onToggleCollapse}
                             title="Απόκρυψη ανάθεσης ομάδας"
                             aria-label="Απόκρυψη ανάθεσης ομάδας σε πελάτη"
-                            className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-200 2xl:flex"
+                            className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-200 xl:flex"
                         >
                             <PanelRightClose className="h-4 w-4" />
                         </button>

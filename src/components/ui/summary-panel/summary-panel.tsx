@@ -103,24 +103,37 @@ export default function SummaryPanel({
     const usesExtraWideLayout = wideLayoutBreakpoint === "2xl";
 
     if (collapsible && collapsed) {
+        const wideRailOnlyClass = usesExtraWideLayout
+            ? "hidden min-w-0 shrink-0 2xl:flex"
+            : "hidden min-w-0 shrink-0 xl:flex";
+        const stackedExpandClass = usesExtraWideLayout
+            ? "flex w-full 2xl:hidden"
+            : "flex w-full xl:hidden";
+
         return (
-            <aside
-                className={[
-                    usesExtraWideLayout
-                        ? "hidden min-w-0 shrink-0 2xl:flex"
-                        : "hidden min-w-0 shrink-0 xl:flex",
-                    asideClassName,
-                ].join(" ")}
-            >
-                <button
-                    type="button"
-                    onClick={onToggleCollapse}
-                    aria-label={collapsedLabel}
-                    className="mt-6 flex h-8 w-8 items-center justify-center self-start rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
-                >
-                    <PanelRightOpen className="h-4 w-4" />
-                </button>
-            </aside>
+            <>
+                <aside className={[stackedExpandClass, asideClassName].join(" ")}>
+                    <button
+                        type="button"
+                        onClick={onToggleCollapse}
+                        aria-label={collapsedLabel}
+                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
+                    >
+                        <PanelRightOpen className="h-4 w-4 shrink-0" />
+                        {collapsedLabel}
+                    </button>
+                </aside>
+                <aside className={[wideRailOnlyClass, asideClassName].join(" ")}>
+                    <button
+                        type="button"
+                        onClick={onToggleCollapse}
+                        aria-label={collapsedLabel}
+                        className="mt-6 flex h-8 w-8 items-center justify-center self-start rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                    >
+                        <PanelRightOpen className="h-4 w-4" />
+                    </button>
+                </aside>
+            </>
         );
     }
 

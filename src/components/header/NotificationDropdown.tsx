@@ -45,8 +45,13 @@ export default function NotificationDropdown({ items, hasLoaded }: {
                     </span>
                 )}
             </button>
-            <Dropdown isOpen={isOpen} onClose={close} className="w-[min(28rem,calc(100vw_-_4.5rem))]">
-                <div id={panelId}>
+            <Dropdown
+                isOpen={isOpen}
+                onClose={close}
+                mobileViewportPanel
+                className="w-[min(28rem,calc(100vw-1.5rem))] sm:w-[min(28rem,calc(100vw-4.5rem))]"
+            >
+                <div id={panelId} className="min-w-0 overflow-hidden">
                     <p className="border-b border-gray-100 px-4 py-3 text-sm font-semibold text-gray-900 dark:border-gray-800 dark:text-gray-100">
                         Ειδοποιήσεις
                     </p>
@@ -58,7 +63,7 @@ export default function NotificationDropdown({ items, hasLoaded }: {
                                         href={item.href}
                                         prefetch={false}
                                         onClick={close}
-                                        className="block px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-800"
+                                        className="block min-w-0 px-4 py-3 hover:bg-gray-50 dark:hover:bg-gray-800"
                                     >
                                         <NotificationPreview item={item} now={now} />
                                     </Link>

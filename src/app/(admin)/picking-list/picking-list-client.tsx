@@ -17,6 +17,7 @@ import OrderTypePicker from "@/components/picking-list/order-type-picker";
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
+import DataTableMobileToolsMenu from "@/components/ui/data-table/data-table-mobile-tools-menu";
 import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
 import CopyCodeButton from "@/components/ui/copy-code-button";
@@ -119,10 +120,38 @@ export function PickingSortControls({
   onSort: (key: PickingOrderSortKey) => void;
 }) {
   return (
+    <>
+    <label className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border border-gray-200 bg-white px-2.5 text-[11px] font-semibold uppercase tracking-wide text-gray-400 lg:hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-500">
+      <span className="shrink-0">Ταξιν.</span>
+      <select
+        value={sort.key}
+        onChange={(event) => onSort(event.target.value as PickingOrderSortKey)}
+        className="min-w-0 flex-1 border-0 bg-transparent text-[11px] font-semibold normal-case text-gray-700 outline-none focus:ring-0 dark:text-gray-200"
+        aria-label="Πεδίο ταξινόμησης"
+      >
+        {PICKING_SORT_OPTIONS.map((option) => (
+          <option key={option.key} value={option.key}>
+            {option.label}
+          </option>
+        ))}
+      </select>
+      <button
+        type="button"
+        onClick={() => onSort(sort.key)}
+        className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800"
+        aria-label={sort.direction === "asc" ? "Αύξουσα σειρά" : "Φθίνουσα σειρά"}
+      >
+        {sort.direction === "asc" ? (
+          <ArrowUp aria-hidden="true" className="size-3.5" />
+        ) : (
+          <ArrowDown aria-hidden="true" className="size-3.5" />
+        )}
+      </button>
+    </label>
     <div
       role="group"
       aria-label="Ταξινόμηση παραγγελιών"
-      className="flex flex-wrap items-center gap-1.5"
+      className="hidden flex-wrap items-center gap-1.5 lg:flex"
     >
       <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-400 dark:text-gray-500">
         ΤΑΞΙΝΟΜΗΣΗ
@@ -162,6 +191,7 @@ export function PickingSortControls({
         );
       })}
     </div>
+    </>
   );
 }
 
@@ -1677,114 +1707,210 @@ export default function PickingListClient() {
             title="Picking List"
             description="Παραγγελίες που έχουν αποσταλεί στο SoftOne, για το κατάστημα και κατάσταση συλλογής."
             count={visibleOrders.length}
+            collapseDescriptionOnMobile
             action={
-              <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
-                <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
-                  <button
-                    type="button"
-                    onClick={() => void handleDeleteSelectedOrders()}
-                    disabled={
-                      selectedVisibleCount === 0 ||
-                      deletingSelected ||
-                      bulkUpdating ||
-                      selectedVisibleOrders.some((order) => updatingFindocs.has(order.findoc)) ||
-                      isLoading
-                    }
-                    title={
-                      selectedVisibleCount === 0
-                        ? "Επιλέξτε παραγγελίες για διαγραφή."
-                        : "Διαγραφή των επιλεγμένων παραγγελιών από το SoftOne"
-                    }
-                    className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 sm:w-auto dark:border-red-500/30 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600"
-                  >
-                    {deletingSelected ? (
-                      <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                    ) : (
-                      <Trash2 aria-hidden="true" className="size-4" />
-                    )}
-                    Διαγραφή
-                    {selectedVisibleCount > 0 ? ` (${selectedVisibleCount})` : ""}
-                  </button>
+              <>
+                <div className="flex w-full flex-col gap-2 lg:hidden">
+                  <DataTableSearchBar
+                    compact
+                    value={searchTerm}
+                    onChange={setSearchTerm}
+                    onRefresh={handleRefresh}
+                    isRefreshing={isFetching}
+                    refreshDisabled={isFetching}
+                    placeholder="Παραστατικό, πελάτης, κωδικός..."
+                  />
+                  <div className="flex gap-2">
+                    <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
+                      Status
+                      <select
+                        value={statusFilter}
+                        onChange={(event) => {
+                          setStatusFilter(event.target.value as PickingStatusFilter);
+                          setSelectedFindocs(new Set());
+                          setExpandedFindocs(new Set());
+                        }}
+                        disabled={isLoading}
+                        className="min-w-0 flex-1 border-0 bg-transparent text-xs font-semibold normal-case text-gray-700 outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-200"
+                      >
+                        {PICKING_STATUS_FILTERS.map((status) => (
+                          <option key={status.value} value={status.value}>
+                            {status.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <DataTableMobileToolsMenu ariaLabel="Ενέργειες και κατάστημα">
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteSelectedOrders()}
+                        disabled={
+                          selectedVisibleCount === 0 ||
+                          deletingSelected ||
+                          bulkUpdating ||
+                          selectedVisibleOrders.some((order) => updatingFindocs.has(order.findoc)) ||
+                          isLoading
+                        }
+                        className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 dark:border-red-500/30 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600"
+                      >
+                        {deletingSelected ? (
+                          <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                        ) : (
+                          <Trash2 aria-hidden="true" className="size-4" />
+                        )}
+                        Διαγραφή
+                        {selectedVisibleCount > 0 ? ` (${selectedVisibleCount})` : ""}
+                      </button>
+                      {can("picked-it-up") ? (
+                        <button
+                          type="button"
+                          onClick={() => void handleCompleteSelectedOrders()}
+                          disabled={!canCompleteSelectedOrders || bulkUpdating}
+                          className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-3 text-xs font-semibold text-white shadow-theme-xs transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 disabled:shadow-none dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                        >
+                          {bulkUpdating ? (
+                            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                          ) : (
+                            <Check aria-hidden="true" className="size-4" />
+                          )}
+                          PICKED IT UP
+                          {selectedVisibleCount > 0 ? ` (${selectedVisibleCount})` : ""}
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => void printOrders(visibleOrders)}
+                        disabled={visibleOrders.length === 0 || isLoading || preparingPrint}
+                        className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 transition hover:border-brand-300 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-500 dark:hover:text-brand-400"
+                      >
+                        {preparingPrint ? (
+                          <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                        ) : (
+                          <FileOutput aria-hidden="true" className="size-4" />
+                        )}
+                        {preparingPrint ? "Προετοιμασία PDF…" : "Εξαγωγή PDF"}
+                      </button>
+                      <div className="flex min-h-10 w-full items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
+                        Κατάστημα
+                        <span
+                          className="min-w-0 truncate text-xs font-semibold normal-case text-gray-700 dark:text-gray-200"
+                          title={formatBranchLabel(activeBranch)}
+                        >
+                          {formatBranchLabel(activeBranch)}
+                        </span>
+                      </div>
+                    </DataTableMobileToolsMenu>
+                  </div>
+                </div>
 
-                  {can("picked-it-up") && (
+                <div className="hidden w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:flex lg:justify-end">
+                  <div className="flex w-full flex-wrap gap-2 sm:w-auto">
                     <button
                       type="button"
-                      onClick={() => void handleCompleteSelectedOrders()}
-                      disabled={!canCompleteSelectedOrders || bulkUpdating}
+                      onClick={() => void handleDeleteSelectedOrders()}
+                      disabled={
+                        selectedVisibleCount === 0 ||
+                        deletingSelected ||
+                        bulkUpdating ||
+                        selectedVisibleOrders.some((order) => updatingFindocs.has(order.findoc)) ||
+                        isLoading
+                      }
                       title={
                         selectedVisibleCount === 0
-                          ? "Επιλέξτε παραγγελίες για ολοκλήρωση."
-                          : canCompleteSelectedOrders
-                            ? "Σήμανση των επιλεγμένων παραγγελιών ως PICKED IT UP"
-                            : "Μία ή περισσότερες επιλεγμένες παραγγελίες δεν είναι ακόμη έτοιμες για ολοκλήρωση."
+                          ? "Επιλέξτε παραγγελίες για διαγραφή."
+                          : "Διαγραφή των επιλεγμένων παραγγελιών από το SoftOne"
                       }
-                      className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-3 text-xs font-semibold text-white shadow-theme-xs transition hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 disabled:shadow-none sm:w-auto dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-red-200 bg-white px-3 text-xs font-semibold text-red-600 transition hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500/30 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 dark:border-red-500/30 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600"
                     >
-                      {bulkUpdating ? (
+                      {deletingSelected ? (
                         <Loader2 aria-hidden="true" className="size-4 animate-spin" />
                       ) : (
-                        <Check aria-hidden="true" className="size-4" />
+                        <Trash2 aria-hidden="true" className="size-4" />
                       )}
-                      PICKED IT UP
+                      Διαγραφή
                       {selectedVisibleCount > 0 ? ` (${selectedVisibleCount})` : ""}
                     </button>
-                  )}
 
-                  <label className="flex h-10 min-w-0 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold uppercase tracking-wide text-gray-500 sm:w-auto dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
-                    Status
-                    <select
-                      value={statusFilter}
-                      onChange={(event) => {
-                        setStatusFilter(event.target.value as PickingStatusFilter);
-                        setSelectedFindocs(new Set());
-                        setExpandedFindocs(new Set());
-                      }}
-                      disabled={isLoading}
-                      className="min-w-0 flex-1 border-0 bg-transparent text-xs font-semibold text-gray-700 outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 sm:min-w-[120px] sm:flex-none dark:text-gray-200"
-                    >
-                      {PICKING_STATUS_FILTERS.map((status) => (
-                        <option key={status.value} value={status.value}>
-                          {status.label}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-
-                  <button
-                    type="button"
-                    onClick={() => void printOrders(visibleOrders)}
-                    disabled={visibleOrders.length === 0 || isLoading || preparingPrint}
-                    title="Εκτύπωση ή αποθήκευση του Picking List ως PDF"
-                    className="col-span-2 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 transition hover:border-brand-300 hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-50 sm:col-span-1 sm:w-auto dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-500 dark:hover:text-brand-400"
-                  >
-                    {preparingPrint ? (
-                      <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                    ) : (
-                      <FileOutput aria-hidden="true" className="size-4" />
+                    {can("picked-it-up") && (
+                      <button
+                        type="button"
+                        onClick={() => void handleCompleteSelectedOrders()}
+                        disabled={!canCompleteSelectedOrders || bulkUpdating}
+                        title={
+                          selectedVisibleCount === 0
+                            ? "Επιλέξτε παραγγελίες για ολοκλήρωση."
+                            : canCompleteSelectedOrders
+                              ? "Σήμανση των επιλεγμένων παραγγελιών ως PICKED IT UP"
+                              : "Μία ή περισσότερες επιλεγμένες παραγγελίες δεν είναι ακόμη έτοιμες για ολοκλήρωση."
+                        }
+                        className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-brand-500 px-3 text-xs font-semibold text-white shadow-theme-xs transition hover:bg-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 disabled:shadow-none dark:disabled:bg-gray-800 dark:disabled:text-gray-500"
+                      >
+                        {bulkUpdating ? (
+                          <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                        ) : (
+                          <Check aria-hidden="true" className="size-4" />
+                        )}
+                        PICKED IT UP
+                        {selectedVisibleCount > 0 ? ` (${selectedVisibleCount})` : ""}
+                      </button>
                     )}
-                    {preparingPrint ? "Προετοιμασία PDF…" : "Εξαγωγή PDF"}
-                  </button>
-                </div>
 
-                <div className="flex h-10 w-full items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold uppercase tracking-wide text-gray-500 sm:w-auto dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
-                  Κατάστημα
-                  <span
-                    className="min-w-0 truncate text-xs font-semibold normal-case text-gray-700 dark:text-gray-200"
-                    title={formatBranchLabel(activeBranch)}
-                  >
-                    {formatBranchLabel(activeBranch)}
-                  </span>
-                </div>
+                    <label className="flex h-10 min-w-0 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
+                      Status
+                      <select
+                        value={statusFilter}
+                        onChange={(event) => {
+                          setStatusFilter(event.target.value as PickingStatusFilter);
+                          setSelectedFindocs(new Set());
+                          setExpandedFindocs(new Set());
+                        }}
+                        disabled={isLoading}
+                        className="min-w-0 border-0 bg-transparent text-xs font-semibold text-gray-700 outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 sm:min-w-[120px] dark:text-gray-200"
+                      >
+                        {PICKING_STATUS_FILTERS.map((status) => (
+                          <option key={status.value} value={status.value}>
+                            {status.label}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
 
-                <DataTableSearchBar
-                  value={searchTerm}
-                  onChange={setSearchTerm}
-                  onRefresh={handleRefresh}
-                  isRefreshing={isFetching}
-                  refreshDisabled={isFetching}
-                  placeholder="Παραστατικό, πελάτης, κωδικός..."
-                />
-              </div>
+                    <button
+                      type="button"
+                      onClick={() => void printOrders(visibleOrders)}
+                      disabled={visibleOrders.length === 0 || isLoading || preparingPrint}
+                      title="Εκτύπωση ή αποθήκευση του Picking List ως PDF"
+                      className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 transition hover:border-brand-300 hover:text-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-500 dark:hover:text-brand-400"
+                    >
+                      {preparingPrint ? (
+                        <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                      ) : (
+                        <FileOutput aria-hidden="true" className="size-4" />
+                      )}
+                      {preparingPrint ? "Προετοιμασία PDF…" : "Εξαγωγή PDF"}
+                    </button>
+                  </div>
+
+                  <div className="flex h-10 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
+                    Κατάστημα
+                    <span
+                      className="min-w-0 max-w-[12rem] truncate text-xs font-semibold normal-case text-gray-700 dark:text-gray-200"
+                      title={formatBranchLabel(activeBranch)}
+                    >
+                      {formatBranchLabel(activeBranch)}
+                    </span>
+                  </div>
+
+                  <DataTableSearchBar
+                    value={searchTerm}
+                    onChange={setSearchTerm}
+                    onRefresh={handleRefresh}
+                    isRefreshing={isFetching}
+                    refreshDisabled={isFetching}
+                    placeholder="Παραστατικό, πελάτης, κωδικός..."
+                  />
+                </div>
+              </>
             }
           />
 
@@ -1808,30 +1934,51 @@ export default function PickingListClient() {
           ) : (
             <>
               <div className="flex flex-col gap-3 p-3 sm:p-4 xl:gap-2.5">
-                <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-gray-200 bg-gray-50 px-4 py-2 dark:border-gray-800 dark:bg-gray-950">
-                  <div className="flex items-center gap-3">
-                    <DataTableSelectionCheckbox
-                      ariaLabel="Επιλογή όλων των ορατών παραγγελιών"
-                      checked={allVisibleSelected}
-                      indeterminate={someVisibleSelected}
-                      onCheckedChange={toggleAllVisible}
-                    />
-                    <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
-                      {selectedVisibleCount} / {visibleOrders.length} επιλεγμένες
-                    </span>
+                <div className="flex flex-col gap-2 rounded-xl border border-gray-200 bg-gray-50 px-3 py-2 sm:px-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between dark:border-gray-800 dark:bg-gray-950">
+                  <div className="flex items-center justify-between gap-2 lg:justify-start lg:gap-3">
+                    <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+                      <DataTableSelectionCheckbox
+                        ariaLabel="Επιλογή όλων των ορατών παραγγελιών"
+                        checked={allVisibleSelected}
+                        indeterminate={someVisibleSelected}
+                        onCheckedChange={toggleAllVisible}
+                      />
+                      <span className="text-xs font-medium text-gray-500 dark:text-gray-400">
+                        {selectedVisibleCount} / {visibleOrders.length} επιλεγμένες
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={toggleAllExpanded}
+                      disabled={visibleOrders.length === 0}
+                      aria-label={
+                        allVisibleExpanded
+                          ? "Κλείσιμο λεπτομερειών"
+                          : "Άνοιγμα λεπτομερειών"
+                      }
+                      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold text-gray-600 lg:hidden dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+                    >
+                      {allVisibleExpanded ? (
+                        <ListChevronsDownUp className="h-3.5 w-3.5" />
+                      ) : (
+                        <ListChevronsUpDown className="h-3.5 w-3.5" />
+                      )}
+                      Είδη
+                    </button>
                   </div>
-                  <PickingSortControls sort={sort} onSort={handleSort} />
-                  <button
-                    type="button"
-                    onClick={toggleAllExpanded}
-                    disabled={visibleOrders.length === 0}
-                    aria-label={
-                      allVisibleExpanded
-                        ? "Κλείσιμο λεπτομερειών"
-                        : "Άνοιγμα λεπτομερειών"
-                    }
-                    className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold text-gray-600 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
-                  >
+                  <div className="flex items-center gap-2 max-lg:w-full">
+                    <PickingSortControls sort={sort} onSort={handleSort} />
+                    <button
+                      type="button"
+                      onClick={toggleAllExpanded}
+                      disabled={visibleOrders.length === 0}
+                      aria-label={
+                        allVisibleExpanded
+                          ? "Κλείσιμο λεπτομερειών"
+                          : "Άνοιγμα λεπτομερειών"
+                      }
+                      className="hidden h-9 items-center gap-1.5 rounded-lg border border-gray-200 bg-white px-2.5 text-xs font-semibold text-gray-600 lg:inline-flex dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+                    >
                     {allVisibleExpanded ? (
                       <ListChevronsDownUp className="h-3.5 w-3.5" />
                     ) : (
@@ -1839,6 +1986,7 @@ export default function PickingListClient() {
                     )}
                     Είδη
                   </button>
+                  </div>
                 </div>
                 {visibleOrders.map((order) => (
                   <PickingOrderCard

@@ -14,6 +14,8 @@ interface DataTableSearchBarProps {
   placeholder?: string;
   clearAriaLabel?: string;
   className?: string;
+  /** Icon-only refresh on small screens; search + refresh stay on one row. */
+  compact?: boolean;
 }
 
 export default function DataTableSearchBar({
@@ -30,6 +32,7 @@ export default function DataTableSearchBar({
   placeholder = "Αναζήτηση...",
   clearAriaLabel = "Καθαρισμός αναζήτησης",
   className = "",
+  compact = false,
 }: DataTableSearchBarProps) {
   const hasValue = value.trim().length > 0;
 
@@ -43,7 +46,13 @@ export default function DataTableSearchBar({
   };
 
   return (
-    <div className={["flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center lg:w-auto", className].join(" ")}>
+    <div
+      className={[
+        "flex w-full min-w-0 items-center gap-2 lg:w-auto",
+        compact ? "flex-row" : "flex-col gap-2 sm:flex-row sm:items-center",
+        className,
+      ].join(" ")}
+    >
       <div className="relative min-w-0 flex-1 sm:min-w-60 lg:min-w-[320px] lg:max-w-sm">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
 
@@ -80,14 +89,19 @@ export default function DataTableSearchBar({
           type="button"
           onClick={onSubmit}
           disabled={submitDisabled || isSubmitting || !hasValue}
-          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-brand-500 px-3 text-xs font-semibold text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 dark:disabled:bg-gray-800/70 dark:disabled:text-gray-500"
+          title={submitLabel}
+          aria-label={submitLabel}
+          className={[
+            "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-brand-500 text-xs font-semibold text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-400 dark:disabled:bg-gray-800/70 dark:disabled:text-gray-500",
+            compact ? "w-10 px-0" : "px-3",
+          ].join(" ")}
         >
           {isSubmitting ? (
             <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
             <Search className="h-3.5 w-3.5" />
           )}
-          {submitLabel}
+          <span className={compact ? "sr-only" : ""}>{submitLabel}</span>
         </button>
       ) : null}
 
@@ -95,14 +109,17 @@ export default function DataTableSearchBar({
         type="button"
         onClick={onRefresh}
         disabled={refreshDisabled}
-        className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800"
+        className={[
+          "inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border border-gray-300 bg-white text-xs font-semibold text-gray-700 transition hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200 dark:hover:bg-gray-800",
+          compact ? "w-10 px-0" : "px-3",
+        ].join(" ")}
       >
         {isRefreshing ? (
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
         ) : (
           <RefreshCw className="h-3.5 w-3.5" />
         )}
-        Ανανέωση
+        <span className={compact ? "sr-only" : ""}>Ανανέωση</span>
       </button>
     </div>
   );

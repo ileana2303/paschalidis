@@ -6,6 +6,7 @@ import PageBreadcrumb from "@/components/template-components/common/PageBreadCru
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
+import DataTableMobileToolsMenu from "@/components/ui/data-table/data-table-mobile-tools-menu";
 import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
 import QuantitySelect from "@/components/ui/quantity-select";
@@ -530,40 +531,78 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                         title={listConfig.title}
                         description={listConfig.subtitle}
                         count={rows.length}
+                        collapseDescriptionOnMobile
                         action={
-                            <div className="flex w-full flex-col gap-2 sm:flex-row sm:items-center">
-                                <button
-                                    type="button"
-                                    onClick={() => void handleDeleteSelectedRows()}
-                                    disabled={
-                                        selectedBasketIds.size === 0 ||
-                                        deletingSelectedRows ||
-                                        loading ||
-                                        savingRowKeys.size > 0 ||
-                                        submittingRowKeys.size > 0
-                                    }
-                                    className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 dark:border-red-500/30 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600"
-                                >
-                                    {deletingSelectedRows ? (
-                                        <Loader2 className="h-4 w-4 animate-spin" />
-                                    ) : (
-                                        <Trash2 className="h-4 w-4" />
-                                    )}
-                                    Διαγραφή επιλεγμένων
-                                    {selectedBasketIds.size > 0
-                                        ? ` (${selectedBasketIds.size})`
-                                        : ""}
-                                </button>
-
-                                <DataTableSearchBar
-                                    value={search}
-                                    onChange={setSearch}
-                                    onRefresh={loadRows}
-                                    isRefreshing={loading}
-                                    refreshDisabled={loading || deletingSelectedRows}
-                                    placeholder="Αναζήτηση..."
-                                />
-                            </div>
+                            <>
+                                <div className="flex w-full items-center gap-2 lg:hidden">
+                                    <DataTableSearchBar
+                                        compact
+                                        className="min-w-0 flex-1"
+                                        value={search}
+                                        onChange={setSearch}
+                                        onRefresh={loadRows}
+                                        isRefreshing={loading}
+                                        refreshDisabled={loading || deletingSelectedRows}
+                                        placeholder="Αναζήτηση..."
+                                    />
+                                    <DataTableMobileToolsMenu ariaLabel="Ενέργειες λίστας">
+                                        <button
+                                            type="button"
+                                            onClick={() => void handleDeleteSelectedRows()}
+                                            disabled={
+                                                selectedBasketIds.size === 0 ||
+                                                deletingSelectedRows ||
+                                                loading ||
+                                                savingRowKeys.size > 0 ||
+                                                submittingRowKeys.size > 0
+                                            }
+                                            className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 dark:border-red-500/30 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600"
+                                        >
+                                            {deletingSelectedRows ? (
+                                                <Loader2 className="h-4 w-4 animate-spin" />
+                                            ) : (
+                                                <Trash2 className="h-4 w-4" />
+                                            )}
+                                            Διαγραφή επιλεγμένων
+                                            {selectedBasketIds.size > 0
+                                                ? ` (${selectedBasketIds.size})`
+                                                : ""}
+                                        </button>
+                                    </DataTableMobileToolsMenu>
+                                </div>
+                                <div className="hidden w-full flex-col gap-2 sm:flex-row sm:items-center lg:flex">
+                                    <button
+                                        type="button"
+                                        onClick={() => void handleDeleteSelectedRows()}
+                                        disabled={
+                                            selectedBasketIds.size === 0 ||
+                                            deletingSelectedRows ||
+                                            loading ||
+                                            savingRowKeys.size > 0 ||
+                                            submittingRowKeys.size > 0
+                                        }
+                                        className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-red-200 bg-white px-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 dark:border-red-500/30 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600"
+                                    >
+                                        {deletingSelectedRows ? (
+                                            <Loader2 className="h-4 w-4 animate-spin" />
+                                        ) : (
+                                            <Trash2 className="h-4 w-4" />
+                                        )}
+                                        Διαγραφή επιλεγμένων
+                                        {selectedBasketIds.size > 0
+                                            ? ` (${selectedBasketIds.size})`
+                                            : ""}
+                                    </button>
+                                    <DataTableSearchBar
+                                        value={search}
+                                        onChange={setSearch}
+                                        onRefresh={loadRows}
+                                        isRefreshing={loading}
+                                        refreshDisabled={loading || deletingSelectedRows}
+                                        placeholder="Αναζήτηση..."
+                                    />
+                                </div>
+                            </>
                         }
                     />
 

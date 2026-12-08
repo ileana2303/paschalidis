@@ -386,7 +386,7 @@ export default function PriceRequestsClient() {
     };
 
     return (
-        <div className="flex h-[calc(100dvh-8rem)] flex-col overflow-hidden md:h-[calc(100dvh-9rem)]">
+        <div className="flex min-h-0 flex-col md:min-h-[calc(100dvh-9rem)] lg:h-[calc(100dvh-9rem)] lg:overflow-hidden">
             <div className="shrink-0">
                 <PageBreadcrumb pageTitle="Αιτήματα Τιμών" />
             </div>
@@ -396,8 +396,10 @@ export default function PriceRequestsClient() {
                     title="Εκκρεμή Αιτήματα:"
                     description="Έγκριση ή απόρριψη αιτημάτων τιμής πελατών."
                     count={rows.length}
+                    collapseDescriptionOnMobile
                     action={(
                         <DataTableSearchBar
+                            compact
                             value={searchTerm}
                             onChange={setSearchTerm}
                             onRefresh={() => void loadRows()}

@@ -49,7 +49,7 @@ export default function AdminLayout({
       <div
         className={`min-w-0 flex-1 transition-all duration-300 ease-in-out print:ml-0 print:transition-none ${mainContentMargin}`}
       >
-        <div className="print:hidden">
+        <div className="print:hidden max-lg:min-h-16 max-lg:shrink-0 lg:min-h-0">
           <AppHeader notifications={notifications.enabled ? notifications : undefined} />
         </div>
         <div className="mx-auto min-w-0 w-full max-w-[1800px] p-4 print:max-w-none print:p-0 md:p-6 xl:max-w-none xl:px-8 2xl:px-10">

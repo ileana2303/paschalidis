@@ -83,7 +83,29 @@ export default function CustomerGroupCustomers({
                     Δεν υπάρχουν πελάτες σε αυτή την ομάδα.
                 </p>
             ) : (
-                <div className="max-h-80 overflow-auto border-t border-gray-100 dark:border-gray-800">
+                <>
+                    <ul className="flex flex-col gap-2 border-t border-gray-100 px-3 py-3 md:hidden dark:border-gray-800">
+                        {customers.map((customer) => (
+                            <li key={customer.trdr}>
+                                <article className="rounded-xl border border-gray-200 bg-gray-50/60 px-3 py-3 dark:border-gray-800 dark:bg-white/[0.02]">
+                                    <p className="text-sm font-semibold text-gray-900 dark:text-white">
+                                        {customer.name || customer.code || `TRDR ${customer.trdr}`}
+                                    </p>
+                                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                        {customer.code ? `Κωδικός ${customer.code}` : null}
+                                        {customer.phone ? ` · ${customer.phone}` : ""}
+                                        {customer.taxId ? ` · ΑΦΜ ${customer.taxId}` : ""}
+                                    </p>
+                                    {address(customer) ? (
+                                        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                            {address(customer)}
+                                        </p>
+                                    ) : null}
+                                </article>
+                            </li>
+                        ))}
+                    </ul>
+                    <div className="hidden max-h-80 overflow-x-auto overflow-y-auto border-t border-gray-100 md:block dark:border-gray-800">
                     <table className="w-full min-w-[920px] divide-y divide-gray-100 text-left text-xs dark:divide-gray-800">
                         <thead className="sticky top-0 z-10 bg-gray-50 text-gray-500 dark:bg-gray-900 dark:text-gray-400">
                             <tr>
@@ -126,7 +148,8 @@ export default function CustomerGroupCustomers({
                             ))}
                         </tbody>
                     </table>
-                </div>
+                    </div>
+                </>
             )}
         </section>
     );

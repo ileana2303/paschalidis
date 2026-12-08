@@ -12,6 +12,7 @@ import PageBreadcrumb from "@/components/template-components/common/PageBreadCru
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
+import DataTableMobileToolsMenu from "@/components/ui/data-table/data-table-mobile-tools-menu";
 import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
 import { isPickingListUnauthorized, usePickingListStatusQuery } from "@/hooks/queries/usePickingListQueries";
 import { useSessionState } from "@/hooks/useSessionState";
@@ -89,45 +90,92 @@ export default function PickingListStatusClient() {
           title={title}
           description="Παρακολούθηση της κατάστασης παραγγελιών από όλα τα καταστήματα."
           count={visible.length}
+          collapseDescriptionOnMobile
           action={
-            <div className="flex w-full flex-wrap items-center gap-2 lg:justify-end">
-              <label className={filterClass}>
-                Κατάστημα
-                <select value={branch} onChange={(event) => setBranch(event.target.value)} className={selectClass}>
-                  <option value="">Όλα</option>
-                  {branches.map((code) => <option key={code} value={code}>{formatBranchLabel(code)}</option>)}
-                </select>
-              </label>
-              <label className={filterClass}>
-                Status
-                <select value={status} onChange={(event) => setStatus(event.target.value as PickingStatusFilter)} className={selectClass}>
-                  {PICKING_STATUS_FILTERS.map(({ value, label }) => (
-                    <option key={value} value={value}>{value === "ALL" ? "Όλα" : label}</option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
-                onClick={() => void printOrders(visible)}
-                disabled={visible.length === 0 || preparingPrint}
-                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 hover:border-brand-300 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
-              >
-                {preparingPrint ? (
-                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                ) : (
-                  <FileOutput aria-hidden="true" className="size-4" />
-                )}
-                {preparingPrint ? "Προετοιμασία PDF…" : "Εξαγωγή PDF"}
-              </button>
-              <DataTableSearchBar
-                value={search}
-                onChange={setSearch}
-                onRefresh={() => void refetch()}
-                isRefreshing={isFetching}
-                refreshDisabled={isFetching}
-                placeholder="Παραστατικό, πελάτης, κωδικός..."
-              />
-            </div>
+            <>
+              <div className="flex w-full flex-col gap-2 lg:hidden">
+                <DataTableSearchBar
+                  compact
+                  value={search}
+                  onChange={setSearch}
+                  onRefresh={() => void refetch()}
+                  isRefreshing={isFetching}
+                  refreshDisabled={isFetching}
+                  placeholder="Παραστατικό, πελάτης, κωδικός..."
+                />
+                <div className="flex gap-2">
+                  <label className={`${filterClass} min-w-0 flex-1`}>
+                    Status
+                    <select value={status} onChange={(event) => setStatus(event.target.value as PickingStatusFilter)} className={`${selectClass} min-w-0 flex-1`}>
+                      {PICKING_STATUS_FILTERS.map(({ value, label }) => (
+                        <option key={value} value={value}>{value === "ALL" ? "Όλα" : label}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <DataTableMobileToolsMenu ariaLabel="Φίλτρα και εξαγωγή">
+                    <label className={`${filterClass} w-full`}>
+                      Κατάστημα
+                      <select value={branch} onChange={(event) => setBranch(event.target.value)} className={`${selectClass} min-w-0 flex-1`}>
+                        <option value="">Όλα</option>
+                        {branches.map((code) => <option key={code} value={code}>{formatBranchLabel(code)}</option>)}
+                      </select>
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => void printOrders(visible)}
+                      disabled={visible.length === 0 || preparingPrint}
+                      className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 hover:border-brand-300 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+                    >
+                      {preparingPrint ? (
+                        <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                      ) : (
+                        <FileOutput aria-hidden="true" className="size-4" />
+                      )}
+                      {preparingPrint ? "Προετοιμασία PDF…" : "Εξαγωγή PDF"}
+                    </button>
+                  </DataTableMobileToolsMenu>
+                </div>
+              </div>
+
+              <div className="hidden w-full flex-wrap items-center gap-2 lg:flex lg:justify-end">
+                <label className={filterClass}>
+                  Κατάστημα
+                  <select value={branch} onChange={(event) => setBranch(event.target.value)} className={selectClass}>
+                    <option value="">Όλα</option>
+                    {branches.map((code) => <option key={code} value={code}>{formatBranchLabel(code)}</option>)}
+                  </select>
+                </label>
+                <label className={filterClass}>
+                  Status
+                  <select value={status} onChange={(event) => setStatus(event.target.value as PickingStatusFilter)} className={selectClass}>
+                    {PICKING_STATUS_FILTERS.map(({ value, label }) => (
+                      <option key={value} value={value}>{value === "ALL" ? "Όλα" : label}</option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => void printOrders(visible)}
+                  disabled={visible.length === 0 || preparingPrint}
+                  className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-700 hover:border-brand-300 disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
+                >
+                  {preparingPrint ? (
+                    <Loader2 aria-hidden="true" className="size-4 animate-spin" />
+                  ) : (
+                    <FileOutput aria-hidden="true" className="size-4" />
+                  )}
+                  {preparingPrint ? "Προετοιμασία PDF…" : "Εξαγωγή PDF"}
+                </button>
+                <DataTableSearchBar
+                  value={search}
+                  onChange={setSearch}
+                  onRefresh={() => void refetch()}
+                  isRefreshing={isFetching}
+                  refreshDisabled={isFetching}
+                  placeholder="Παραστατικό, πελάτης, κωδικός..."
+                />
+              </div>
+            </>
           }
         />
         <OrderTypePicker selectedType={type} counts={counts} onSelect={setType} />

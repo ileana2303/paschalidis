@@ -62,8 +62,8 @@ export default function PriceTiersClient() {
                 className={[
                     "grid items-start gap-6",
                     assignmentVisible
-                        ? "2xl:grid-cols-[minmax(0,1fr)_22rem]"
-                        : "2xl:grid-cols-[minmax(0,1fr)_2rem]",
+                        ? "xl:grid-cols-[minmax(0,1fr)_22rem]"
+                        : "xl:grid-cols-[minmax(0,1fr)_2rem]",
                 ].join(" ")}
             >
                 <DataTable className="min-w-0">
@@ -181,7 +181,7 @@ export default function PriceTiersClient() {
                     )}
                 </DataTable>
 
-                <div className="w-full max-w-2xl 2xl:max-w-none">
+                <div className="w-full max-w-2xl xl:max-w-none">
                     <CustomerGroupForm
                         collapsed={!assignmentVisible}
                         onToggleCollapse={() =>

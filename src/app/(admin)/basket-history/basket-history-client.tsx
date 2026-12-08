@@ -7,8 +7,8 @@ import PageBreadcrumb from "@/components/template-components/common/PageBreadCru
 import { OrderTypeFilterPicker } from "@/components/picking-list/order-type-picker";
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
+import DataTableBranchSearchToolbar from "@/components/ui/data-table/data-table-branch-search-toolbar";
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
-import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
 import { formatBranchLabel } from "@/lib/auth/branches";
 import {
   BASKET_HISTORY_ERROR,
@@ -184,10 +184,11 @@ export default function BasketHistoryClient() {
           title={title}
           description="Ιστορικό ολοκληρωμένων παραγγελιών από όλα τα καταστήματα."
           count={visibleEntries.length}
+          collapseDescriptionOnMobile
           action={
-            <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
-              <label className="flex min-h-10 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
-                Επιλογή καταστήματος
+            <DataTableBranchSearchToolbar
+              branchLabel="Κατάστημα"
+              branchSelect={(
                 <select
                   value={branch}
                   onChange={(event) => setBranch(event.target.value)}
@@ -201,16 +202,16 @@ export default function BasketHistoryClient() {
                     <option key={code} value={code}>{formatBranchLabel(code)}</option>
                   ))}
                 </select>
-              </label>
-              <DataTableSearchBar
-                value={search}
-                onChange={setSearch}
-                onRefresh={() => void refetch()}
-                isRefreshing={isFetching}
-                refreshDisabled={isFetching}
-                placeholder="Παραστατικό, κατάστημα, σχόλια…"
-              />
-            </div>
+              )}
+              searchBarProps={{
+                value: search,
+                onChange: setSearch,
+                onRefresh: () => void refetch(),
+                isRefreshing: isFetching,
+                refreshDisabled: isFetching,
+                placeholder: "Παραστατικό, κατάστημα, σχόλια…",
+              }}
+            />
           }
         />
         <OrderTypeFilterPicker
