@@ -9,6 +9,7 @@ import { getBasketItemQty } from "@/lib/utils/basket-helpers";
 import type { IBasketItem, ICustomerInfo, IItem, StockRequestStatus } from "@/lib/interface";
 import type { EndoBranchOption } from "@/components/endo/request-endo-card";
 import PartResults from "@/components/parts/part-card";
+import PartInsightsModal, { type PartInsightsModalProps } from "@/components/parts/part-insights-modal";
 import Checkbox from "@/components/template-components/form/input/Checkbox";
 import ResultsFilterInput from "@/components/search/results-filter-input";
 import SearchResultsScrollArea from "@/components/search/search-results-scroll-area";
@@ -90,6 +91,7 @@ interface PartsResultsContainerProps {
     results: PartsResultsStateProps;
     endo: PartsResultsEndoProps;
     basket: PartsResultsBasketProps;
+    insights: Pick<PartInsightsModalProps, "onClose" | "lastOrders" | "competition"> & { item: IItem | null };
 }
 
 export default function PartsResultsContainer({
@@ -97,6 +99,7 @@ export default function PartsResultsContainer({
     results,
     endo,
     basket,
+    insights,
 }: PartsResultsContainerProps) {
     const can = useCan();
     const {
@@ -252,7 +255,103 @@ export default function PartsResultsContainer({
         });
     };
 
-    return (
+    const renderPart = (item: IItem, readOnly = false) => {
+        const mtrlKey = String(item.MTRL);
+        const expandedItemKey = getExpandedItemKey(item);
+        const isExpanded = !readOnly && expandedItems.has(expandedItemKey);
+        const basketItem = findBasketItem(item);
+        const qty = getQuantity(
+            item.ITEM_CODE,
+            basketItem ? Math.max(1, getBasketItemQty(basketItem)) : 1
+        );
+        const isAdding = addingToBasket.has(item.ITEM_CODE);
+        const isInBasket = basketItem != null;
+        const storeStock = getStoreStock(item);
+        const storeOrderQty = getStoreOrderQuantity(mtrlKey);
+        const stockRequestStatus = stockRequestStatuses[mtrlKey] ?? null;
+        const stockRequestError = stockRequestErrors[mtrlKey] ?? "";
+        const isSubmittingStockRequest = submittingStockRequests.has(mtrlKey);
+        const requestedPriceValue = requestedPrices[item.ITEM_CODE] ?? "";
+        const discountPercentageValue = discountPercentages[item.ITEM_CODE] ?? "";
+        const hasDiscountOverride = Object.prototype.hasOwnProperty.call(
+            discountPercentages,
+            item.ITEM_CODE
+        );
+        const isSubmittingRequestPrice = submittingRequestedPrices.has(item.ITEM_CODE);
+        const endoBranches = readOnly ? [] : getEndoBranchOptions(item);
+        const pendingEndoQtyByBranch =
+            endoBranches.reduce<Record<string, number>>((acc, branch) => {
+                const pendingQty = getEndoPendingQty(item.MTRL, branch.code);
+
+                if (pendingQty > 0) {
+                    acc[branch.code] = pendingQty;
+                }
+
+                return acc;
+            }, {});
+
+        return (
+            <PartResults
+                key={`${item.ITEM_CODE}-${mtrlKey}`}
+                item={item}
+                readOnly={readOnly}
+                isExpanded={isExpanded}
+                qty={qty}
+                isAdding={isAdding}
+                isInBasket={isInBasket}
+                basketItem={basketItem}
+                hasCustomer={hasCustomer}
+                customer={customer}
+                currentBranchCode={currentBranchCode}
+                storeStock={storeStock}
+                storeOrderQty={storeOrderQty}
+                stockRequestStatus={stockRequestStatus}
+                stockRequestError={stockRequestError}
+                isSubmittingStockRequest={isSubmittingStockRequest}
+                showStockRequestCard={stockRequestCardsVisible}
+                requestedPriceValue={requestedPriceValue}
+                discountPercentageValue={discountPercentageValue}
+                hasDiscountOverride={hasDiscountOverride}
+                isSubmittingRequestPrice={isSubmittingRequestPrice}
+                onToggleExpanded={() => toggleExpanded(expandedItemKey)}
+                onQuantityChange={(nextQty) =>
+                    onQuantityChange(item.ITEM_CODE, nextQty)
+                }
+                onAddToBasket={() => onAddToBasket(item)}
+                onRequestedPriceValueChange={(value) =>
+                    onRequestedPriceValueChange(item.ITEM_CODE, value)
+                }
+                onDiscountPercentageChange={(value) =>
+                    onDiscountPercentageChange(item.ITEM_CODE, value)
+                }
+                onRequestPrice={() => onRequestPrice(item)}
+                onStoreOrderQuantityChange={(nextQuantity) =>
+                    onStoreOrderQuantityChange(mtrlKey, nextQuantity)
+                }
+                onSubmitStockRequest={() => onSubmitStockRequest(item)}
+                onOpenInsights={() => onOpenPartInsights(item)}
+                formatPrice={formatPrice}
+                endoRequest={{
+                    branches: endoBranches,
+                    pendingQtyByBranch: pendingEndoQtyByBranch,
+                    getRequestedQty: (branchCode) =>
+                        getEndoRequestedQty(item.MTRL, branchCode),
+                    onRequestedQtyChange: (branchCode, nextQty) =>
+                        setEndoRequestedQty(item.MTRL, branchCode, nextQty),
+                    onAddToBasket: (branchCode) =>
+                        onAddToEndoBasket(item, branchCode),
+                    onSubmitPriority: (branchCode) =>
+                        onSubmitEndoPriority(item, branchCode),
+                    isAdding: (branchCode) =>
+                        isAddingToEndoBasket(item.MTRL, branchCode),
+                    isSubmittingPriority: (branchCode) =>
+                        isSubmittingEndoPriority(item.MTRL, branchCode),
+                }}
+            />
+        );
+    };
+
+    const resultsArea = (
         <SearchResultsScrollArea
             scrollRef={resultsContainerRef}
             onScroll={onResultsScroll}
@@ -350,100 +449,7 @@ export default function PartsResultsContainer({
                         )}
 
                         <div className="space-y-2">
-                            {filteredItems.map((item) => {
-                                const mtrlKey = String(item.MTRL);
-                                const expandedItemKey = getExpandedItemKey(item);
-                                const isExpanded = expandedItems.has(expandedItemKey);
-                                const basketItem = findBasketItem(item);
-                                const qty = getQuantity(
-                                    item.ITEM_CODE,
-                                    basketItem ? Math.max(1, getBasketItemQty(basketItem)) : 1
-                                );
-                                const isAdding = addingToBasket.has(item.ITEM_CODE);
-                                const isInBasket = basketItem != null;
-                                const storeStock = getStoreStock(item);
-                                const storeOrderQty = getStoreOrderQuantity(mtrlKey);
-                                const stockRequestStatus = stockRequestStatuses[mtrlKey] ?? null;
-                                const stockRequestError = stockRequestErrors[mtrlKey] ?? "";
-                                const isSubmittingStockRequest = submittingStockRequests.has(mtrlKey);
-                                const requestedPriceValue = requestedPrices[item.ITEM_CODE] ?? "";
-                                const discountPercentageValue = discountPercentages[item.ITEM_CODE] ?? "";
-                                const hasDiscountOverride = Object.prototype.hasOwnProperty.call(
-                                    discountPercentages,
-                                    item.ITEM_CODE
-                                );
-                                const isSubmittingRequestPrice = submittingRequestedPrices.has(item.ITEM_CODE);
-                                const endoBranches = getEndoBranchOptions(item);
-                                const pendingEndoQtyByBranch =
-                                    endoBranches.reduce<Record<string, number>>((acc, branch) => {
-                                        const pendingQty = getEndoPendingQty(item.MTRL, branch.code);
-
-                                        if (pendingQty > 0) {
-                                            acc[branch.code] = pendingQty;
-                                        }
-
-                                        return acc;
-                                    }, {});
-
-                                return (
-                                    <PartResults
-                                        key={`${item.ITEM_CODE}-${mtrlKey}`}
-                                        item={item}
-                                        isExpanded={isExpanded}
-                                        qty={qty}
-                                        isAdding={isAdding}
-                                        isInBasket={isInBasket}
-                                        basketItem={basketItem}
-                                        hasCustomer={hasCustomer}
-                                        customer={customer}
-                                        currentBranchCode={currentBranchCode}
-                                        storeStock={storeStock}
-                                        storeOrderQty={storeOrderQty}
-                                        stockRequestStatus={stockRequestStatus}
-                                        stockRequestError={stockRequestError}
-                                        isSubmittingStockRequest={isSubmittingStockRequest}
-                                        showStockRequestCard={stockRequestCardsVisible}
-                                        requestedPriceValue={requestedPriceValue}
-                                        discountPercentageValue={discountPercentageValue}
-                                        hasDiscountOverride={hasDiscountOverride}
-                                        isSubmittingRequestPrice={isSubmittingRequestPrice}
-                                        onToggleExpanded={() => toggleExpanded(expandedItemKey)}
-                                        onQuantityChange={(nextQty) =>
-                                            onQuantityChange(item.ITEM_CODE, nextQty)
-                                        }
-                                        onAddToBasket={() => onAddToBasket(item)}
-                                        onRequestedPriceValueChange={(value) =>
-                                            onRequestedPriceValueChange(item.ITEM_CODE, value)
-                                        }
-                                        onDiscountPercentageChange={(value) =>
-                                            onDiscountPercentageChange(item.ITEM_CODE, value)
-                                        }
-                                        onRequestPrice={() => onRequestPrice(item)}
-                                        onStoreOrderQuantityChange={(nextQuantity) =>
-                                            onStoreOrderQuantityChange(mtrlKey, nextQuantity)
-                                        }
-                                        onSubmitStockRequest={() => onSubmitStockRequest(item)}
-                                        onOpenInsights={() => onOpenPartInsights(item)}
-                                        formatPrice={formatPrice}
-                                        endoRequest={{
-                                            branches: endoBranches,
-                                            pendingQtyByBranch: pendingEndoQtyByBranch,
-                                            getRequestedQty: (branchCode) =>
-                                                getEndoRequestedQty(item.MTRL, branchCode),
-                                            onRequestedQtyChange: (branchCode, nextQty) =>
-                                                setEndoRequestedQty(item.MTRL, branchCode, nextQty),
-                                            onAddToBasket: (branchCode) =>
-                                                onAddToEndoBasket(item, branchCode),
-                                            onSubmitPriority: (branchCode) =>
-                                                onSubmitEndoPriority(item, branchCode),
-                                            isAdding: (branchCode) =>
-                                                isAddingToEndoBasket(item.MTRL, branchCode),
-                                            isSubmittingPriority: (branchCode) =>
-                                                isSubmittingEndoPriority(item.MTRL, branchCode),
-                                        }}
-                                    />
-                                );
-                            })}
+                            {filteredItems.map((item) => renderPart(item))}
                         </div>
 
                         {hasSearched && !loading && items.length === 0 && (
@@ -460,5 +466,19 @@ export default function PartsResultsContainer({
                     </div>
                 </div>
         </SearchResultsScrollArea>
+    );
+
+    return (
+        <>
+            {resultsArea}
+            <PartInsightsModal
+                isOpen={insights.item != null && can("statistics")}
+                onClose={insights.onClose}
+                customer={customer}
+                partCard={insights.item ? renderPart(insights.item, true) : null}
+                lastOrders={insights.lastOrders}
+                competition={insights.competition}
+            />
+        </>
     );
 }

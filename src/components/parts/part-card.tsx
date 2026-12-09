@@ -1,5 +1,5 @@
 import ItemCodeBadge from "@/components/ui/item-code-badge";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { ChevronDown, Layers2, Loader2, ShoppingCart } from "@/lib/icons/lucide";
 import GroupBadge from "@/components/ui/group-badge";
 import { getBranchColor } from "@/lib/branch-colors";
@@ -74,6 +74,7 @@ interface PartEndoRequestProps {
 
 interface PartResultsProps {
     item: IItem;
+    readOnly?: boolean;
     isExpanded: boolean;
     qty: number;
     isAdding: boolean;
@@ -107,7 +108,8 @@ interface PartResultsProps {
 
 export default function PartResults({
     item,
-    isExpanded,
+    readOnly = false,
+    isExpanded: isResultExpanded,
     qty,
     isAdding,
     isInBasket,
@@ -137,13 +139,15 @@ export default function PartResults({
     formatPrice,
     endoRequest,
 }: PartResultsProps) {
+    const [drawerDetailsExpanded, setDrawerDetailsExpanded] = useState(false);
+    const isExpanded = readOnly ? drawerDetailsExpanded : isResultExpanded;
     const can = useCan();
     const canSeePrices = can("prices");
     const canRequestPrice = can("request-price");
     const canSeeStatistics = can("statistics");
     const canExpandDetails = can("expand-details");
     const canSeeBranchStock = can("stock-branch-meta");
-    const showRequestCards = showStockRequestCard && can("anatrof-card");
+    const showRequestCards = !readOnly && showStockRequestCard && can("anatrof-card");
     const showStockFeedback = showRequestCards && currentBranchCode !== "1006";
     const stockSummaryId = useId();
     const requestStatus =
@@ -253,9 +257,11 @@ export default function PartResults({
     const renderStockSummary = (inline = false) => canSeeBranchStock && (
         <span
             id={inline ? stockSummaryId : undefined}
-            className={`min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1 text-left ${inline
-                ? "hidden max-w-full shrink-0 @xl:flex"
-                : `flex px-2.5 ${showStockFeedback ? "pb-1.5" : "pb-1 @xl:hidden"}`
+            className={`min-w-0 flex-wrap gap-x-2.5 gap-y-1 text-left ${readOnly
+                ? "inline-flex max-w-full items-baseline"
+                : inline
+                    ? "hidden max-w-full shrink-0 items-center @xl:flex"
+                    : `flex items-center px-2.5 ${showStockFeedback ? "pb-1.5" : "pb-1 @xl:hidden"}`
                 }`}
             role={inline ? undefined : "group"}
             aria-label={inline ? undefined : "Απόθεμα ανά κατάστημα"}
@@ -289,7 +295,9 @@ export default function PartResults({
                     </span>
 
                     {myStockLocation && (
-                        <span className="hidden min-w-0 truncate text-[10px] text-gray-500 dark:text-gray-400 2xl:inline">
+                        <span className={`min-w-0 text-[10px] text-gray-500 dark:text-gray-400 ${readOnly
+                            ? "[overflow-wrap:anywhere]"
+                            : "hidden truncate 2xl:inline"}`}>
                             Θέση{" "}
                             <span className="font-semibold text-gray-700 dark:text-gray-200">
                                 {myStockLocation}
@@ -330,6 +338,7 @@ export default function PartResults({
     );
 
     const itemCodeClassName = "min-w-0 max-w-[65%] shrink-0";
+    const PartHeader = readOnly && !canExpandDetails ? "div" : "button";
     const requestCardColumns = showStockFeedback
         ? "xl:grid-cols-[minmax(0,1fr)_26rem] min-[1800px]:grid-cols-[minmax(0,1fr)_32rem]"
         : "xl:grid-cols-[minmax(0,1fr)_16.5rem] min-[1800px]:grid-cols-[minmax(0,1fr)_20.5rem]";
@@ -351,8 +360,8 @@ export default function PartResults({
                             : "border-gray-100 bg-gray-50/80 hover:bg-brand-50/60 dark:border-gray-800 dark:bg-white/[0.02] dark:hover:bg-brand-500/5"
                         }`}
                 >
-                    <div className="flex min-w-0 items-center gap-1.5 px-2.5 py-1">
-                        {canSeeStatistics ? (
+                    <div className={`flex min-w-0 items-center gap-1.5 px-2.5 py-1 ${readOnly ? "flex-wrap" : ""}`}>
+                        {canSeeStatistics && !readOnly ? (
                             <button
                                 type="button"
                                 onClick={onOpenInsights}
@@ -368,22 +377,29 @@ export default function PartResults({
                         )}
                         <CopyCodeButton code={item.ITEM_CODE} />
 
-                        <CopyCodeButton code={item.ITEM_CODE2} variant="text" />
-                        <CopyCodeButton code={item.CODE1_0} variant="text" />
+                        <CopyCodeButton code={item.ITEM_CODE2} variant="text" showConfirmation />
+                        <CopyCodeButton code={item.CODE1_0} variant="text" showConfirmation />
 
-                        <button
-                            type="button"
-                            onClick={canExpandDetails ? onToggleExpanded : undefined}
-                            disabled={!canExpandDetails}
-                            aria-expanded={canExpandDetails ? isExpanded : undefined}
-                            aria-label={isExpanded ? "Απόκρυψη λεπτομερειών" : "Προβολή λεπτομερειών"}
-                            aria-describedby={!showStockFeedback && canSeeBranchStock ? stockSummaryId : undefined}
-                            className="group flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-default"
+                        <PartHeader
+                            {...(PartHeader === "button" && {
+                                type: "button" as const,
+                                onClick: canExpandDetails
+                                    ? readOnly
+                                        ? () => setDrawerDetailsExpanded((expanded) => !expanded)
+                                        : onToggleExpanded
+                                    : undefined,
+                                disabled: !canExpandDetails,
+                                "aria-expanded": canExpandDetails ? isExpanded : undefined,
+                                "aria-label": isExpanded ? "Απόκρυψη λεπτομερειών" : "Προβολή λεπτομερειών",
+                                "aria-describedby": !readOnly && !showStockFeedback && canSeeBranchStock
+                                    ? stockSummaryId : undefined,
+                            })}
+                            className={`group flex min-w-0 items-center gap-3 text-left focus-visible:rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-default ${readOnly ? "flex-[1_1_16rem]" : "flex-1"}`}
                         >
                             <span className="min-w-0 flex-1 overflow-hidden">
-                                <span className="flex min-w-0 flex-nowrap items-center gap-x-2 overflow-hidden">
+                                <span className={`flex min-w-0 items-center gap-x-2 ${readOnly ? "flex-wrap gap-y-1" : "flex-nowrap overflow-hidden"}`}>
                                     {(itemDescription || manufacturerDescription) && (
-                                        <span className="min-w-0 max-w-full flex-[0_1_auto] truncate text-sm text-gray-700 dark:text-gray-200">
+                                        <span className={`min-w-0 max-w-full flex-[0_1_auto] text-sm text-gray-700 dark:text-gray-200 ${readOnly ? "[overflow-wrap:anywhere]" : "truncate"}`}>
                                             {itemDescription}
                                             {itemDescription && manufacturerDescription ? ", " : ""}
                                             {manufacturerDescription && (
@@ -407,12 +423,12 @@ export default function PartResults({
                                             icon={Layers2}
                                             tone="amber"
                                             size="xs"
-                                            collapseNameOnMobile
-                                            className="max-w-[45%]"
+                                            collapseNameOnMobile={!readOnly}
+                                            className={readOnly ? undefined : "max-w-[45%]"}
                                         />
                                     )}
 
-                                    {!showStockFeedback && renderStockSummary(true)}
+                                    {!readOnly && !showStockFeedback && renderStockSummary(true)}
 
                                     {isInBasket && basketItem && (
                                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold leading-tight text-green-700 dark:bg-green-500/10 dark:text-green-400">
@@ -433,141 +449,177 @@ export default function PartResults({
                                     />
                                 </span>
                             )}
-                        </button>
+                        </PartHeader>
                     </div>
-                    {renderStockSummary()}
+                    {!readOnly && renderStockSummary()}
                 </div>
 
                 {hasCustomer && (
-                    <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-1.5 px-2.5 py-1.5 sm:gap-x-3">
-                        {canRequestPrice && (
-                            <RequestPriceBox
-                                status={requestStatus}
-                                hasPriceRequest={hasPriceRequest}
-                                requestedPrice={requestedPrice}
-                                value={requestedPriceValue}
-                                onChange={onRequestedPriceValueChange}
-                                onSubmit={onRequestPrice}
-                                submitting={isSubmittingRequestPrice || isAdding}
-                                allowApprovedEdits
-                                prominent
-                            />
-                        )}
+                    <div className={`flex min-w-0 flex-wrap px-2.5 py-1.5 ${readOnly
+                        ? "items-baseline gap-x-4 gap-y-1.5"
+                        : "items-center justify-end gap-x-2 gap-y-1.5 sm:gap-x-3"}`}>
+                        {readOnly && renderStockSummary()}
+                        <div className={readOnly
+                            ? "order-last ml-auto flex min-w-0 flex-wrap items-baseline justify-end gap-x-4 gap-y-1.5"
+                            : "contents"}>
+                            {canRequestPrice && !readOnly && (
+                                <RequestPriceBox
+                                    status={requestStatus}
+                                    hasPriceRequest={hasPriceRequest}
+                                    requestedPrice={requestedPrice}
+                                    value={requestedPriceValue}
+                                    onChange={onRequestedPriceValueChange}
+                                    onSubmit={onRequestPrice}
+                                    submitting={isSubmittingRequestPrice || isAdding}
+                                    allowApprovedEdits
+                                    prominent
+                                />
+                            )}
+                            {canRequestPrice && readOnly && requestedPrice != null && requestedPrice > 0 && (
+                                <span className="inline-flex items-baseline gap-1.5 whitespace-nowrap">
+                                    <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                                        {requestStatus === "approved" ? "Εγκεκριμένη τιμή" : "Αιτούμενη τιμή"}
+                                    </span>
+                                    <strong className="text-base tabular-nums text-gray-900 dark:text-white">
+                                        {formatPrice(requestedPrice)}
+                                    </strong>
+                                </span>
+                            )}
 
-                        {canSeePrices && (
-                            <>
-                                <div className="flex shrink-0 flex-col items-end gap-0.5">
-                                    <div className="flex items-baseline gap-2">
-                                        <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                                            {unitPriceLabel}
-                                        </span>
-                                        {hasActiveDiscount ? (
-                                            <DiscountedUnitPrice
-                                                originalPrice={formatCustomerSearchPrice(unitListPrice)}
-                                                discountedPrice={formatPrice(discountedUnitPrice)}
-                                            />
-                                        ) : hasApprovedRequestedPrice && !hasDiscountOverride ? (
-                                            <span className="flex items-baseline gap-1.5 whitespace-nowrap">
-                                                <span className="text-sm font-medium tabular-nums text-gray-400 line-through decoration-red-400 dark:text-gray-500">
+                            {canSeePrices && (
+                                <>
+                                    <div className={`flex ${readOnly
+                                        ? "min-w-0 flex-wrap items-baseline justify-end gap-x-4 gap-y-1.5"
+                                        : "shrink-0 flex-col items-end gap-0.5"}`}>
+                                        <div className={`flex items-baseline ${readOnly ? "gap-1.5 whitespace-nowrap" : "gap-2"}`}>
+                                            <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                                                {unitPriceLabel}
+                                            </span>
+                                            {hasActiveDiscount ? (
+                                                <DiscountedUnitPrice
+                                                    originalPrice={formatCustomerSearchPrice(unitListPrice)}
+                                                    discountedPrice={formatPrice(discountedUnitPrice)}
+                                                />
+                                            ) : hasApprovedRequestedPrice && !hasDiscountOverride ? (
+                                                <span className="flex items-baseline gap-1.5 whitespace-nowrap">
+                                                    <span className="text-sm font-medium tabular-nums text-gray-400 line-through decoration-red-400 dark:text-gray-500">
+                                                        {hasCustomer
+                                                            ? formatCustomerSearchPrice(unitListPrice)
+                                                            : formatPrice(unitListPrice)}
+                                                    </span>
+                                                    <span className="text-base font-bold tabular-nums text-green-700 dark:text-green-400">
+                                                        {formatPrice(requestedPrice)}
+                                                    </span>
+                                                </span>
+                                            ) : (
+                                                <span className="text-base font-bold tabular-nums text-gray-900 dark:text-white">
                                                     {hasCustomer
                                                         ? formatCustomerSearchPrice(unitListPrice)
                                                         : formatPrice(unitListPrice)}
                                                 </span>
-                                                <span className="text-base font-bold tabular-nums text-green-700 dark:text-green-400">
-                                                    {formatPrice(requestedPrice)}
+                                            )}
+                                        </div>
+
+                                        {hasCustomer && !retailOnlyPrices && (
+                                            <div className="flex items-baseline gap-1.5 whitespace-nowrap text-gray-400 dark:text-gray-500">
+                                                <span className={`font-semibold uppercase tracking-wide ${readOnly
+                                                    ? "text-[11px] text-gray-500 dark:text-gray-400"
+                                                    : "text-[10px]"}`}>
+                                                    Λιανική
                                                 </span>
-                                            </span>
-                                        ) : (
-                                            <span className="text-base font-bold tabular-nums text-gray-900 dark:text-white">
-                                                {hasCustomer
-                                                    ? formatCustomerSearchPrice(unitListPrice)
-                                                    : formatPrice(unitListPrice)}
-                                            </span>
+                                                <span className={`tabular-nums ${readOnly
+                                                    ? "text-base font-bold text-gray-900 dark:text-white"
+                                                    : "text-xs"}`}>
+                                                    {formatCustomerSearchPrice(item.PRICE_RETAIL)}
+                                                </span>
+                                            </div>
                                         )}
+
                                     </div>
 
-                                    {hasCustomer && !retailOnlyPrices && (
-                                        <div className="flex items-baseline gap-1.5 whitespace-nowrap text-gray-400 dark:text-gray-500">
-                                            <span className="text-[10px] font-semibold uppercase tracking-wide">
-                                                Λιανική
+                                    {!readOnly && (
+                                        <label className="flex shrink-0 items-center gap-1.5">
+                                            <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                                                Έκπτωση
                                             </span>
-                                            <span className="text-xs tabular-nums">
-                                                {formatCustomerSearchPrice(item.PRICE_RETAIL)}
+                                            <span className={`flex h-8 items-center overflow-hidden rounded-lg border bg-white shadow-xs transition focus-within:ring-2 dark:bg-gray-900 ${hasInvalidDiscount
+                                                ? "border-red-400 focus-within:ring-red-400/30 dark:border-red-500"
+                                                : "border-gray-200 focus-within:border-brand-400 focus-within:ring-brand-500/20 dark:border-gray-700"
+                                                }`}>
+                                                <input
+                                                    type="text"
+                                                    inputMode="decimal"
+                                                    value={discountPercentageValue}
+                                                    onChange={(event) => onDiscountPercentageChange(event.target.value)}
+                                                    aria-label={`Ποσοστό έκπτωσης για ${item.ITEM_CODE}`}
+                                                    aria-invalid={hasInvalidDiscount}
+                                                    placeholder="0"
+                                                    className="h-full w-12 border-0 bg-transparent px-2 text-right text-sm tabular-nums text-gray-900 outline-none focus:ring-0 dark:text-white"
+                                                />
+                                                <span className="border-l border-gray-200 px-2 text-xs font-semibold text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                                                    %
+                                                </span>
                                             </span>
-                                        </div>
+                                        </label>
+                                    )}
+                                    {readOnly && hasActiveDiscount && (
+                                        <span className="text-xs text-gray-500 dark:text-gray-400">
+                                            Έκπτωση {parsedDiscountPercentage}%
+                                        </span>
                                     )}
 
-                                </div>
+                                    {!readOnly && <div className="hidden h-6 w-px bg-gray-200 dark:bg-gray-700 sm:block" />}
+                                </>
+                            )}
+                        </div>
 
-                                <label className="flex shrink-0 items-center gap-1.5">
-                                    <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                                        Έκπτωση
-                                    </span>
-                                    <span className={`flex h-8 items-center overflow-hidden rounded-lg border bg-white shadow-xs transition focus-within:ring-2 dark:bg-gray-900 ${hasInvalidDiscount
-                                        ? "border-red-400 focus-within:ring-red-400/30 dark:border-red-500"
-                                        : "border-gray-200 focus-within:border-brand-400 focus-within:ring-brand-500/20 dark:border-gray-700"
-                                        }`}>
-                                        <input
-                                            type="text"
-                                            inputMode="decimal"
-                                            value={discountPercentageValue}
-                                            onChange={(event) => onDiscountPercentageChange(event.target.value)}
-                                            aria-label={`Ποσοστό έκπτωσης για ${item.ITEM_CODE}`}
-                                            aria-invalid={hasInvalidDiscount}
-                                            placeholder="0"
-                                            className="h-full w-12 border-0 bg-transparent px-2 text-right text-sm tabular-nums text-gray-900 outline-none focus:ring-0 dark:text-white"
-                                        />
-                                        <span className="border-l border-gray-200 px-2 text-xs font-semibold text-gray-500 dark:border-gray-700 dark:text-gray-400">
-                                            %
-                                        </span>
-                                    </span>
-                                </label>
-
-                                <div className="hidden h-6 w-px bg-gray-200 dark:bg-gray-700 sm:block" />
-                            </>
-                        )}
-
-                        <div className="flex shrink-0 items-center gap-1.5">
-                            <div className="flex flex-col items-end leading-tight">
+                        <div className={`flex shrink-0 gap-1.5 ${readOnly ? "items-baseline" : "items-center"}`}>
+                            <div className={`flex leading-tight ${readOnly ? "items-baseline gap-1.5" : "flex-col items-end"}`}>
                                 <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                                     Ποσότητα
                                 </span>
-                                <span
-                                    className={`text-[10px] font-medium tabular-nums ${qty > availableStock
-                                        ? "text-red-600 dark:text-red-400"
-                                        : "text-gray-400 dark:text-gray-500"}`}
-                                >
-                                    {isOutOfStock
-                                        ? "Μη διαθέσιμο"
-                                        : `Διαθ.: ${availableStock}`}
-                                </span>
+                                {(!readOnly || !canSeeBranchStock || !myStockBranchCode) && (
+                                    <span
+                                        className={`text-[10px] font-medium tabular-nums ${qty > availableStock
+                                            ? "text-red-600 dark:text-red-400"
+                                            : "text-gray-400 dark:text-gray-500"}`}
+                                    >
+                                        {isOutOfStock ? "Μη διαθέσιμο" : `Διαθ.: ${availableStock}`}
+                                    </span>
+                                )}
                             </div>
 
-                            <QuantityControl
-                                value={qty}
-                                onChange={onQuantityChange}
-                                size="sm"
-                            />
-                        </div>
-
-                        <button
-                            type="button"
-                            onClick={onAddToBasket}
-                            disabled={isBasketActionDisabled}
-                            className={basketActionClassName}
-                        >
-                            {isAdding ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            {readOnly ? (
+                                <span className="text-sm font-semibold tabular-nums text-gray-800 dark:text-gray-200">{qty}</span>
                             ) : (
-                                <ShoppingCart
-                                    className={isBasketActionMuted
-                                        ? "h-3.5 w-3.5 text-green-500 dark:text-green-300"
-                                        : "h-3.5 w-3.5"}
+                                <QuantityControl
+                                    value={qty}
+                                    onChange={onQuantityChange}
+                                    size="sm"
                                 />
                             )}
+                        </div>
 
-                            <span>{basketActionLabel}</span>
-                        </button>
+                        {!readOnly && (
+                            <button
+                                type="button"
+                                onClick={onAddToBasket}
+                                disabled={isBasketActionDisabled}
+                                className={basketActionClassName}
+                            >
+                                {isAdding ? (
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                ) : (
+                                    <ShoppingCart
+                                        className={isBasketActionMuted
+                                            ? "h-3.5 w-3.5 text-green-500 dark:text-green-300"
+                                            : "h-3.5 w-3.5"}
+                                    />
+                                )}
+
+                                <span>{basketActionLabel}</span>
+                            </button>
+                        )}
                     </div>
                 )}
 

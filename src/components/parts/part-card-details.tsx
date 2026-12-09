@@ -38,16 +38,11 @@ function DetailValue({ label, children, accent, wrap = false }: DetailValueProps
 }
 
 function DetailCode({ label, code }: { label: string; code: string | null | undefined }) {
-    const value = String(code ?? "").trim();
-
     return (
         <div className="flex min-w-0 items-center justify-between gap-2 py-0.5">
             <dt className="shrink-0 text-[11px] text-gray-500 dark:text-gray-400">{label}</dt>
-            <dd className="flex min-w-0 items-center gap-1">
-                <span className="min-w-0 whitespace-normal text-right text-xs font-semibold tabular-nums text-gray-900 [overflow-wrap:anywhere] dark:text-gray-100">
-                    {value || "—"}
-                </span>
-                {value && <CopyCodeButton code={value} />}
+            <dd className="min-w-0 text-right">
+                <CopyCodeButton code={code} variant="text" showConfirmation wrap className="text-right! text-xs! tabular-nums" />
             </dd>
         </div>
     );

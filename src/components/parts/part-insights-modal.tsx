@@ -1,7 +1,8 @@
 "use client";
 
-import type { ReactNode } from "react";
-import { Modal } from "@/components/ui/modal";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import CustomerGroupBadge from "@/components/customer/customer-group-badge";
+import CopyCodeButton from "@/components/ui/copy-code-button";
 import Badge from "@/components/ui/badge/Badge";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
 import {
@@ -17,8 +18,9 @@ import {
     ClipboardList,
     Loader2,
     PackageSearch,
+    X,
 } from "@/lib/icons/lucide";
-import type { ICustomerInfo, IItem } from "@/lib/interface";
+import type { ICustomerInfo } from "@/lib/interface";
 import type {
     CompetitionSaleRow,
     CompetitionSalesResponse,
@@ -34,10 +36,10 @@ export interface InsightSectionState<TData> {
     data: TData | null;
 }
 
-interface PartInsightsModalProps {
+export interface PartInsightsModalProps {
     isOpen: boolean;
     onClose: () => void;
-    item: IItem | null;
+    partCard: ReactNode;
     customer: ICustomerInfo | null;
     lastOrders: InsightSectionState<LastOrdersResponse>;
     competition: InsightSectionState<CompetitionSalesResponse>;
@@ -210,8 +212,8 @@ function InsightSection({
 
 function LastOrdersTable({ rows }: { rows: LastOrderRow[] }) {
     return (
-        <div className="overflow-x-auto md:overflow-x-hidden">
-            <Table className="min-w-[680px] table-fixed text-left md:min-w-0">
+        <div className="overflow-x-auto">
+            <Table className="min-w-[620px] table-fixed text-left">
                 <colgroup>
                     <col className="w-[11%]" />
                     <col className="w-[13%]" />
@@ -244,9 +246,7 @@ function LastOrdersTable({ rows }: { rows: LastOrderRow[] }) {
                                 {formatDateEl(row.TRNDATE)}
                             </TableCell>
                             <TableCell className={`${bodyCellClassName} break-all font-semibold text-gray-900 dark:text-white`}>
-                                <span className="line-clamp-2" title={text(row.ITEM_CODE)}>
-                                    {text(row.ITEM_CODE)}
-                                </span>
+                                <CopyCodeButton code={row.ITEM_CODE} variant="text" showConfirmation className="text-[length:inherit]!" />
                             </TableCell>
                             <TableCell className={`${bodyCellClassName} break-words text-[10px] leading-[0.875rem] lg:text-[11px] lg:leading-4`}>
                                 <span className="line-clamp-3" title={text(row.ITEM_DESCR)}>
@@ -277,8 +277,8 @@ function LastOrdersTable({ rows }: { rows: LastOrderRow[] }) {
 
 function CompetitionTable({ rows }: { rows: CompetitionSaleRow[] }) {
     return (
-        <div className="overflow-x-auto md:overflow-x-hidden">
-            <Table className="min-w-[680px] table-fixed text-left md:min-w-0">
+        <div className="overflow-x-auto">
+            <Table className="min-w-[620px] table-fixed text-left">
                 <colgroup>
                     <col className="w-[11%]" />
                     <col className="w-[13%]" />
@@ -311,9 +311,7 @@ function CompetitionTable({ rows }: { rows: CompetitionSaleRow[] }) {
                                 {formatDateEl(row.TRNDATE)}
                             </TableCell>
                             <TableCell className={`${bodyCellClassName} break-all font-semibold text-gray-900 dark:text-white`}>
-                                <span className="line-clamp-2" title={text(row.ITEM_CODE)}>
-                                    {text(row.ITEM_CODE)}
-                                </span>
+                                <CopyCodeButton code={row.ITEM_CODE} variant="text" showConfirmation className="text-[length:inherit]!" />
                             </TableCell>
                             <TableCell className={`${bodyCellClassName} break-words text-[10px] leading-[0.875rem] lg:text-[11px] lg:leading-4`}>
                                 <span className="line-clamp-3" title={text(row.ITEM_DESCR)}>
@@ -350,40 +348,72 @@ function CompetitionTable({ rows }: { rows: CompetitionSaleRow[] }) {
 export default function PartInsightsModal({
     isOpen,
     onClose,
-    item,
+    partCard,
     customer,
     lastOrders,
     competition,
 }: PartInsightsModalProps) {
+    const drawerRef = useRef<HTMLDialogElement>(null);
+    const titleId = useId();
     const lastOrderRows = sortInsightRows(lastOrders.data?.rows ?? []);
     const competitionRows = sortInsightRows(competition.data?.rows ?? []);
 
+    useEffect(() => {
+        const drawer = drawerRef.current;
+        if (!isOpen || !drawer) return;
+
+        const previousOverflow = document.body.style.overflow;
+        drawer.showModal();
+        document.body.style.overflow = "hidden";
+
+        return () => {
+            drawer.close();
+            document.body.style.overflow = previousOverflow;
+        };
+    }, [isOpen]);
+
     return (
-        <Modal
-            isOpen={isOpen}
-            onClose={onClose}
-            className="m-4 max-w-[96vw] xl:max-w-[1920px]"
+        <dialog
+            ref={drawerRef}
+            aria-labelledby={titleId}
+            onCancel={(event) => {
+                event.preventDefault();
+                onClose();
+            }}
+            onClick={(event) => {
+                if (event.target === event.currentTarget) onClose();
+            }}
+            className="fixed inset-y-0 right-0 left-auto m-0 h-dvh max-h-none w-[96vw] max-w-[88rem] flex-col overflow-hidden border-l border-gray-200 bg-white p-0 text-gray-900 shadow-2xl backdrop:bg-transparent open:flex sm:w-[88vw] lg:w-[72vw] dark:border-gray-800 dark:bg-gray-900 dark:text-white"
         >
-            <div className="p-5 sm:p-7">
-                <header className="border-b border-gray-200 pb-5 pr-12 dark:border-gray-800">
+            <header className="flex shrink-0 items-start justify-between gap-3 border-b border-gray-200 px-4 py-4 dark:border-gray-800 sm:px-6">
+                <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                        <ChartColumn className="h-5 w-5 text-brand-500" />
-                        <h2 className="text-xl font-semibold text-gray-900 dark:text-white sm:text-2xl">
+                        <ChartColumn className="h-5 w-5 shrink-0 text-brand-500" />
+                        <h2 id={titleId} className="text-xl font-semibold text-gray-900 dark:text-white sm:text-2xl">
                             Ιστορικό &amp; Ανταγωνισμός
                         </h2>
                     </div>
-                    <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                        <span className="font-semibold text-gray-800 dark:text-gray-200">
-                            {text(item?.ITEM_CODE)}
-                        </span>
-                        {item?.ITEM_DESCR ? ` — ${item.ITEM_DESCR}` : ""}
-                    </p>
-                    <p className="mt-1 text-xs text-gray-400 dark:text-gray-500">
-                        Πελάτης: {customer ? `${customer.NAME} (${customer.TRDR})` : "—"}
-                    </p>
-                </header>
+                    <div className="mt-1 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                        <p className="text-xs text-gray-500 dark:text-gray-400">
+                            Πελάτης: {customer ? `${customer.NAME} (${customer.TRDR})` : "—"}
+                        </p>
+                        {customer && <CustomerGroupBadge customer={customer} className="max-w-full" />}
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    onClick={onClose}
+                    aria-label="Κλείσιμο ιστορικού και ανταγωνισμού"
+                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-brand-500 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                >
+                    <X className="h-5 w-5" aria-hidden="true" />
+                </button>
+            </header>
 
-                <div className="mt-6 grid items-start gap-6 lg:grid-cols-2">
+            <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+                {partCard}
+
+                <div className="mt-6 grid min-w-0 items-start gap-6 @min-[81rem]:grid-cols-2">
                     <InsightSection
                         title="Προηγούμενες Αγορές Πελάτη"
                         description="Προηγούμενες παραγγελίες του επιλεγμένου πελάτη για το είδος."
@@ -419,6 +449,6 @@ export default function PartInsightsModal({
                     </InsightSection>
                 </div>
             </div>
-        </Modal>
+        </dialog>
     );
 }

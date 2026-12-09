@@ -28,9 +28,7 @@ import {
     WIDE_SUMMARY_COLUMN_CLASSES,
 } from "@/components/search/search-layout";
 import PartsResultsContainer from "@/components/parts/parts-results-container";
-import PartInsightsModal, {
-    type InsightSectionState,
-} from "@/components/parts/part-insights-modal";
+import type { InsightSectionState } from "@/components/parts/part-insights-modal";
 import CustomerOrderSummary from "@/components/order-summary/customer-order-summary";
 import { SUMMARY_PANEL_XL_WIDTH_CLASS_NAME } from "@/components/ui/summary-panel/summary-panel";
 import {
@@ -618,6 +616,12 @@ export default function SearchPartsClient() {
                         </div>
 
                         <PartsResultsContainer
+                            insights={{
+                                item: partInsightsItem,
+                                onClose: handleClosePartInsights,
+                                lastOrders: lastOrdersState,
+                                competition: competitionState,
+                            }}
                             layout={{
                                 hasCustomer: customer != null,
                                 customer,
@@ -758,15 +762,6 @@ export default function SearchPartsClient() {
                 results={customerResults}
                 hasSearched={customerModalHasSearched}
                 onSelectCustomer={handleCustomerSelect}
-            />
-
-            <PartInsightsModal
-                isOpen={partInsightsItem != null}
-                onClose={handleClosePartInsights}
-                item={partInsightsItem}
-                customer={customer}
-                lastOrders={lastOrdersState}
-                competition={competitionState}
             />
 
             <Modal
