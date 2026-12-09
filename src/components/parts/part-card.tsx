@@ -233,7 +233,7 @@ export default function PartResults({
     )
         ? orderedStockBranchCodes[0]
         : null;
-  
+
     const otherStockBranchCodes = (myStockBranchCode
         ? orderedStockBranchCodes.slice(1)
         : orderedStockBranchCodes
@@ -376,6 +376,9 @@ export default function PartResults({
                         )}
                         <CopyCodeButton code={item.ITEM_CODE} />
 
+                        <CopyCodeButton code={item.ITEM_CODE2} variant="text" />
+                        <CopyCodeButton code={item.CODE1_0} variant="text" />
+
                         <button
                             type="button"
                             onClick={canExpandDetails ? onToggleExpanded : undefined}
@@ -387,46 +390,46 @@ export default function PartResults({
                         >
                             <span className="min-w-0 flex-1 overflow-hidden">
                                 <span className="flex min-w-0 flex-nowrap items-center gap-x-2 overflow-hidden">
-                                {(itemDescription || manufacturerDescription) && (
-                                    <span className="min-w-0 max-w-full flex-[0_1_auto] truncate text-sm text-gray-700 dark:text-gray-200">
-                                        {itemDescription}
-                                        {itemDescription && manufacturerDescription ? ", " : ""}
-                                        {manufacturerDescription && (
-                                            <span className="font-medium text-gray-800 dark:text-white/90">
-                                                {manufacturerDescription}
-                                            </span>
-                                        )}
+                                    {(itemDescription || manufacturerDescription) && (
+                                        <span className="min-w-0 max-w-full flex-[0_1_auto] truncate text-sm text-gray-700 dark:text-gray-200">
+                                            {itemDescription}
+                                            {itemDescription && manufacturerDescription ? ", " : ""}
+                                            {manufacturerDescription && (
+                                                <span className="font-medium text-gray-800 dark:text-white/90">
+                                                    {manufacturerDescription}
+                                                </span>
+                                            )}
+                                        </span>
+                                    )}
+
+                                    <span
+                                        className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight ${statusBadgeClassName}`}
+                                    >
+                                        {item.STATUS_LABEL}
                                     </span>
-                                )}
 
-                                <span
-                                    className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight ${statusBadgeClassName}`}
-                                >
-                                    {item.STATUS_LABEL}
-                                </span>
+                                    {hasCustomer && (
+                                        <GroupBadge
+                                            code={item.GROUP_CODE}
+                                            name={item.GROUP_NAME}
+                                            icon={Layers2}
+                                            tone="amber"
+                                            size="xs"
+                                            collapseNameOnMobile
+                                            className="max-w-[45%]"
+                                        />
+                                    )}
 
-                                {hasCustomer && (
-                                    <GroupBadge
-                                        code={item.GROUP_CODE}
-                                        name={item.GROUP_NAME}
-                                        icon={Layers2}
-                                        tone="amber"
-                                        size="xs"
-                                        collapseNameOnMobile
-                                        className="max-w-[45%]"
-                                    />
-                                )}
+                                    {!showStockFeedback && renderStockSummary(true)}
 
-                                {!showStockFeedback && renderStockSummary(true)}
-
-                                {isInBasket && basketItem && (
-                                    <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold leading-tight text-green-700 dark:bg-green-500/10 dark:text-green-400">
-                                        <ShoppingCart className="h-3 w-3" />
-                                        <span className="hidden min-[1500px]:inline">Στο καλάθι:</span>
-                                        {getBasketItemQty(basketItem)}
-                                        <span className="hidden sm:inline">τεμ.</span>
-                                    </span>
-                                )}
+                                    {isInBasket && basketItem && (
+                                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold leading-tight text-green-700 dark:bg-green-500/10 dark:text-green-400">
+                                            <ShoppingCart className="h-3 w-3" />
+                                            <span className="hidden min-[1500px]:inline">Στο καλάθι:</span>
+                                            {getBasketItemQty(basketItem)}
+                                            <span className="hidden sm:inline">τεμ.</span>
+                                        </span>
+                                    )}
 
                                 </span>
                             </span>
@@ -459,76 +462,76 @@ export default function PartResults({
                         )}
 
                         {canSeePrices && (
-                        <>
-                        <div className="flex shrink-0 flex-col items-end gap-0.5">
-                            <div className="flex items-baseline gap-2">
-                                <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                                    {unitPriceLabel}
-                                </span>
-                                {hasActiveDiscount ? (
-                                    <DiscountedUnitPrice
-                                        originalPrice={formatCustomerSearchPrice(unitListPrice)}
-                                        discountedPrice={formatPrice(discountedUnitPrice)}
-                                    />
-                                ) : hasApprovedRequestedPrice && !hasDiscountOverride ? (
-                                    <span className="flex items-baseline gap-1.5 whitespace-nowrap">
-                                        <span className="text-sm font-medium tabular-nums text-gray-400 line-through decoration-red-400 dark:text-gray-500">
-                                            {hasCustomer
-                                                ? formatCustomerSearchPrice(unitListPrice)
-                                                : formatPrice(unitListPrice)}
+                            <>
+                                <div className="flex shrink-0 flex-col items-end gap-0.5">
+                                    <div className="flex items-baseline gap-2">
+                                        <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                                            {unitPriceLabel}
                                         </span>
-                                        <span className="text-base font-bold tabular-nums text-green-700 dark:text-green-400">
-                                            {formatPrice(requestedPrice)}
-                                        </span>
-                                    </span>
-                                ) : (
-                                    <span className="text-base font-bold tabular-nums text-gray-900 dark:text-white">
-                                        {hasCustomer
-                                            ? formatCustomerSearchPrice(unitListPrice)
-                                            : formatPrice(unitListPrice)}
-                                    </span>
-                                )}
-                            </div>
+                                        {hasActiveDiscount ? (
+                                            <DiscountedUnitPrice
+                                                originalPrice={formatCustomerSearchPrice(unitListPrice)}
+                                                discountedPrice={formatPrice(discountedUnitPrice)}
+                                            />
+                                        ) : hasApprovedRequestedPrice && !hasDiscountOverride ? (
+                                            <span className="flex items-baseline gap-1.5 whitespace-nowrap">
+                                                <span className="text-sm font-medium tabular-nums text-gray-400 line-through decoration-red-400 dark:text-gray-500">
+                                                    {hasCustomer
+                                                        ? formatCustomerSearchPrice(unitListPrice)
+                                                        : formatPrice(unitListPrice)}
+                                                </span>
+                                                <span className="text-base font-bold tabular-nums text-green-700 dark:text-green-400">
+                                                    {formatPrice(requestedPrice)}
+                                                </span>
+                                            </span>
+                                        ) : (
+                                            <span className="text-base font-bold tabular-nums text-gray-900 dark:text-white">
+                                                {hasCustomer
+                                                    ? formatCustomerSearchPrice(unitListPrice)
+                                                    : formatPrice(unitListPrice)}
+                                            </span>
+                                        )}
+                                    </div>
 
-                            {hasCustomer && !retailOnlyPrices && (
-                                <div className="flex items-baseline gap-1.5 whitespace-nowrap text-gray-400 dark:text-gray-500">
-                                    <span className="text-[10px] font-semibold uppercase tracking-wide">
-                                        Λιανική
-                                    </span>
-                                    <span className="text-xs tabular-nums">
-                                        {formatCustomerSearchPrice(item.PRICE_RETAIL)}
-                                    </span>
+                                    {hasCustomer && !retailOnlyPrices && (
+                                        <div className="flex items-baseline gap-1.5 whitespace-nowrap text-gray-400 dark:text-gray-500">
+                                            <span className="text-[10px] font-semibold uppercase tracking-wide">
+                                                Λιανική
+                                            </span>
+                                            <span className="text-xs tabular-nums">
+                                                {formatCustomerSearchPrice(item.PRICE_RETAIL)}
+                                            </span>
+                                        </div>
+                                    )}
+
                                 </div>
-                            )}
 
-                        </div>
+                                <label className="flex shrink-0 items-center gap-1.5">
+                                    <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
+                                        Έκπτωση
+                                    </span>
+                                    <span className={`flex h-8 items-center overflow-hidden rounded-lg border bg-white shadow-xs transition focus-within:ring-2 dark:bg-gray-900 ${hasInvalidDiscount
+                                        ? "border-red-400 focus-within:ring-red-400/30 dark:border-red-500"
+                                        : "border-gray-200 focus-within:border-brand-400 focus-within:ring-brand-500/20 dark:border-gray-700"
+                                        }`}>
+                                        <input
+                                            type="text"
+                                            inputMode="decimal"
+                                            value={discountPercentageValue}
+                                            onChange={(event) => onDiscountPercentageChange(event.target.value)}
+                                            aria-label={`Ποσοστό έκπτωσης για ${item.ITEM_CODE}`}
+                                            aria-invalid={hasInvalidDiscount}
+                                            placeholder="0"
+                                            className="h-full w-12 border-0 bg-transparent px-2 text-right text-sm tabular-nums text-gray-900 outline-none focus:ring-0 dark:text-white"
+                                        />
+                                        <span className="border-l border-gray-200 px-2 text-xs font-semibold text-gray-500 dark:border-gray-700 dark:text-gray-400">
+                                            %
+                                        </span>
+                                    </span>
+                                </label>
 
-                        <label className="flex shrink-0 items-center gap-1.5">
-                            <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
-                                Έκπτωση
-                            </span>
-                            <span className={`flex h-8 items-center overflow-hidden rounded-lg border bg-white shadow-xs transition focus-within:ring-2 dark:bg-gray-900 ${hasInvalidDiscount
-                                ? "border-red-400 focus-within:ring-red-400/30 dark:border-red-500"
-                                : "border-gray-200 focus-within:border-brand-400 focus-within:ring-brand-500/20 dark:border-gray-700"
-                                }`}>
-                                <input
-                                    type="text"
-                                    inputMode="decimal"
-                                    value={discountPercentageValue}
-                                    onChange={(event) => onDiscountPercentageChange(event.target.value)}
-                                    aria-label={`Ποσοστό έκπτωσης για ${item.ITEM_CODE}`}
-                                    aria-invalid={hasInvalidDiscount}
-                                    placeholder="0"
-                                    className="h-full w-12 border-0 bg-transparent px-2 text-right text-sm tabular-nums text-gray-900 outline-none focus:ring-0 dark:text-white"
-                                />
-                                <span className="border-l border-gray-200 px-2 text-xs font-semibold text-gray-500 dark:border-gray-700 dark:text-gray-400">
-                                    %
-                                </span>
-                            </span>
-                        </label>
-
-                        <div className="hidden h-6 w-px bg-gray-200 dark:bg-gray-700 sm:block" />
-                        </>
+                                <div className="hidden h-6 w-px bg-gray-200 dark:bg-gray-700 sm:block" />
+                            </>
                         )}
 
                         <div className="flex shrink-0 items-center gap-1.5">

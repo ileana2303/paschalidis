@@ -7,6 +7,7 @@ interface CopyCodeButtonProps {
   code: string | number | null | undefined;
   className?: string;
   stopPropagation?: boolean;
+  variant?: "icon" | "text";
 }
 
 async function copyText(value: string) {
@@ -36,6 +37,7 @@ export default function CopyCodeButton({
   code,
   className = "",
   stopPropagation = true,
+  variant = "icon",
 }: CopyCodeButtonProps) {
   const value = String(code ?? "").trim();
   const [copied, setCopied] = useState(false);
@@ -64,23 +66,31 @@ export default function CopyCodeButton({
   const label = copied
     ? `Ο κωδικός ${value} αντιγράφηκε`
     : `Αντιγραφή κωδικού ${value}`;
+  const isText = variant === "text";
 
   return (
     <button
       type="button"
       onClick={handleClick}
       disabled={!value}
-      aria-label={label}
-      title={copied ? "Αντιγράφηκε" : "Αντιγραφή κωδικού"}
+      aria-label={isText && !value ? undefined : label}
+      title={isText ? (value ? label : undefined) : copied ? "Αντιγράφηκε" : "Αντιγραφή κωδικού"}
       className={[
-        "inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 disabled:opacity-40 print:hidden",
+        "rounded-md transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500",
+        isText
+          ? "min-w-0 truncate text-left font-mono text-sm font-semibold leading-tight enabled:cursor-pointer enabled:hover:underline"
+          : "inline-flex h-7 w-7 shrink-0 items-center justify-center disabled:opacity-40 print:hidden",
         copied
           ? "bg-success-500/10 text-success-700 dark:text-success-400"
-          : "text-gray-500 enabled:hover:bg-brand-500/10 enabled:hover:text-brand-700 enabled:active:bg-brand-500/20 dark:text-gray-400 dark:enabled:hover:text-brand-300",
+          : isText
+            ? "text-gray-700 dark:text-gray-200"
+            : "text-gray-500 enabled:hover:bg-brand-500/10 enabled:hover:text-brand-700 enabled:active:bg-brand-500/20 dark:text-gray-400 dark:enabled:hover:text-brand-300",
         className,
       ].join(" ")}
     >
-      {copied ? (
+      {isText ? (
+        value || "—"
+      ) : copied ? (
         <Check className="h-3.5 w-3.5" aria-hidden="true" />
       ) : (
         <Copy className="h-3.5 w-3.5" aria-hidden="true" />

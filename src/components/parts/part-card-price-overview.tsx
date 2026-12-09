@@ -36,7 +36,7 @@ export default function PartCardPriceOverview({
     return (
         <section
             aria-labelledby={titleId}
-            className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700"
+            className="@container overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700"
         >
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 bg-gray-50/80 px-3 py-2 dark:border-gray-700 dark:bg-gray-800/35">
                 <h4
@@ -71,7 +71,7 @@ export default function PartCardPriceOverview({
                 </div>
             )}
 
-            <dl className="grid border-t border-gray-200 text-xs dark:border-gray-700 sm:grid-cols-2">
+            <dl className="grid border-t border-gray-200 text-xs dark:border-gray-700 @min-[22rem]:grid-cols-2">
                 {rows.map((row, index) => {
                     const isActive = activeLabel === row.label;
                     const isRightColumn = index % 2 === 1;
@@ -79,7 +79,7 @@ export default function PartCardPriceOverview({
                     return (
                         <div
                             key={row.label}
-                            className={`flex min-w-0 items-center justify-between gap-3 border-b border-gray-100 px-3 py-2 last:border-b-0 dark:border-gray-800 sm:last:border-b sm:[&:nth-last-child(-n+2)]:border-b-0 ${isRightColumn ? "sm:border-l sm:border-gray-200 sm:dark:border-gray-700" : ""
+                            className={`flex min-w-0 items-center justify-between gap-3 border-b border-gray-100 px-3 py-2 last:border-b-0 dark:border-gray-800 @min-[22rem]:last:border-b @min-[22rem]:[&:nth-last-child(-n+2)]:border-b-0 ${isRightColumn ? "@min-[22rem]:border-l @min-[22rem]:border-gray-200 @min-[22rem]:dark:border-gray-700" : ""
                                 } ${isActive
                                     ? "bg-brand-50/80 text-brand-800 dark:bg-brand-500/10 dark:text-brand-200"
                                     : row.kind === "threshold"

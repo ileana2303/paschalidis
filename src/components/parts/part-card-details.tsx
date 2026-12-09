@@ -1,6 +1,7 @@
 import { useId, useMemo, type ReactNode } from "react";
 import type { ICustomerInfo, IItem } from "@/lib/interface";
 import PartCardPriceOverview from "@/components/parts/part-card-price-overview";
+import CopyCodeButton from "@/components/ui/copy-code-button";
 import { getItemActivePriceLadderLabel } from "@/lib/utils/customer-price-tier";
 import { normalizeSearchItem } from "@/lib/utils/normalize-search-item";
 
@@ -16,9 +17,10 @@ interface DetailValueProps {
     label: string;
     children: ReactNode;
     accent?: "green" | "amber";
+    wrap?: boolean;
 }
 
-function DetailValue({ label, children, accent }: DetailValueProps) {
+function DetailValue({ label, children, accent, wrap = false }: DetailValueProps) {
     const valueColor = accent === "green"
         ? "text-emerald-700 dark:text-emerald-300"
         : accent === "amber"
@@ -28,8 +30,24 @@ function DetailValue({ label, children, accent }: DetailValueProps) {
     return (
         <div className="flex min-w-0 items-baseline justify-between gap-2 py-0.5">
             <dt className="shrink-0 text-[11px] text-gray-500 dark:text-gray-400">{label}</dt>
-            <dd className={`min-w-0 truncate text-right text-xs font-semibold tabular-nums ${valueColor}`}>
+            <dd className={`min-w-0 text-right text-xs font-semibold tabular-nums ${valueColor} ${wrap ? "whitespace-normal [overflow-wrap:anywhere]" : "truncate"}`}>
                 {children}
+            </dd>
+        </div>
+    );
+}
+
+function DetailCode({ label, code }: { label: string; code: string | null | undefined }) {
+    const value = String(code ?? "").trim();
+
+    return (
+        <div className="flex min-w-0 items-center justify-between gap-2 py-0.5">
+            <dt className="shrink-0 text-[11px] text-gray-500 dark:text-gray-400">{label}</dt>
+            <dd className="flex min-w-0 items-center gap-1">
+                <span className="min-w-0 whitespace-normal text-right text-xs font-semibold tabular-nums text-gray-900 [overflow-wrap:anywhere] dark:text-gray-100">
+                    {value || "—"}
+                </span>
+                {value && <CopyCodeButton code={value} />}
             </dd>
         </div>
     );
@@ -68,7 +86,7 @@ export default function PartCardDetails({
 
     return (
         <div className="px-3 pb-3 text-sm sm:px-4 sm:pb-4">
-            <div className="space-y-3 rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-900">
+            <div className="@container space-y-3 rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-900">
                 <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-gray-200 bg-gray-200 dark:border-gray-700 dark:bg-gray-700 sm:grid-cols-4">
                     {([
                         ["Σύνολο", item.TOTAL_AVAIL, ""],
@@ -85,10 +103,10 @@ export default function PartCardDetails({
                     ))}
                 </dl>
 
-                <div className={`grid gap-3 ${showPrices ? "lg:grid-cols-[minmax(0,1fr)_minmax(22rem,1fr)]" : ""}`}>
+                <div className={`grid grid-cols-1 gap-3 ${showPrices ? "@min-[46rem]:grid-cols-2" : ""}`}>
                     <section
                         aria-labelledby={detailsTitleId}
-                        className="overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700"
+                        className="@container overflow-hidden rounded-xl border border-gray-200 dark:border-gray-700"
                     >
                         <h4
                             id={detailsTitleId}
@@ -96,12 +114,13 @@ export default function PartCardDetails({
                         >
                             Στοιχεία &amp; Κίνηση
                         </h4>
-                        <div className="grid divide-y divide-gray-200 dark:divide-gray-700 sm:grid-cols-2 sm:divide-x sm:divide-y-0">
+                        <div className="grid divide-y divide-gray-200 dark:divide-gray-700 @min-[22rem]:grid-cols-2 @min-[22rem]:divide-x @min-[22rem]:divide-y-0">
                             <div className="divide-y divide-gray-100 dark:divide-gray-800">
                                 <DetailGroup title="Κωδικοί">
-                                    <DetailValue label="Κωδ. 2">{item.ITEM_CODE2 || "—"}</DetailValue>
-                                    <DetailValue label="Όμοιος">{item.ITEM_OMOIO || "—"}</DetailValue>
-                                    <DetailValue label="CODE1_0">{item.CODE1_0 || "—"}</DetailValue>
+                                    <DetailCode label="Κωδ. 2" code={item.ITEM_CODE2} />
+                                    <DetailCode label="Όμοιος" code={item.ITEM_OMOIO} />
+                                    <DetailCode label="CODE1_0" code={item.CODE1_0} />
+                                    <DetailValue label="Περιγραφή" wrap>{item.ITEM_DESCR?.trim() || "—"}</DetailValue>
                                 </DetailGroup>
                                 <DetailGroup title="Απόθεμα">
                                     <DetailValue label="Σε εξέλιξη">{item.ONGOING}</DetailValue>
@@ -131,7 +150,6 @@ export default function PartCardDetails({
 
                     {showPrices && (
                         <div className="min-w-0">
-                
                             <PartCardPriceOverview
                                 item={pricingItem}
                                 formatPrice={formatPrice}
