@@ -133,7 +133,7 @@ export default function AllBasketsClient() {
   const navigationTrdrRef = useRef<string | null>(null);
 
   const getBasketHref = useCallback(
-    (trdr: string) => `/basket?trdr=${encodeURIComponent(trdr)}`,
+    (trdr: string) => `/basket?trdr=${encodeURIComponent(trdr)}&from=all-baskets`,
     []
   );
 

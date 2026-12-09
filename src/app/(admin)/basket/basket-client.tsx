@@ -57,6 +57,10 @@ export default function BasketClient() {
     const router = useRouter();
     const searchParams = useSearchParams();
     const urlTrdr = String(searchParams.get("trdr") ?? "").trim();
+    const fromAllBaskets = searchParams.get("from") === "all-baskets";
+    const searchPartsHref = urlTrdr
+        ? `/search-parts?trdr=${encodeURIComponent(urlTrdr)}`
+        : "/search-parts";
     const customer = useCustomerStore((state) => state.customer);
     const setCustomer = useCustomerStore((state) => state.setCustomer);
     const clearCustomer = useCustomerStore((state) => state.clearCustomer);
@@ -628,7 +632,7 @@ export default function BasketClient() {
     };
 
     const handleAddMoreProducts = () => {
-        router.push(urlTrdr ? `/search-parts?trdr=${urlTrdr}` : "/search-parts");
+        router.push(searchPartsHref);
     };
 
     const customerName = selectedCustomer?.NAME ?? (urlTrdr ? `TRDR ${urlTrdr}` : "—");
@@ -638,8 +642,8 @@ export default function BasketClient() {
             <div className="shrink-0">
                 <PageBreadcrumb
                     pageTitle={`Καλάθι ${customerName}`}
-                    backHref={urlTrdr ? `/search-parts?trdr=${urlTrdr}` : "/search-parts"}
-                    backLabel="Επιστροφή στην αναζήτηση ανταλλακτικών"
+                    backHref={fromAllBaskets ? "/all-baskets" : searchPartsHref}
+                    backLabel={fromAllBaskets ? "Επιστροφή στα Καλάθια Πελατών" : "Επιστροφή στην αναζήτηση ανταλλακτικών"}
                 />
             </div>
 
