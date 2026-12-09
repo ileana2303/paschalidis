@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import type { ReactNode } from "react";
+import { useMemo, type ReactNode } from "react";
 import {
     Loader2,
     Receipt,
@@ -25,6 +25,7 @@ import {
     getBasketItemId,
     getBasketItemLineTotal,
     hasUnpricedBasketItem,
+    sortBasketItemsByNewest,
     UNPRICED_BASKET_NOTICE,
 } from "@/lib/utils/basket-helpers";
 import type { IBasket, IBasketItem, ICustomerInfo } from "@/lib/interface";
@@ -159,6 +160,7 @@ export default function CustomerOrderSummary({
         ? `/basket?trdr=${customer.TRDR}`
         : "/basket";
     const basketItems = basket?.items ?? [];
+    const sortedBasketItems = useMemo(() => sortBasketItemsByNewest(basket?.items), [basket?.items]);
     const selectedBasketItems =
         selectedItems != null
             ? basketItems.filter((item) => selectedItems.has(getBasketItemId(item)))
@@ -314,7 +316,7 @@ export default function CustomerOrderSummary({
 
             {!loading && customer && !error && (
                 <BasketLines
-                    items={basketItems}
+                    items={sortedBasketItems}
                     unitPriceLabel={getCustomerUnitPriceLabel(customer)}
                     selectedItems={selectedItems}
                     onToggleItem={isOnBasketPage ? undefined : onToggleItem}

@@ -1,7 +1,7 @@
 "use client";
 
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCustomerStore } from "@/stores/customerStore";
 import { hasInvoiceAfm } from "@/lib/customers/afm";
@@ -13,6 +13,7 @@ import {
     getBasketItemQty,
     hasUnpricedBasketItem,
     normalizeBasket,
+    sortBasketItemsByNewest,
     UNPRICED_BASKET_NOTICE,
 } from "@/lib/utils/basket-helpers";
 import {
@@ -530,6 +531,7 @@ export default function BasketClient() {
         selectedItems.has(getBasketItemId(item))
     ) ?? [];
     const basketItems = basket?.items ?? [];
+    const sortedBasketItems = useMemo(() => sortBasketItemsByNewest(basket?.items), [basket?.items]);
 
     const selectedTotal = selectedItemsList.reduce(
         (sum, item) => sum + getBasketItemLineTotal(item),
@@ -643,7 +645,7 @@ export default function BasketClient() {
 
             <div className="flex min-w-0 max-w-full flex-col gap-4 xl:min-h-0 xl:flex-1 xl:flex-row">
                 <BasketTable
-                    items={basketItems}
+                    items={sortedBasketItems}
                     unitPriceLabel={getCustomerUnitPriceLabel(selectedCustomer)}
                     selectedItems={selectedItems}
                     onToggleItem={toggleItem}

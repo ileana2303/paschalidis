@@ -1,4 +1,5 @@
 import type { BasketResponse, IBasket, IBasketItem } from "@/lib/interface";
+import { parseDateValue } from "@/lib/utils/date";
 import { parseSoftOneNumber } from "@/lib/utils/number";
 
 export function normalizeBasket(data: BasketResponse): IBasket {
@@ -6,6 +7,17 @@ export function normalizeBasket(data: BasketResponse): IBasket {
         items: data.rows ?? [],
         totalcount: data.totalcount ?? data.rows?.length ?? 0,
     };
+}
+
+export function sortBasketItemsByNewest(items: readonly IBasketItem[] = []): IBasketItem[] {
+    return items
+        .map((item) => ({
+            item,
+            timestamp: (parseDateValue(item.INS_DATE) ?? parseDateValue(item.MAX_INS_DATE))?.getTime()
+                ?? Number.MIN_SAFE_INTEGER,
+        }))
+        .sort((a, b) => b.timestamp - a.timestamp)
+        .map(({ item }) => item);
 }
 
 export function getBasketItemId(item: IBasketItem): string {
