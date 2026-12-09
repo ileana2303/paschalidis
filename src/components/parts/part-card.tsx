@@ -458,6 +458,7 @@ export default function PartResults({
                                 onChange={onRequestedPriceValueChange}
                                 onSubmit={onRequestPrice}
                                 submitting={isSubmittingRequestPrice || isAdding}
+                                allowApprovedEdits
                                 prominent
                             />
                         )}

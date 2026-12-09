@@ -16,6 +16,7 @@ interface RequestPriceBoxProps {
     prominent?: boolean;
     compact?: boolean;
     valueSlot?: boolean;
+    allowApprovedEdits?: boolean;
     className?: string;
 }
 
@@ -41,6 +42,7 @@ export default function RequestPriceBox({
     prominent = false,
     compact = false,
     valueSlot = false,
+    allowApprovedEdits = false,
     className = "",
 }: RequestPriceBoxProps) {
     const [isEditing, setIsEditing] = useState(false);
@@ -50,9 +52,9 @@ export default function RequestPriceBox({
     const isApproved = hasPriceRequest && status === "approved";
     const isPending = hasPriceRequest && status !== "approved" && status !== "rejected";
     const hasDisplayRequestedPrice =
-        isPending && requestedPrice != null && requestedPrice > 0;
+        (isPending || isApproved) && requestedPrice != null && requestedPrice > 0;
 
-    if (isApproved) {
+    if (isApproved && !allowApprovedEdits) {
         return null;
     }
 
@@ -74,17 +76,17 @@ export default function RequestPriceBox({
     };
 
     if (!isEditing) {
-        const buttonLabel = hasPriceRequest
-            ? isPending
+        const buttonLabel = isApproved
+            ? "Αλλαγή εγκεκριμένης τιμής"
+            : isPending
                 ? "Επεξεργασία αιτούμενης τιμής"
-                : "Νέο αίτημα τιμής"
-            : "Αίτημα τιμής";
+                : hasPriceRequest ? "Νέο αίτημα τιμής" : "Αίτημα τιμής";
 
         return (
             <button
                 type="button"
                 onClick={handleStartEditing}
-                title={compact ? buttonLabel : undefined}
+                title={compact || isApproved ? buttonLabel : undefined}
                 aria-label={compact ? buttonLabel : undefined}
                 className={`inline-flex items-center rounded-md transition focus-visible:outline-none focus-visible:ring-2 ${valueSlot ? "h-7 gap-1 px-1.5 py-0.5" : "gap-1.5 px-2 py-1"} ${prominent
                     ? "border border-amber-200 bg-amber-50/90 text-amber-700 hover:bg-amber-100 focus-visible:ring-amber-500/30 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-300 dark:hover:bg-amber-500/15"
@@ -106,11 +108,11 @@ export default function RequestPriceBox({
                     </span>
                 ) : !compact && (
                     <span className={prominent ? "text-[10px] font-semibold uppercase tracking-wide" : ""}>
-                        {hasPriceRequest
-                            ? isPending
+                        {isApproved
+                            ? "Εγκεκριμένη τιμή"
+                            : isPending
                                 ? "Αιτούμενη τιμή"
-                                : "Νέο αίτημα"
-                            : "Αίτημα τιμής"}
+                                : hasPriceRequest ? "Νέο αίτημα" : "Αίτημα τιμής"}
                     </span>
                 )}
                 {!valueSlot && !compact && hasDisplayRequestedPrice && (
