@@ -14,9 +14,8 @@ import Link from "next/link";
 import { useSearchPartsStore } from "@/stores/searchPartsStore";
 import { useCustomerStore } from "@/stores/customerStore";
 import { useAuthStore } from "@/stores/authStore";
-import type { ICustomerInfo, IItem } from "@/lib/interface";
+import type { IItem } from "@/lib/interface";
 import PartsSearchModal from "@/components/search/parts-search-modal";
-import CustomerSearchModal from "@/components/search/customer-search-modal";
 import SearchBar from "@/components/search/search-bar";
 import {
     SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS,
@@ -47,6 +46,9 @@ import type {
 } from "@/lib/part-insights";
 import { ArrowRight, UserSearch } from "@/lib/icons/lucide";
 import { normalizeBranchCode } from "@/lib/auth/branches";
+import { getSearchCustomerHref, getSearchPartsHref } from "@/lib/utils/search-parts-navigation";
+
+const EMPTY_ITEMS: IItem[] = [];
 
 export default function SearchPartsClient() {
     const canRequestPrice = useCan()("request-price");
@@ -54,28 +56,32 @@ export default function SearchPartsClient() {
 
     const search = useSearchPartsStore((state) => state.searchTerm);
     const setSearch = useSearchPartsStore((state) => state.setSearchTerm);
-    const items = useSearchPartsStore((state) => state.items);
+    const storedItems = useSearchPartsStore((state) => state.items);
     const setItems = useSearchPartsStore((state) => state.setItems);
     const hasSearched = useSearchPartsStore((state) => state.hasSearched);
     const setHasSearched = useSearchPartsStore((state) => state.setHasSearched);
     const searchStateTrdr = useSearchPartsStore((state) => state.trdr);
     const setSearchStateTrdr = useSearchPartsStore((state) => state.setTrdr);
     const clearSearchPartsState = useSearchPartsStore((state) => state.clearState);
-    const customer = useCustomerStore((state) => state.customer);
+    const storedCustomer = useCustomerStore((state) => state.customer);
     const setCustomer = useCustomerStore((state) => state.setCustomer);
     const clearCustomer = useCustomerStore((state) => state.clearCustomer);
     const user = useAuthStore((state) => state.user);
 
     const router = useRouter();
     const searchParams = useSearchParams();
+    const urlPart = searchParams.get("part")?.trim() ?? "";
+    const urlTrdr = searchParams.get("trdr")?.trim() ?? "";
+    const storedCustomerTrdr = String(storedCustomer?.TRDR ?? "").trim();
+    const customer = !urlTrdr || urlTrdr === storedCustomerTrdr ? storedCustomer : null;
+    const activeTrdr = (urlTrdr || storedCustomerTrdr) || null;
+    const items = searchStateTrdr === activeTrdr ? storedItems : EMPTY_ITEMS;
 
     const modalInputRef = useRef<HTMLInputElement>(null);
-    const customerModalInputRef = useRef<HTMLInputElement>(null);
     const resultsContainerRef = useRef<HTMLDivElement>(null);
     const searchInputRef = useRef<HTMLInputElement>(null);
-    const pendingScopedNavigationRef = useRef(false);
+    const leavingForCustomerSearchRef = useRef(false);
     const lastUrlPartSearchRef = useRef<string | null>(null);
-    const customerHydrationAttemptedRef = useRef<Set<string>>(new Set());
     const partInsightsRequestIdRef = useRef(0);
     useLayoutEffect(() => {
         clearSearchPartsState();
@@ -104,7 +110,7 @@ export default function SearchPartsClient() {
     >({ loading: false, error: "", data: null });
 
     const pageController = useSearchPartsPageController({
-        customer,
+        trdr: activeTrdr,
         search,
         setSearch,
         setItems,
@@ -114,25 +120,17 @@ export default function SearchPartsClient() {
     const {
         modalSearch,
         setModalSearch,
-        customerModalSearch,
-        setCustomerModalSearch,
-        customerResults,
+        activeSearch,
         loading,
-        customerModalLoading,
-        customerModalHasSearched,
-        customerModalError,
         isSearchModalOpen,
         closeSearchModal,
-        isCustomerModalOpen,
-        closeCustomerModal,
         handleOpenSearchModal,
-        handleOpenCustomerModal,
         invalidateSearchResults,
         runSearch: runPageDirectSearch,
         handleSearch: runPageSearch,
         handleModalSearch: runPageModalSearch,
-        handleCustomerModalSearch,
     } = pageController;
+    const customerSearchHref = getSearchCustomerHref(hasSearched ? activeSearch : urlPart || search);
 
     const basketController = useSearchPartsBasketController({
         customer,
@@ -239,28 +237,24 @@ export default function SearchPartsClient() {
     };
 
     useEffect(() => {
-        const urlPart = String(searchParams.get("part") ?? "").trim();
+        if (!storesReady || leavingForCustomerSearchRef.current) return;
 
         if (!urlPart) {
             lastUrlPartSearchRef.current = null;
             return;
         }
 
-        const urlTrdr = String(searchParams.get("trdr") ?? "").trim();
-        const customerTrdr = String(customer?.TRDR ?? "").trim();
-        const effectiveTrdr = urlTrdr || customerTrdr || null;
-        const searchKey = [effectiveTrdr, urlPart].join("|");
+        const searchKey = JSON.stringify([activeTrdr, urlPart]);
 
         if (lastUrlPartSearchRef.current === searchKey) {
             return;
         }
 
         lastUrlPartSearchRef.current = searchKey;
-        pendingScopedNavigationRef.current = Boolean(urlTrdr);
         setResultsTextFilter("");
         prepareResultsForSearch();
 
-        void runPageDirectSearch(urlPart, effectiveTrdr).then((hasRunSearch) => {
+        void runPageDirectSearch(urlPart, activeTrdr).then((hasRunSearch) => {
             if (!hasRunSearch) {
                 return;
             }
@@ -273,10 +267,11 @@ export default function SearchPartsClient() {
             });
         });
     }, [
-        customer?.TRDR,
+        activeTrdr,
         prepareResultsForSearch,
         runPageDirectSearch,
-        searchParams,
+        storesReady,
+        urlPart,
     ]);
 
     useEffect(() => {
@@ -292,109 +287,63 @@ export default function SearchPartsClient() {
     }, []);
 
     useEffect(() => {
-        if (!storesReady) {
+        if (!storesReady || leavingForCustomerSearchRef.current) {
             return;
         }
 
-        const persistedCustomer = useCustomerStore.getState().customer;
-        if (persistedCustomer) {
-            setCustomer(persistedCustomer);
+        if (storedCustomerTrdr && !urlTrdr) {
+            router.replace(getSearchPartsHref(storedCustomerTrdr, urlPart));
         }
-    }, [setCustomer, storesReady]);
+    }, [router, storedCustomerTrdr, storesReady, urlPart, urlTrdr]);
 
     useEffect(() => {
-        if (!storesReady || !hasMounted) {
+        if (!storesReady || !urlTrdr || storedCustomerTrdr === urlTrdr || leavingForCustomerSearchRef.current) {
             return;
         }
 
-        const customerTrdr = String(customer?.TRDR ?? "").trim();
-        const urlTrdr = String(searchParams.get("trdr") ?? "").trim();
+        let cancelled = false;
 
-        if (customerTrdr && !urlTrdr) {
-            pendingScopedNavigationRef.current = true;
-            router.replace(`/search-parts?trdr=${customerTrdr}`);
-            return;
-        }
-
-        if (urlTrdr) {
-            pendingScopedNavigationRef.current = false;
-        }
-    }, [customer?.TRDR, hasMounted, router, searchParams, storesReady]);
-
-    useEffect(() => {
-        if (!storesReady) {
-            return;
-        }
-
-        const urlTrdr = String(searchParams.get("trdr") ?? "").trim();
-
-        if (!urlTrdr) {
-            return;
-        }
-
-        if (customerHydrationAttemptedRef.current.has(urlTrdr)) {
-            return;
-        }
-
-        customerHydrationAttemptedRef.current.add(urlTrdr);
-
-        void fetchCustomerByTrdr({
-            trdr: urlTrdr,
-            name: customer?.NAME,
-        })
+        void fetchCustomerByTrdr({ trdr: urlTrdr })
             .then((resolvedCustomer) => {
-                if (String(resolvedCustomer.TRDR ?? "").trim() !== urlTrdr) {
+                if (cancelled || leavingForCustomerSearchRef.current ||
+                    String(resolvedCustomer.TRDR ?? "").trim() !== urlTrdr) {
                     return;
                 }
 
                 setCustomer(resolvedCustomer);
-                setSearchStateTrdr(urlTrdr);
             })
-            .catch(() => {
-                customerHydrationAttemptedRef.current.delete(urlTrdr);
-            });
-    }, [
-        customer?.NAME,
-        customer?.TRDR,
-        fetchCustomerByTrdr,
-        searchParams,
-        setCustomer,
-        setSearchStateTrdr,
-        storesReady,
-    ]);
+            .catch(() => undefined);
+
+        return () => { cancelled = true; };
+    }, [fetchCustomerByTrdr, setCustomer, storedCustomerTrdr, storesReady, urlTrdr]);
 
     useEffect(() => {
-        if (!storesReady) {
+        if (!storesReady || urlPart || leavingForCustomerSearchRef.current) {
             return;
         }
 
-        const customerTrdr = String(customer?.TRDR ?? "").trim() || null;
-        const snapshotTrdr = String(searchStateTrdr ?? "").trim() || null;
-
-        if (customerTrdr === snapshotTrdr) {
+        if (activeTrdr === searchStateTrdr) {
             return;
         }
-
-        const activeSearch = search.trim();
-        const shouldRepeatSearch = hasSearched && activeSearch.length > 0;
 
         invalidateSearchResults();
         resetScopedSearchState({ resetScroll: true });
-        setSearchStateTrdr(customerTrdr);
+        setSearchStateTrdr(activeTrdr);
 
-        if (shouldRepeatSearch) {
-            void runPageDirectSearch(activeSearch, customerTrdr);
+        if (hasSearched && activeSearch) {
+            void runPageDirectSearch(activeSearch, activeTrdr);
         }
     }, [
-        customer?.TRDR,
+        activeSearch,
+        activeTrdr,
         hasSearched,
         invalidateSearchResults,
         resetScopedSearchState,
         runPageDirectSearch,
-        search,
         searchStateTrdr,
         setSearchStateTrdr,
         storesReady,
+        urlPart,
     ]);
 
     useEffect(() => {
@@ -410,17 +359,10 @@ export default function SearchPartsClient() {
     }, [isSearchModalOpen]);
 
     useEffect(() => {
-        if (isCustomerModalOpen) {
-            customerModalInputRef.current?.focus();
-        }
-    }, [isCustomerModalOpen]);
-
-    useEffect(() => {
         const handleEnterShortcut = (event: KeyboardEvent) => {
             if (
                 event.key !== "Enter" ||
-                isSearchModalOpen ||
-                isCustomerModalOpen
+                isSearchModalOpen
             ) {
                 return;
             }
@@ -449,42 +391,15 @@ export default function SearchPartsClient() {
         };
     }, [
         handleOpenSearchModal,
-        isCustomerModalOpen,
         isSearchModalOpen,
     ]);
 
-    const handleCustomerSelect = (selectedCustomer: ICustomerInfo) => {
-        const activeSearch = search.trim();
-        const shouldRepeatSearch = hasSearched && activeSearch.length > 0;
-
-        pendingScopedNavigationRef.current = true;
-        setCustomer(selectedCustomer);
-        invalidateSearchResults();
-        setSearchStateTrdr(String(selectedCustomer.TRDR).trim() || null);
-        setModalSearch("");
-        resetScopedSearchState({ resetScroll: true });
-        closeCustomerModal();
-        router.replace(`/search-parts?trdr=${selectedCustomer.TRDR}`);
-
-        if (shouldRepeatSearch) {
-            void runPageDirectSearch(activeSearch, String(selectedCustomer.TRDR).trim() || null);
-        }
-    };
-
     const handleClearCustomer = () => {
-        const activeSearch = search.trim();
-        const shouldRepeatSearch = hasSearched && activeSearch.length > 0;
-
-        pendingScopedNavigationRef.current = false;
-        clearCustomer();
+        leavingForCustomerSearchRef.current = true;
         invalidateSearchResults();
-        setSearchStateTrdr(null);
-        resetScopedSearchState({ resetScroll: true });
-        router.replace("/search-parts");
-
-        if (shouldRepeatSearch) {
-            void runPageDirectSearch(activeSearch, null);
-        }
+        handleClosePartInsights();
+        clearCustomer();
+        router.replace(customerSearchHref);
     };
 
     // After a successful order the previous parts search is no longer useful:
@@ -500,10 +415,8 @@ export default function SearchPartsClient() {
         resetScopedSearchState({ resetScroll: true });
         handleClosePartInsights();
 
-        if (searchParams.get("part")) {
-            router.replace(
-                customerTrdr ? `/search-parts?trdr=${customerTrdr}` : "/search-parts"
-            );
+        if (urlPart) {
+            router.replace(getSearchPartsHref(customerTrdr));
         }
     }, [
         clearSearchPartsState,
@@ -512,7 +425,7 @@ export default function SearchPartsClient() {
         invalidateSearchResults,
         resetScopedSearchState,
         router,
-        searchParams,
+        urlPart,
         setSearchStateTrdr,
     ]);
 
@@ -559,7 +472,7 @@ export default function SearchPartsClient() {
                 <div className="shrink-0">
                     <PageBreadcrumb
                         pageTitle="Αναζήτηση Ανταλλακτικών"
-                        {...(customer ? { backHref: "/search-customer", backLabel: "Επιστροφή στην αναζήτηση πελατών" } : {})}
+                        {...(customer ? { backHref: customerSearchHref, backLabel: "Επιστροφή στην αναζήτηση πελατών" } : {})}
                     />
                 </div>
             )}
@@ -595,7 +508,7 @@ export default function SearchPartsClient() {
 
                                 {!customer && (
                                     <Link
-                                        href="/search-customer"
+                                        href={customerSearchHref}
                                         className="group mt-3 flex w-full items-center gap-2.5 rounded-lg border border-dashed border-gray-200 bg-white px-3.5 py-2.5 text-left transition hover:border-gray-300 hover:bg-gray-50/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/20 dark:border-gray-800 dark:bg-white/[0.02] dark:hover:border-gray-700 dark:hover:bg-white/[0.04]"
                                     >
                                         <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white text-gray-400 ring-1 ring-gray-200 transition group-hover:text-brand-500 dark:bg-gray-900 dark:ring-gray-800 dark:group-hover:text-brand-400">
@@ -734,7 +647,6 @@ export default function SearchPartsClient() {
                             fitContentWhenStacked
                             wideLayoutBreakpoint="xl"
                             onClearCustomer={handleClearCustomer}
-                            onOpenCustomerModal={handleOpenCustomerModal}
                         />
                     </div>
                 )}
@@ -748,20 +660,6 @@ export default function SearchPartsClient() {
                 onSearchValueChange={setModalSearch}
                 onSearch={handleModalSearch}
                 loading={loading}
-            />
-
-            <CustomerSearchModal
-                isOpen={isCustomerModalOpen}
-                onClose={closeCustomerModal}
-                inputRef={customerModalInputRef}
-                searchValue={customerModalSearch}
-                onSearchValueChange={setCustomerModalSearch}
-                onSearch={handleCustomerModalSearch}
-                loading={customerModalLoading}
-                error={customerModalError}
-                results={customerResults}
-                hasSearched={customerModalHasSearched}
-                onSelectCustomer={handleCustomerSelect}
             />
 
             <Modal

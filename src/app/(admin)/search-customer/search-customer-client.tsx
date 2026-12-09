@@ -4,13 +4,15 @@ import PageBreadcrumb from "@/components/template-components/common/PageBreadCru
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useCustomerStore } from "@/stores/customerStore";
 import { useCustomerSearchStore } from "@/stores/customerSearchStore";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import SearchBar from "@/components/search/search-bar";
 import { SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS } from "@/components/search/search-layout";
 import CustomerResults from "@/components/customer/customer-results";
 import { useSearchCustomersMutation } from "@/hooks/queries/useApiMutations";
 import CreateRetailCustomerModal from "@/components/customer/create-retail-customer-modal";
 import { ArrowRight, Plus } from "@/lib/icons/lucide";
+import type { ICustomerInfo } from "@/lib/interface";
+import { getSearchPartsHref } from "@/lib/utils/search-parts-navigation";
 
 export default function SearchCustomerClient() {
     const [loading, setLoading] = useState(false);
@@ -25,8 +27,14 @@ export default function SearchCustomerClient() {
     const clearSearchState = useCustomerSearchStore((state) => state.clearSearchState);
     const setCustomer = useCustomerStore((state) => state.setCustomer);
     const router = useRouter();
+    const part = useSearchParams().get("part") ?? "";
     const searchInputRef = useRef<HTMLInputElement>(null);
     const searchCustomersMutation = useSearchCustomersMutation();
+
+    const handleSelectCustomer = (customer: ICustomerInfo) => {
+        setCustomer(customer);
+        router.push(getSearchPartsHref(String(customer.TRDR), part));
+    };
 
     useLayoutEffect(() => {
         clearSearchState();
@@ -124,10 +132,7 @@ export default function SearchCustomerClient() {
 
                         <CustomerResults
                             customers={customers}
-                            onSelectCustomer={(customer) => {
-                                setCustomer(customer);
-                                router.push(`/search-parts?trdr=${customer.TRDR}`);
-                            }}
+                            onSelectCustomer={handleSelectCustomer}
                         />
 
                         {hasSearched && !loading && customers.length === 0 && (
@@ -143,9 +148,8 @@ export default function SearchCustomerClient() {
                 <CreateRetailCustomerModal
                     onClose={() => setIsCreateRetailOpen(false)}
                     onCreated={(customer) => {
-                        setCustomer(customer);
                         setIsCreateRetailOpen(false);
-                        router.push(`/search-parts?trdr=${customer.TRDR}`);
+                        handleSelectCustomer(customer);
                     }}
                 />
             )}

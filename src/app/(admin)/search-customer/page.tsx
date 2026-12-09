@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import SearchCustomerClient from "./search-customer-client";
 
 const title = "Αναζήτηση Πελατών";
@@ -8,5 +9,9 @@ export const metadata: Metadata = {
 };
 
 export default function SearchCustomerPage() {
-    return <SearchCustomerClient />;
+    return (
+        <Suspense fallback={null}>
+            <SearchCustomerClient />
+        </Suspense>
+    );
 }
