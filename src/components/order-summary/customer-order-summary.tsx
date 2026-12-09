@@ -24,9 +24,8 @@ import SummaryTextareaField from "@/components/ui/summary-panel/summary-textarea
 import {
     getBasketItemId,
     getBasketItemLineTotal,
-    hasUnpricedBasketItem,
+    getOrderableBasketItems,
     sortBasketItemsByNewest,
-    UNPRICED_BASKET_NOTICE,
 } from "@/lib/utils/basket-helpers";
 import type { IBasket, IBasketItem, ICustomerInfo } from "@/lib/interface";
 import { hasInvoiceAfm } from "@/lib/customers/afm";
@@ -161,17 +160,14 @@ export default function CustomerOrderSummary({
         : "/basket";
     const basketItems = basket?.items ?? [];
     const sortedBasketItems = useMemo(() => sortBasketItemsByNewest(basket?.items), [basket?.items]);
-    const selectedBasketItems =
-        selectedItems != null
-            ? basketItems.filter((item) => selectedItems.has(getBasketItemId(item)))
-            : basketItems;
+    const selectedBasketItems = getOrderableBasketItems(basketItems)
+        .filter((item) => selectedItems == null || selectedItems.has(getBasketItemId(item)));
     const summaryTotal =
         selectedItems == null && selectedTotal != null
             ? selectedTotal
             : getBasketItemsTotal(selectedBasketItems);
 
-    const hasUnpricedSelection = hasUnpricedBasketItem(selectedBasketItems);
-    const sendDisabled = sendingOrder || selectedBasketItems.length === 0 || hasUnpricedSelection;
+    const sendDisabled = sendingOrder || selectedBasketItems.length === 0;
 
     const handleOpenBasketLineItem = (item: IBasketItem) => {
         const partSearch = String(
@@ -239,11 +235,6 @@ export default function CustomerOrderSummary({
             footer={
                 onSendOrder ? (
                     <div className="space-y-3">
-                        {hasUnpricedSelection && (
-                            <SummaryPanelMessage tone="warning" className="!mt-0">
-                                <p role="status">{UNPRICED_BASKET_NOTICE}</p>
-                            </SummaryPanelMessage>
-                        )}
                         <SummaryPrimaryAction
                             label="Αποστολή Παραγγελίας"
                             loading={sendingOrder}

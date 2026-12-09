@@ -187,7 +187,7 @@ export const useSubmitSupplierBasketOrderMutation = () =>
 
 export const useFetchBasketItemsMutation = () =>
     useMutation({
-        mutationFn: (trdr: string) => fetchBasketItems(trdr),
+        mutationFn: fetchBasketItems,
     });
 
 export const useFetchAllClientBasketsMutation = () =>

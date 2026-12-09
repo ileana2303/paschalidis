@@ -188,7 +188,6 @@ export default function PartResults({
     const basketQuantity = basketItem != null
         ? Math.max(1, getBasketItemQty(basketItem))
         : null;
-    // The basket can only hold what the user's own branch has in stock.
     const availableStock = Math.max(0, Math.floor(storeStock));
     const isOutOfStock = availableStock <= 0;
     const hasUnsavedBasketQuantity = basketQuantity != null && qty !== basketQuantity;
@@ -202,14 +201,10 @@ export default function PartResults({
         basketItem != null &&
         !hasUnsavedBasketQuantity &&
         !hasUnsavedBasketPrice;
-    const needsStock = basketItem == null || hasUnsavedBasketQuantity;
-    const hasNoBasketPrice = (basketItem == null || hasUnsavedBasketPrice) && discountedUnitPrice <= 0;
     const isBasketActionDisabled =
         isAdding ||
         isSubmittingRequestPrice ||
         isBasketActionMuted ||
-        (needsStock && isOutOfStock) ||
-        hasNoBasketPrice ||
         hasInvalidDiscount;
     const basketActionLabel = isAdding
         ? basketItem != null
@@ -217,13 +212,9 @@ export default function PartResults({
             : "Προσθήκη..."
         : isBasketActionMuted
             ? "Στο καλάθι"
-            : needsStock && isOutOfStock
-                ? "Χωρίς απόθεμα"
-                : hasNoBasketPrice
-                    ? "Χωρίς τιμή"
-                    : basketItem != null
-                        ? "Ενημέρωση"
-                        : "Προσθήκη";
+            : basketItem != null
+                ? "Ενημέρωση"
+                : "Προσθήκη";
 
     const basketActionClassName = isBasketActionMuted
         ? "group inline-flex h-8 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg border border-green-200 bg-green-50 px-3 text-xs font-semibold text-green-700 transition disabled:cursor-not-allowed disabled:opacity-70 dark:border-green-500/20 dark:bg-green-500/10 dark:text-green-300"
@@ -542,7 +533,7 @@ export default function PartResults({
                                     Ποσότητα
                                 </span>
                                 <span
-                                    className={`text-[10px] font-medium tabular-nums ${isOutOfStock
+                                    className={`text-[10px] font-medium tabular-nums ${qty > availableStock
                                         ? "text-red-600 dark:text-red-400"
                                         : "text-gray-400 dark:text-gray-500"}`}
                                 >
@@ -555,8 +546,6 @@ export default function PartResults({
                             <QuantityControl
                                 value={qty}
                                 onChange={onQuantityChange}
-                                max={Math.max(1, availableStock)}
-                                disabled={isOutOfStock}
                                 size="sm"
                             />
                         </div>
@@ -565,9 +554,6 @@ export default function PartResults({
                             type="button"
                             onClick={onAddToBasket}
                             disabled={isBasketActionDisabled}
-                            title={needsStock && isOutOfStock && !isBasketActionMuted
-                                ? "Το είδος δεν έχει απόθεμα στο κατάστημά σας"
-                                : undefined}
                             className={basketActionClassName}
                         >
                             {isAdding ? (

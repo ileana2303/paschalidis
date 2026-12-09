@@ -1,18 +1,23 @@
 import { getSaldocSeriesByBranchCode } from "@/lib/auth/branches";
 import { hasInvoiceAfm } from "@/lib/customers/afm";
 import { findCustomerByTrdr } from "@/lib/customers/find-customer-by-trdr";
-import { getSoftOneClientID } from "@/lib/softone";
+import type { IBasketItem } from "@/lib/interface";
+import { getSoftOneClientID, parseJsonWithEncodingFallback } from "@/lib/softone";
+import { getBasketItemEffectivePrice } from "@/lib/utils/basket-helpers";
+import { parseSoftOneNumber } from "@/lib/utils/number";
 import { linkBasketRowsToDocument } from "../shared/link-basket-to-document";
 import {
     normalizeOrderLines,
     requireAppUserId,
     requireLines,
     requireRawItems,
+    type OrderLine,
     type RawOrderItem,
 } from "../shared/lines";
 import { postSetDataDocument } from "../shared/post-setdata";
 import { jsonSafeNumber, resolveIsoDate, uniqueBasketIds } from "../validation";
 import { buildBasketPayload } from "./build-basket-payload";
+import { fetchBasketStock, fetchCustomerBasket } from "./basket-availability";
 import {
     BASKET_ENDPOINT_ENV_KEY,
     BASKET_LOG_LABEL,
@@ -89,6 +94,44 @@ function requireUsername(value: unknown) {
     return username;
 }
 
+async function validateBasketAvailability(
+    clientID: string,
+    trdr: number,
+    branch: number,
+    lines: OrderLine[]
+) {
+    const response = await fetchCustomerBasket(clientID, String(trdr));
+    if (!response.ok) throw new Error("Δεν ήταν δυνατός ο έλεγχος του καλαθιού.");
+
+    const data = await parseJsonWithEncodingFallback(response) as { success?: boolean; rows?: IBasketItem[] };
+    if (data?.success === false || !Array.isArray(data?.rows)) {
+        throw new Error("Δεν ήταν δυνατός ο έλεγχος του καλαθιού.");
+    }
+
+    const rowsById = new Map(data.rows.map((row) => [String(row.BASKETID).trim(), row]));
+    const selectedRows = [];
+    const requestedQty = new Map<number, number>();
+    for (const line of lines) {
+        const row = rowsById.get(line.basketId);
+        const storedQty = parseSoftOneNumber(row?.TOTAL_QTY ?? row?.QTY ?? row?.BASKET_QTY);
+        if (!row || Number(row.MTRL) !== line.mtrl || storedQty !== line.qty ||
+            Math.abs(getBasketItemEffectivePrice(row) - line.price) > 0.0001) {
+            throw new Error("Το καλάθι έχει αλλάξει. Ανανεώστε το πριν από την υποβολή.");
+        }
+        rowsById.delete(line.basketId);
+        selectedRows.push(row);
+        requestedQty.set(line.mtrl, (requestedQty.get(line.mtrl) ?? 0) + line.qty);
+    }
+
+    const stock = await fetchBasketStock(clientID, selectedRows, String(branch));
+    for (const [mtrl, qty] of requestedQty) {
+        const available = stock.get(mtrl);
+        if (available == null || qty > available) {
+            throw new Error(`Μη επιβεβαιωμένο ή ανεπαρκές απόθεμα για το είδος MTRL ${mtrl}. Ανανεώστε το καλάθι.`);
+        }
+    }
+}
+
 /**
  * Καλάθι Πελάτη: one setData document for the whole basket, then a single
  * MASS_DELETE / LINK_S1 for every basket row it contained.
@@ -144,6 +187,8 @@ export async function submitBasketOrder(body: BasketOrderRequestBody) {
     if (!customerTrdr) {
         throw new Error('Λείπει ο πελάτης (TRDR) της παραγγελίας.');
     }
+
+    await validateBasketAvailability(sqlClientID, customerTrdr, branch, lines);
 
     if (receiptType === "invoice") {
         const customer = await findCustomerByTrdr(sqlClientID, String(customerTrdr), body.customerName);

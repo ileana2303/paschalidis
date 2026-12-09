@@ -3,10 +3,9 @@ import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
 import {
     getSoftOneClientID,
     parseJsonWithEncodingFallback,
-    postSoftOne,
 } from "@/lib/softone";
+import { fetchBasketStock, fetchCustomerBasket } from "@/lib/orders/customer-basket/basket-availability";
 import type {
-    BasketItemsPayload,
     BasketItemsRoutePayload,
     BasketResponse,
     IBasketItem,
@@ -163,15 +162,7 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        const payload: BasketItemsPayload = {
-            service: "SqlData",
-            clientID,
-            appId: "1305",
-            SqlName: "BASKET_OUT",
-            TRDR: normalizedTrdr,
-        };
-
-        const response = await postSoftOne(payload);
+        const response = await fetchCustomerBasket(clientID, normalizedTrdr);
 
         if (!response.ok) {
             const errorText = await response.text();
@@ -217,6 +208,13 @@ export async function POST(req: NextRequest) {
         const rows = sourceRows.map((row, index) =>
             mapRowToBasketItem(row, normalizedTrdr, index)
         );
+        const stockBranch = String(body.stockBranch ?? "").trim();
+        if (/^\d+$/.test(stockBranch) && rows.length) {
+            const stock = await fetchBasketStock(clientID, rows, stockBranch);
+            for (const row of rows) {
+                row.orderStock = { branch: stockBranch, available: stock.get(Number(row.MTRL)) ?? null };
+            }
+        }
 
         const data: BasketResponse = {
             success: true,

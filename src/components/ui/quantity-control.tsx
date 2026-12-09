@@ -9,7 +9,6 @@ export interface QuantityControlProps {
     value: number;
     onChange: (nextValue: number) => void;
     min?: number;
-    max?: number;
     step?: number;
     disabled?: boolean;
     displayZeroAsEmpty?: boolean;
@@ -57,11 +56,8 @@ function normalizeBoundary(value: number | undefined, fallback: number) {
     return Math.floor(value);
 }
 
-function clampQuantity(value: number, min: number, max?: number) {
-    const integerValue = Number.isFinite(value) ? Math.floor(value) : min;
-    const minBoundedValue = Math.max(min, integerValue);
-
-    return max == null ? minBoundedValue : Math.min(max, minBoundedValue);
+function normalizeQuantity(value: number, min: number) {
+    return Number.isFinite(value) ? Math.max(min, Math.floor(value)) : min;
 }
 
 function formatInputValue(value: number, displayZeroAsEmpty: boolean) {
@@ -76,7 +72,6 @@ export default function QuantityControl({
     value,
     onChange,
     min = 1,
-    max,
     step = 1,
     disabled = false,
     displayZeroAsEmpty = false,
@@ -90,13 +85,9 @@ export default function QuantityControl({
     onBlur,
 }: QuantityControlProps) {
     const normalizedMin = normalizeBoundary(min, 1);
-    const normalizedMax =
-        max == null
-            ? undefined
-            : Math.max(normalizedMin, normalizeBoundary(max, normalizedMin));
     const normalizedStep = Math.max(1, normalizeBoundary(step, 1));
 
-    const boundedValue = clampQuantity(value, normalizedMin, normalizedMax);
+    const boundedValue = normalizeQuantity(value, normalizedMin);
     const formattedBoundedValue = formatInputValue(
         boundedValue,
         displayZeroAsEmpty
@@ -115,21 +106,14 @@ export default function QuantityControl({
     const sizeClasses = SIZE_CLASSES[size];
 
     const currentQuantity = inputValue.trim()
-        ? clampQuantity(Number(inputValue), normalizedMin, normalizedMax)
+        ? normalizeQuantity(Number(inputValue), normalizedMin)
         : normalizedMin <= 0
             ? 0
             : boundedValue;
 
     const canDecrement = !disabled && currentQuantity > normalizedMin;
-    const canIncrement =
-        !disabled && (normalizedMax == null || currentQuantity < normalizedMax);
-
     const commitQuantity = (nextValue: number) => {
-        const nextQuantity = clampQuantity(
-            nextValue,
-            normalizedMin,
-            normalizedMax
-        );
+        const nextQuantity = normalizeQuantity(nextValue, normalizedMin);
 
         setInputValue(formatInputValue(nextQuantity, displayZeroAsEmpty));
 
@@ -248,7 +232,7 @@ export default function QuantityControl({
                 type="button"
                 onMouseDown={(event) => event.preventDefault()}
                 onClick={() => handleStepChange(1)}
-                disabled={!canIncrement}
+                disabled={disabled}
                 aria-label={incrementLabel}
                 className={buttonClassName}
             >

@@ -3,6 +3,7 @@ import type {
     BasketAllResponse,
     BasketAllRoutePayload,
     BasketInRoutePayload,
+    BasketItemsRoutePayload,
     BasketMassDeleteRoutePayload,
     BasketRequestPriceRoutePayload,
     BasketResponse,
@@ -16,6 +17,7 @@ import { httpClient } from "@/lib/http/client";
 import type { BasketOrderRequestBody } from "@/lib/orders/customer-basket/submit-basket-order";
 import { getBasketItemEffectivePrice } from "@/lib/utils/basket-helpers";
 import { getBasketDiscountOriginalPrice } from "@/lib/utils/basket-discount-display";
+import { parsePositiveNumber } from "@/lib/utils/number";
 
 // PAYMENT / TRUCKS / SHIPKIND / SOCASH / SERIES are decided server-side in
 // lib/orders/customer-basket/basket-constants.ts - the UI only sends who and what.
@@ -52,15 +54,13 @@ function asNonNegativeNumber(value: unknown): number | undefined {
 }
 
 function getBasketSubmitQty(item: BasketSubmitRoutePayload["items"][number]) {
-    return asPositiveNumber(
+    return parsePositiveNumber(
         firstDefined(item.QTY, item.TOTAL_QTY, item.BASKET_QTY)
-    );
+    ) ?? undefined;
 }
 
-export async function fetchBasketItems(trdr: string): Promise<BasketResponse> {
-    const { data } = await httpClient.post<BasketResponse>("/api/basket/items", {
-        trdr,
-    });
+export async function fetchBasketItems(params: BasketItemsRoutePayload): Promise<BasketResponse> {
+    const { data } = await httpClient.post<BasketResponse>("/api/basket/items", params);
 
     if (!data.success) {
         throw new Error(data.message ?? 'Αποτυχία φόρτωσης καλαθιού.');

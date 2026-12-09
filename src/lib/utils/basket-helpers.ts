@@ -42,8 +42,7 @@ export function getBasketItemName(item: IBasketItem): string {
 }
 
 export function getBasketItemQty(item: IBasketItem): number {
-    const qty = Number(item.QTY ?? 0);
-    return Number.isFinite(qty) ? qty : 0;
+    return parseSoftOneNumber(item.QTY) ?? 0;
 }
 
 function getFiniteNumber(value: unknown): number | null {
@@ -102,12 +101,21 @@ export function getBasketItemLineTotal(item: IBasketItem): number {
     return getBasketItemEffectivePrice(item) * getBasketItemQty(item);
 }
 
-export function hasUnpricedBasketItem(items: IBasketItem[]): boolean {
-    return items.some((item) => getBasketItemEffectivePrice(item) <= 0);
+export function getBasketItemOrderIssue(item: IBasketItem, branch?: string): string | null {
+    if (getBasketItemEffectivePrice(item) <= 0) return "Χωρίς τιμή";
+
+    const stock = item.orderStock;
+    if (stock?.available == null || (branch != null && stock.branch !== branch)) {
+        return "Μη επιβεβαιωμένο απόθεμα";
+    }
+    const qty = getBasketItemQty(item);
+    if (qty <= 0) return "Μη έγκυρη ποσότητα";
+    return qty > stock.available ? `Ανεπαρκές απόθεμα (διαθ. ${stock.available})` : null;
 }
 
-export const UNPRICED_BASKET_NOTICE =
-    "Αφαιρέστε ή αποεπιλέξτε τα είδη με μηδενική τιμή για να μπορέσετε να στείλετε την παραγγελία του πελάτη.";
+export function getOrderableBasketItems(items: readonly IBasketItem[], branch?: string) {
+    return items.filter((item) => getBasketItemOrderIssue(item, branch) == null);
+}
 
 export function getBasketItemApprovalStatus(
     item: IBasketItem

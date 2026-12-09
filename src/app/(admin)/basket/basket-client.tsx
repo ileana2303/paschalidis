@@ -11,10 +11,10 @@ import {
     getBasketItemId,
     getBasketItemLineTotal,
     getBasketItemQty,
-    hasUnpricedBasketItem,
+    getBasketItemOrderIssue,
+    getOrderableBasketItems,
     normalizeBasket,
     sortBasketItemsByNewest,
-    UNPRICED_BASKET_NOTICE,
 } from "@/lib/utils/basket-helpers";
 import {
     useAddItemToBasketMutation,
@@ -66,11 +66,12 @@ export default function BasketClient() {
     const clearCustomer = useCustomerStore((state) => state.clearCustomer);
     const selectedCustomer = String(customer?.TRDR ?? "").trim() === urlTrdr ? customer : null;
     const user = useAuthStore((state) => state.user);
+    const stockBranch = String(user?.mainBranch ?? "").trim();
     const [basket, setBasket] = useState<IBasket | null>(null);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
     const [orderSubmittedSuccess, setOrderSubmittedSuccess] = useState(false);
-    const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
+    const [selectedItemIds, setSelectedItems] = useState<Set<string>>(new Set());
     const [receiptType, setReceiptType] = useSessionState<ReceiptType>(
         "basket-receipt-type",
         "invoice"
@@ -104,7 +105,7 @@ export default function BasketClient() {
                 throw new Error("Δεν βρέθηκε πελάτης καλαθιού.");
             }
 
-            const data = await fetchBasketItems(urlTrdr);
+            const data = await fetchBasketItems({ trdr: urlTrdr, stockBranch });
             const nextBasket = normalizeBasket(data);
             setBasket(nextBasket);
 
@@ -131,7 +132,7 @@ export default function BasketClient() {
 
             return found;
         },
-        [fetchBasketItems, urlTrdr]
+        [fetchBasketItems, stockBranch, urlTrdr]
     );
 
     useEffect(() => {
@@ -160,7 +161,7 @@ export default function BasketClient() {
 
         if (
             basketLoadInFlightRef.current &&
-            basketLoadInFlightTrdrRef.current === normalizedTrdr
+            basketLoadInFlightTrdrRef.current === `${normalizedTrdr}:${stockBranch}`
         ) {
             return basketLoadInFlightRef.current;
         }
@@ -173,7 +174,7 @@ export default function BasketClient() {
 
         const requestPromise = (async () => {
             try {
-                const data = await fetchBasketItems(normalizedTrdr);
+                const data = await fetchBasketItems({ trdr: normalizedTrdr, stockBranch });
 
                 if (basketRequestIdRef.current !== requestId) {
                     return;
@@ -182,9 +183,7 @@ export default function BasketClient() {
                 const nextBasket = normalizeBasket(data);
                 setBasket(nextBasket);
                 setSelectedItems((current) => {
-                    const nextItemIds = nextBasket.items.map((item) =>
-                        getBasketItemId(item)
-                    );
+                    const nextItemIds = getOrderableBasketItems(nextBasket.items, stockBranch).map(getBasketItemId);
 
                     if (!preserveSelection) {
                         return new Set(nextItemIds);
@@ -227,11 +226,11 @@ export default function BasketClient() {
         })();
 
         basketLoadInFlightRef.current = requestPromise;
-        basketLoadInFlightTrdrRef.current = normalizedTrdr;
+        basketLoadInFlightTrdrRef.current = `${normalizedTrdr}:${stockBranch}`;
         basketLoadInFlightIdRef.current = requestId;
 
         return requestPromise;
-    }, [fetchBasketItems]);
+    }, [fetchBasketItems, stockBranch]);
 
     const syncAutomaticTiers = useCallback(async (
         trdr: string,
@@ -319,6 +318,7 @@ export default function BasketClient() {
     }, [loadBasket, urlTrdr]);
 
     const toggleItem = (uid: string) => {
+        if (!orderableItems.some((item) => getBasketItemId(item) === uid)) return;
         setSelectedItems((prev) => {
             const next = new Set(prev);
 
@@ -391,6 +391,9 @@ export default function BasketClient() {
                 BASKETID: item.BASKETID,
                 QTY: normalizedQty,
             });
+            if (getBasketItemOrderIssue({ ...item, QTY: String(normalizedQty) }, stockBranch)) {
+                setSelectedItems((prev) => new Set([...prev].filter((id) => id !== uid)));
+            }
             const message = "Η ποσότητα ενημερώθηκε";
             toast.success(message);
         } catch (err) {
@@ -496,10 +499,6 @@ export default function BasketClient() {
 
     const handleSendOrder = async () => {
         if (!urlTrdr || selectedItemsList.length === 0) return;
-        if (hasUnpricedBasketItem(selectedItemsList)) {
-            toast.error(UNPRICED_BASKET_NOTICE);
-            return;
-        }
 
         setSendingOrder(true);
         setError("");
@@ -520,6 +519,7 @@ export default function BasketClient() {
             toast.success("Η παραγγελία καταχωρήθηκε επιτυχώς.");
             await loadBasket(urlTrdr);
         } catch (err) {
+            await loadBasket(urlTrdr, { preserveSelection: true });
             const message =
                 err instanceof Error
                     ? err.message
@@ -531,9 +531,9 @@ export default function BasketClient() {
         }
     };
 
-    const selectedItemsList = basket?.items.filter((item) =>
-        selectedItems.has(getBasketItemId(item))
-    ) ?? [];
+    const orderableItems = getOrderableBasketItems(basket?.items ?? [], stockBranch);
+    const selectedItemsList = orderableItems.filter((item) => selectedItemIds.has(getBasketItemId(item)));
+    const selectedItems = new Set(selectedItemsList.map(getBasketItemId));
     const basketItems = basket?.items ?? [];
     const sortedBasketItems = useMemo(() => sortBasketItemsByNewest(basket?.items), [basket?.items]);
 
@@ -620,12 +620,12 @@ export default function BasketClient() {
     };
 
     const handleToggleAllItems = () => {
-        if (basketItems.length === 0) {
+        if (orderableItems.length === 0) {
             return;
         }
 
         setSelectedItems((prev) => {
-            const allIds = basketItems.map((item) => getBasketItemId(item));
+            const allIds = orderableItems.map(getBasketItemId);
             const allSelected = allIds.every((id) => prev.has(id));
             return allSelected ? new Set() : new Set(allIds);
         });

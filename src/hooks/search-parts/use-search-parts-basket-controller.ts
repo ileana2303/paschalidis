@@ -8,9 +8,9 @@ import {
     getBasketItemId,
     getBasketItemLineTotal,
     getBasketItemQty,
-    hasUnpricedBasketItem,
+    getBasketItemOrderIssue,
+    getOrderableBasketItems,
     normalizeBasket,
-    UNPRICED_BASKET_NOTICE,
 } from "@/lib/utils/basket-helpers";
 import type { IBasket, IBasketItem, ICustomerInfo, IItem } from "@/lib/interface";
 import { hasInvoiceAfm } from "@/lib/customers/afm";
@@ -36,10 +36,6 @@ import {
 import { submitBasketPriceRequest } from "@/lib/utils/basket-price-request";
 import toast from "react-hot-toast";
 import { parseSoftOneNumber } from "@/lib/utils/number";
-import {
-    getItemFieldValue,
-    parseStockValue,
-} from "@/hooks/search-parts/search-parts-stock-utils";
 
 export type ReceiptType = "receipt" | "invoice";
 
@@ -67,7 +63,7 @@ export function useSearchPartsBasketController({
     const [basket, setBasket] = useState<IBasket | null>(null);
     const [basketLoading, setBasketLoading] = useState(false);
     const [basketError, setBasketError] = useState("");
-    const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
+    const [selectedItemIds, setSelectedItems] = useState<Set<string>>(new Set());
     const [receiptType, setReceiptType] = useState<ReceiptType>("invoice");
     const [notes, setNotes] = useState("");
     const [orderSubmittedSuccess, setOrderSubmittedSuccess] = useState(false);
@@ -125,7 +121,7 @@ export function useSearchPartsBasketController({
                 throw new Error("Δεν έχει επιλεγεί πελάτης.");
             }
 
-            const data = await fetchBasketItems(customer.TRDR);
+            const data = await fetchBasketItems({ trdr: customer.TRDR, stockBranch: currentBranchCode });
             const nextBasket = normalizeBasket(data);
             setBasket(nextBasket);
 
@@ -154,10 +150,10 @@ export function useSearchPartsBasketController({
 
             return found;
         },
-        [customer, fetchBasketItems]
+        [currentBranchCode, customer, fetchBasketItems]
     );
 
-    const loadBasket = useCallback(async (trdr: string) => {
+    const loadBasket = useCallback(async (trdr: string, preserveSelection = false) => {
         const normalizedTrdr = String(trdr).trim();
 
         if (!normalizedTrdr) {
@@ -166,7 +162,7 @@ export function useSearchPartsBasketController({
 
         if (
             basketLoadInFlightRef.current &&
-            basketLoadInFlightTrdrRef.current === normalizedTrdr
+            basketLoadInFlightTrdrRef.current === `${normalizedTrdr}:${currentBranchCode}`
         ) {
             return basketLoadInFlightRef.current;
         }
@@ -177,7 +173,7 @@ export function useSearchPartsBasketController({
 
         const requestPromise = (async () => {
             try {
-                const data = await fetchBasketItems(normalizedTrdr);
+                const data = await fetchBasketItems({ trdr: normalizedTrdr, stockBranch: currentBranchCode });
 
                 if (basketRequestIdRef.current !== requestId) {
                     return;
@@ -185,7 +181,10 @@ export function useSearchPartsBasketController({
 
                 const nextBasket = normalizeBasket(data);
                 setBasket(nextBasket);
-                setSelectedItems(new Set(nextBasket.items.map((item) => getBasketItemId(item))));
+                const eligibleIds = getOrderableBasketItems(nextBasket.items, currentBranchCode).map(getBasketItemId);
+                setSelectedItems((previous) => new Set(
+                    preserveSelection ? eligibleIds.filter((id) => previous.has(id)) : eligibleIds
+                ));
                 return nextBasket;
             } catch (error) {
                 if (basketRequestIdRef.current !== requestId) {
@@ -212,11 +211,11 @@ export function useSearchPartsBasketController({
         })();
 
         basketLoadInFlightRef.current = requestPromise;
-        basketLoadInFlightTrdrRef.current = normalizedTrdr;
+        basketLoadInFlightTrdrRef.current = `${normalizedTrdr}:${currentBranchCode}`;
         basketLoadInFlightIdRef.current = requestId;
 
         return requestPromise;
-    }, [fetchBasketItems]);
+    }, [currentBranchCode, fetchBasketItems]);
 
     useEffect(() => {
         let cancelled = false;
@@ -296,7 +295,7 @@ export function useSearchPartsBasketController({
             discountPercentage ?? 0
         );
         const hasActiveDiscount =
-            hasDiscountOverride && (discountPercentage ?? 0) > 0;
+            hasDiscountOverride && baseBasketUnitPrice > 0 && (discountPercentage ?? 0) > 0;
         const discountAutoApproved =
             !hasActiveDiscount ||
             shouldAutoApprovePriceRequest(item, customer, basketUnitPrice);
@@ -309,14 +308,10 @@ export function useSearchPartsBasketController({
         const shouldUpdatePrice =
             basketItem != null &&
             hasDiscountOverride &&
+            baseBasketUnitPrice > 0 &&
             (getBasketItemBasePrice(basketItem) !== erpUnitPrice ||
                 (discountAutoApproved &&
                     getBasketItemEffectivePrice(basketItem) !== basketUnitPrice));
-
-        if ((!basketItem || shouldUpdatePrice || discountNeedsPriceRequest) && erpUnitPrice <= 0) {
-            toast.error("Το είδος δεν έχει διαθέσιμη τιμή για τον πελάτη.");
-            return;
-        }
 
         if (discountNeedsPriceRequest && basketUnitPrice <= 0) {
             toast.error("Η έκπτωση οδηγεί σε μη έγκυρη τιμή.");
@@ -325,20 +320,6 @@ export function useSearchPartsBasketController({
 
         const basketQtyFallback = basketItem ? Math.max(1, getBasketItemQty(basketItem)) : 1;
         const requestedQty = Math.max(1, getQuantity(item.ITEM_CODE, basketQtyFallback));
-        const needsStock = !basketItem || requestedQty !== basketQtyFallback;
-
-        const branchStock = Math.max(
-            0,
-            Math.floor(parseStockValue(getItemFieldValue(item, `YP${currentBranchCode}`)))
-        );
-        if (needsStock && branchStock <= 0) {
-            toast.error("Το είδος δεν έχει απόθεμα στο κατάστημά σας.");
-            return;
-        }
-        if (needsStock && requestedQty > branchStock) {
-            toast.error(`Διαθέσιμα στο κατάστημά σας μόνο ${branchStock} τεμ.`);
-            return;
-        }
 
         setOrderSubmittedSuccess(false);
 
@@ -379,7 +360,7 @@ export function useSearchPartsBasketController({
                 !basketItem &&
                 hasActiveDiscount;
             if ((needsBasketPriceWrite || isNewDiscountedLine) &&
-                basketLoadInFlightTrdrRef.current === String(customer.TRDR).trim()) {
+                basketLoadInFlightTrdrRef.current === `${String(customer.TRDR).trim()}:${currentBranchCode}`) {
                 await basketLoadInFlightRef.current;
             }
             const savedBasket = await loadBasket(customer.TRDR);
@@ -501,9 +482,15 @@ export function useSearchPartsBasketController({
         userId,
     ]);
 
-    const selectedItemsList = useMemo(() => {
-        return basket?.items.filter((item) => selectedItems.has(getBasketItemId(item))) ?? [];
-    }, [basket?.items, selectedItems]);
+    const orderableItems = useMemo(
+        () => getOrderableBasketItems(basket?.items ?? [], currentBranchCode),
+        [basket?.items, currentBranchCode]
+    );
+    const selectedItemsList = useMemo(
+        () => orderableItems.filter((item) => selectedItemIds.has(getBasketItemId(item))),
+        [orderableItems, selectedItemIds]
+    );
+    const selectedItems = useMemo(() => new Set(selectedItemsList.map(getBasketItemId)), [selectedItemsList]);
 
     const selectedTotal = useMemo(() => {
         return selectedItemsList.reduce(
@@ -561,26 +548,6 @@ export function useSearchPartsBasketController({
             return;
         }
 
-        // Basket lines carry no stock; cap with the branch stock when the part
-        // is among the current search results.
-        const catalogItem = searchItems.find(
-            (candidate) => String(candidate.MTRL) === String(item.MTRL)
-        );
-        if (catalogItem && normalizedQty > previousQty) {
-            const branchStock = Math.max(
-                0,
-                Math.floor(parseStockValue(getItemFieldValue(catalogItem, `YP${currentBranchCode}`)))
-            );
-            if (normalizedQty > branchStock) {
-                toast.error(
-                    branchStock > 0
-                        ? `Διαθέσιμα στο κατάστημά σας μόνο ${branchStock} τεμ.`
-                        : "Το είδος δεν έχει απόθεμα στο κατάστημά σας."
-                );
-                return;
-            }
-        }
-
         setBasketError("");
         setOrderSubmittedSuccess(false);
         setBasketItemQty(uid, normalizedQty);
@@ -590,6 +557,9 @@ export function useSearchPartsBasketController({
                 BASKETID: item.BASKETID,
                 QTY: normalizedQty,
             });
+            if (getBasketItemOrderIssue({ ...item, QTY: String(normalizedQty) }, currentBranchCode)) {
+                setSelectedItems((prev) => new Set([...prev].filter((id) => id !== uid)));
+            }
             toast.success("Η ποσότητα ενημερώθηκε.");
         } catch (error) {
             setBasketItemQty(uid, previousQty);
@@ -600,15 +570,11 @@ export function useSearchPartsBasketController({
             setBasketError(message);
             toast.error(message);
         }
-    }, [basket?.items, currentBranchCode, searchItems, setBasketItemQty, updateBasketItemQty]);
+    }, [basket?.items, currentBranchCode, setBasketItemQty, updateBasketItemQty]);
 
     /** Resolves `true` when the order was submitted successfully. */
     const handleSendOrder = useCallback(async (): Promise<boolean> => {
         if (!customer || selectedItemsList.length === 0) {
-            return false;
-        }
-        if (hasUnpricedBasketItem(selectedItemsList)) {
-            toast.error(UNPRICED_BASKET_NOTICE);
             return false;
         }
 
@@ -635,6 +601,7 @@ export function useSearchPartsBasketController({
         } catch (error) {
             if (!submittedSuccessfully) {
                 setOrderSubmittedSuccess(false);
+                await loadBasket(customer.TRDR, true);
             }
             const message =
                 error instanceof Error
@@ -658,13 +625,14 @@ export function useSearchPartsBasketController({
     }, [customer, loadBasket]);
 
     const handleToggleSelectedItem = useCallback((uid: string) => {
+        if (!orderableItems.some((item) => getBasketItemId(item) === uid)) return;
         setSelectedItems((prev) => {
             const next = new Set(prev);
             if (next.has(uid)) next.delete(uid);
             else next.add(uid);
             return next;
         });
-    }, []);
+    }, [orderableItems]);
 
     const handleRemoveItems = useCallback(async (
         itemsToRemove: IBasket["items"],
@@ -791,19 +759,7 @@ export function useSearchPartsBasketController({
                 }
 
                 basketItem = findItemInBasket(currentBasket, item);
-                if (!basketItem) {
-                    const branchStock = Math.max(
-                        0,
-                        Math.floor(parseStockValue(getItemFieldValue(item, `YP${currentBranchCode}`)))
-                    );
-                    if (branchStock <= 0) {
-                        throw new Error("Το είδος δεν έχει απόθεμα στο κατάστημά σας.");
-                    }
-                    if (newLineQuantity > branchStock) {
-                        throw new Error(`Διαθέσιμα στο κατάστημά σας μόνο ${branchStock} τεμ.`);
-                    }
-                    creatingBasketLine = true;
-                }
+                creatingBasketLine = !basketItem;
             }
 
             await submitBasketPriceRequest({

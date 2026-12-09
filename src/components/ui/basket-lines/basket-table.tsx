@@ -28,6 +28,8 @@ import {
     getBasketItemApprovalStatus,
     getBasketItemBasePrice,
     getBasketItemCode,
+    getBasketItemOrderIssue,
+    getOrderableBasketItems,
     getBasketItemEffectivePrice,
     getBasketItemId,
     getBasketItemLineTotal,
@@ -96,13 +98,14 @@ export default function BasketTable({
         () => items.map((item) => getBasketItemId(item)),
         [items]
     );
+    const orderableIds = useMemo(() => getOrderableBasketItems(items).map(getBasketItemId), [items]);
     const selectedIds = useMemo(
-        () => itemIds.filter((itemId) => selectedItems.has(itemId)),
-        [itemIds, selectedItems]
+        () => orderableIds.filter((itemId) => selectedItems.has(itemId)),
+        [orderableIds, selectedItems]
     );
     const [expandedItemIds, setExpandedItemIds] = useState<Set<string>>(new Set());
     const selectedCount = selectedIds.length;
-    const allSelected = items.length > 0 && selectedCount === items.length;
+    const allSelected = orderableIds.length > 0 && selectedCount === orderableIds.length;
     const someSelected = selectedCount > 0 && !allSelected;
     const tableBusy = removingSelectedItems;
     const canRemoveSelectedBasketItems = selectedCount > 0;
@@ -222,7 +225,7 @@ export default function BasketTable({
                                             checked={allSelected}
                                             indeterminate={someSelected}
                                             onCheckedChange={onToggleAll}
-                                            disabled={tableBusy}
+                                            disabled={tableBusy || orderableIds.length === 0}
                                         />
                                     </th>
                                     <th className="px-1 py-3 text-center">
@@ -372,6 +375,7 @@ function BasketTableRow({
         </span>
     );
 
+    const orderIssue = getBasketItemOrderIssue(item);
     const rowAccentClassName = isApprovedPriceRequest
         ? "border-l-[3px] border-l-green-400 dark:border-l-green-500/70"
         : isPendingPriceRequest
@@ -385,10 +389,10 @@ function BasketTableRow({
             <tr className={`border-t border-gray-100 transition hover:bg-gray-50 dark:border-gray-800 dark:hover:bg-white/[0.04] ${rowAccentClassName}`}>
                 <td className="px-2 py-3 align-middle">
                     <DataTableSelectionCheckbox
-                        ariaLabel={`Επιλογή ${sku}`}
-                        checked={selected}
+                        ariaLabel={orderIssue ? `${sku}: ${orderIssue}` : `Επιλογή ${sku}`}
+                        checked={selected && !orderIssue}
                         onCheckedChange={() => onToggleItem(itemId)}
-                        disabled={isTableBusy}
+                        disabled={isTableBusy || !!orderIssue}
                     />
                 </td>
 
@@ -429,6 +433,9 @@ function BasketTableRow({
                     <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
                         {productName}
                     </p>
+                    {orderIssue && (
+                        <p className="text-xs text-amber-700 dark:text-amber-300">{orderIssue}</p>
+                    )}
                 </td>
 
                 <td className="px-2 py-3 align-middle xl:px-4">

@@ -259,7 +259,7 @@ export default function AllBasketsClient() {
   const deleteClientBaskets = useCallback(
     async (basketsToDelete: BasketListRow[]) => {
       const basketResponses = await Promise.all(
-        basketsToDelete.map((row) => fetchBasketItems(String(row.TRDR).trim()))
+        basketsToDelete.map((row) => fetchBasketItems({ trdr: String(row.TRDR).trim() }))
       );
       const basketIds = Array.from(
         new Set(

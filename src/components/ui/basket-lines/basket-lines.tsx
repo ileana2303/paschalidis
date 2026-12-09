@@ -15,6 +15,8 @@ import {
     getBasketItemApprovalStatus,
     getBasketItemBasePrice,
     getBasketItemId,
+    getBasketItemOrderIssue,
+    getOrderableBasketItems,
     getBasketItemLineTotal,
     getBasketItemRequestedPrice,
     hasBasketItemPriceRequest,
@@ -63,18 +65,18 @@ export default function BasketLines({
     title = "Γραμμές Καλαθιού",
     emptyStateLabel = "Το καλάθι είναι κενό",
 }: BasketLinesProps) {
-    const selectedBasketItems =
-        selectedItems != null
-            ? items.filter((item) => selectedItems.has(getBasketItemId(item)))
-            : items;
+    const orderableItems = getOrderableBasketItems(items);
+    const selectedBasketItems = selectedItems != null
+        ? orderableItems.filter((item) => selectedItems.has(getBasketItemId(item)))
+        : orderableItems;
 
     const canToggleAllBasketItems =
-        selectedItems != null && onToggleItem != null && items.length > 0;
+        selectedItems != null && onToggleItem != null && orderableItems.length > 0;
 
     const areAllBasketItemsSelected =
         canToggleAllBasketItems &&
         selectedItems != null &&
-        items.every((item) => selectedItems.has(getBasketItemId(item)));
+        orderableItems.every((item) => selectedItems.has(getBasketItemId(item)));
 
     const canRemoveSelectedBasketItems =
         onRemoveSelectedItems != null && selectedBasketItems.length > 0;
@@ -82,19 +84,15 @@ export default function BasketLines({
     const countLabel = `${items.length} ${items.length === 1 ? "προϊόν" : "προϊόντα"}`;
 
     const handleToggleAllBasketItems = () => {
-        if (selectedItems == null || onToggleItem == null || items.length === 0) {
+        if (selectedItems == null || onToggleItem == null) {
             return;
         }
 
-        const allSelected = items.every((item) =>
-            selectedItems.has(getBasketItemId(item))
-        );
-
-        items.forEach((item) => {
+        orderableItems.forEach((item) => {
             const itemId = getBasketItemId(item);
             const isSelected = selectedItems.has(itemId);
 
-            if (allSelected ? isSelected : !isSelected) {
+            if (areAllBasketItemsSelected ? isSelected : !isSelected) {
                 onToggleItem(itemId);
             }
         });
@@ -154,7 +152,8 @@ export default function BasketLines({
                 <div className="mt-3 min-w-0 max-w-full divide-y divide-gray-100 overflow-hidden rounded-xl border border-gray-200 bg-white dark:divide-gray-800 dark:border-gray-800 dark:bg-gray-900/40">
                     {items.map((item) => {
                         const itemId = getBasketItemId(item);
-                        const selected = selectedItems?.has(itemId) ?? true;
+                        const orderIssue = getBasketItemOrderIssue(item);
+                        const selected = !orderIssue && (selectedItems?.has(itemId) ?? true);
 
                         const approvalStatus = getBasketItemApprovalStatus(item);
                         const hasPriceRequest = hasBasketItemPriceRequest(item);
@@ -206,7 +205,8 @@ export default function BasketLines({
                                         <DataTableSelectionCheckbox
                                             checked={selected}
                                             onCheckedChange={() => onToggleItem(itemId)}
-                                            ariaLabel={selected ? "Αποεπιλογή" : "Επιλογή"}
+                                            ariaLabel={orderIssue ?? (selected ? "Αποεπιλογή" : "Επιλογή")}
+                                            disabled={!!orderIssue}
                                             className="mt-0.5"
                                         />
                                     )}
@@ -255,6 +255,9 @@ export default function BasketLines({
                                             )}
                                         </div>
 
+                                        {orderIssue && (
+                                            <p className="text-xs text-amber-700 dark:text-amber-300">{orderIssue}</p>
+                                        )}
                                         <div
                                             className={[
                                                 "mt-1.5 grid items-start gap-1.5 border-t border-gray-100 pt-1.5 dark:border-gray-800",

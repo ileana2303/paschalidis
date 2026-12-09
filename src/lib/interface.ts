@@ -198,6 +198,7 @@ export interface SetSimilarItemResponse {
 // BASKET_OUT :: Basket items for a selected customer.
 export interface IBasketItem {
     BASKETID: string;
+    orderStock?: { branch: string; available: number | null };
     discountOriginalPrice?: number;
     TRDR: string;
     MTRL: string;
@@ -273,6 +274,7 @@ export interface BasketAllResponse {
 
 export interface BasketItemsRoutePayload {
     trdr: string;
+    stockBranch?: string;
 }
 
 export interface BasketItemsPayload {
