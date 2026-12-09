@@ -206,6 +206,7 @@ export default function PartResults({
     const hasNoBasketPrice = (basketItem == null || hasUnsavedBasketPrice) && discountedUnitPrice <= 0;
     const isBasketActionDisabled =
         isAdding ||
+        isSubmittingRequestPrice ||
         isBasketActionMuted ||
         (needsStock && isOutOfStock) ||
         hasNoBasketPrice ||
@@ -448,7 +449,7 @@ export default function PartResults({
 
                 {hasCustomer && (
                     <div className="flex min-w-0 flex-wrap items-center justify-end gap-x-2 gap-y-1.5 px-2.5 py-1.5 sm:gap-x-3">
-                        {basketItem && canRequestPrice && !hasApprovedRequestedPrice && (
+                        {canRequestPrice && (
                             <RequestPriceBox
                                 status={requestStatus}
                                 hasPriceRequest={hasPriceRequest}
@@ -456,7 +457,7 @@ export default function PartResults({
                                 value={requestedPriceValue}
                                 onChange={onRequestedPriceValueChange}
                                 onSubmit={onRequestPrice}
-                                submitting={isSubmittingRequestPrice}
+                                submitting={isSubmittingRequestPrice || isAdding}
                                 prominent
                             />
                         )}

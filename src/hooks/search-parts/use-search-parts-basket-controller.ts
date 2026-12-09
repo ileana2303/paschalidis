@@ -33,11 +33,7 @@ import {
     getBasketDiscountOriginalPrice,
     saveBasketDiscountDisplay,
 } from "@/lib/utils/basket-discount-display";
-import {
-    recreateBasketLineForLowerPriceRequest,
-    shouldRecreateBasketLineForLowerPriceRequest,
-    submitBasketPriceRequest,
-} from "@/lib/utils/basket-price-request";
+import { submitBasketPriceRequest } from "@/lib/utils/basket-price-request";
 import toast from "react-hot-toast";
 import { parseSoftOneNumber } from "@/lib/utils/number";
 import {
@@ -52,6 +48,14 @@ interface UseSearchPartsBasketControllerParams {
     currentBranchCode: string;
     userId?: string;
     searchItems?: IItem[];
+}
+
+function findItemInBasket(basket: IBasket | null, item: IItem): IBasketItem | undefined {
+    const mtrl = String(item.MTRL ?? "").trim();
+    const itemCode = String(item.ITEM_CODE ?? "").trim();
+    return basket?.items.find((line) => mtrl && line.MTRL.trim() === mtrl) ??
+        basket?.items.find((line) => itemCode &&
+            (line.CODE.trim() === itemCode || line.ITEM_CODE?.trim() === itemCode));
 }
 
 export function useSearchPartsBasketController({
@@ -81,6 +85,7 @@ export function useSearchPartsBasketController({
     const basketLoadInFlightTrdrRef = useRef<string | null>(null);
     const basketLoadInFlightIdRef = useRef<number | null>(null);
     const basketRequestIdRef = useRef(0);
+    const itemBasketActionsRef = useRef(new Set<string>());
 
     const { mutateAsync: fetchBasketItems } = useFetchBasketItemsMutation();
     const { mutateAsync: addItemToBasket } = useAddItemToBasketMutation();
@@ -112,13 +117,7 @@ export function useSearchPartsBasketController({
         });
     }, []);
 
-    const findBasketItem = useCallback((item: IItem): IBasketItem | undefined => {
-        const mtrl = String(item.MTRL ?? "").trim();
-        const itemCode = String(item.ITEM_CODE ?? "").trim();
-        return basket?.items.find((line) => mtrl && line.MTRL.trim() === mtrl) ??
-            basket?.items.find((line) => itemCode &&
-                (line.CODE.trim() === itemCode || line.ITEM_CODE?.trim() === itemCode));
-    }, [basket?.items]);
+    const findBasketItem = useCallback((item: IItem) => findItemInBasket(basket, item), [basket]);
 
     const reloadBasketLine = useCallback(
         async (mtrl: string | number, itemCode?: string): Promise<IBasketItem> => {
@@ -267,6 +266,9 @@ export function useSearchPartsBasketController({
     const handleAddToBasket = useCallback(async (item: IItem) => {
         if (!customer) return;
 
+        const actionKey = `${customer.TRDR}:${item.MTRL}`;
+        if (itemBasketActionsRef.current.has(actionKey)) return;
+
         const normalizedBranch = Number(currentBranchCode);
         if (!Number.isFinite(normalizedBranch) || normalizedBranch <= 0) {
             setBasketError("Δεν βρέθηκε ενεργό κατάστημα χρήστη");
@@ -340,6 +342,7 @@ export function useSearchPartsBasketController({
 
         setOrderSubmittedSuccess(false);
 
+        itemBasketActionsRef.current.add(actionKey);
         setAddingToBasket((prev) => new Set(prev).add(item.ITEM_CODE));
 
         try {
@@ -474,6 +477,7 @@ export function useSearchPartsBasketController({
                 toast.error(message);
             }
         } finally {
+            itemBasketActionsRef.current.delete(actionKey);
             setAddingToBasket((prev) => {
                 const next = new Set(prev);
                 next.delete(item.ITEM_CODE);
@@ -754,10 +758,11 @@ export function useSearchPartsBasketController({
     const handleRequestPrice = useCallback(async (item: IItem) => {
         if (!customer) return;
 
+        const actionKey = `${customer.TRDR}:${item.MTRL}`;
+        if (itemBasketActionsRef.current.has(actionKey)) return;
+
         const requestedPriceInput = requestedPrices[item.ITEM_CODE] ?? "";
         const requestedPrice = parseSoftOneNumber(requestedPriceInput);
-        const basketItem = findBasketItem(item);
-        if (!basketItem) return;
 
         if (!requestedPriceInput || requestedPrice == null || requestedPrice <= 0) {
             return;
@@ -771,13 +776,41 @@ export function useSearchPartsBasketController({
 
         setOrderSubmittedSuccess(false);
 
+        itemBasketActionsRef.current.add(actionKey);
         setSubmittingRequestedPrices((prev) => new Set(prev).add(item.ITEM_CODE));
 
+        let creatingBasketLine = false;
         try {
+            let basketItem = findBasketItem(item);
+            const newLineQuantity = Math.max(1, getQuantity(item.ITEM_CODE));
+
+            if (!basketItem) {
+                const currentBasket = await loadBasket(customer.TRDR);
+                if (!currentBasket) {
+                    throw new Error("Δεν ήταν δυνατή η φόρτωση του καλαθιού για το αίτημα τιμής.");
+                }
+
+                basketItem = findItemInBasket(currentBasket, item);
+                if (!basketItem) {
+                    const branchStock = Math.max(
+                        0,
+                        Math.floor(parseStockValue(getItemFieldValue(item, `YP${currentBranchCode}`)))
+                    );
+                    if (branchStock <= 0) {
+                        throw new Error("Το είδος δεν έχει απόθεμα στο κατάστημά σας.");
+                    }
+                    if (newLineQuantity > branchStock) {
+                        throw new Error(`Διαθέσιμα στο κατάστημά σας μόνο ${branchStock} τεμ.`);
+                    }
+                    creatingBasketLine = true;
+                }
+            }
+
             await submitBasketPriceRequest({
                 item,
                 customer,
                 basketItem,
+                newLineQuantity,
                 requestedPrice,
                 requestPrice,
                 approveRequestedPrice,
@@ -789,26 +822,21 @@ export function useSearchPartsBasketController({
                     reloadBasketLine(item.MTRL, item.ITEM_CODE),
             });
 
+            if (creatingBasketLine) clearQuantityOverride(item.ITEM_CODE);
             setRequestedPrices((prev) => ({ ...prev, [item.ITEM_CODE]: "" }));
             await loadBasket(customer.TRDR);
 
             toast.success("Το αίτημα τιμής υποβλήθηκε.");
         } catch (error) {
-            if (isAxiosError(error)) {
-                const responseMessage =
-                    typeof error.response?.data?.message === "string"
-                        ? error.response.data.message
-                        : undefined;
-                const message = responseMessage ?? error.message;
-                setBasketError(message);
-                toast.error(message);
-            } else {
-                const message =
-                    error instanceof Error ? error.message : "Αποτυχία αιτήματος τιμής";
-                setBasketError(message);
-                toast.error(message);
-            }
+            if (creatingBasketLine) await loadBasket(customer.TRDR);
+            const responseMessage = isAxiosError(error) ? error.response?.data?.message : undefined;
+            const message = typeof responseMessage === "string"
+                ? responseMessage
+                : error instanceof Error ? error.message : "Αποτυχία αιτήματος τιμής";
+            setBasketError(message);
+            toast.error(message);
         } finally {
+            itemBasketActionsRef.current.delete(actionKey);
             setSubmittingRequestedPrices((prev) => {
                 const next = new Set(prev);
                 next.delete(item.ITEM_CODE);
@@ -818,11 +846,13 @@ export function useSearchPartsBasketController({
     }, [
         addItemToBasket,
         approveRequestedPrice,
+        clearQuantityOverride,
         currentBranchCode,
         customer,
         deleteBasketItems,
         requestedPrices,
         findBasketItem,
+        getQuantity,
         loadBasket,
         reloadBasketLine,
         requestPrice,
@@ -860,51 +890,20 @@ export function useSearchPartsBasketController({
         );
 
         try {
-            if (catalogItem) {
-                await submitBasketPriceRequest({
-                    item: catalogItem,
-                    customer,
-                    basketItem,
-                    requestedPrice,
-                    requestPrice,
-                    approveRequestedPrice,
-                    branchCode: normalizedBranch,
-                    userId,
-                    deleteBasketItems,
-                    addItemToBasket,
-                    reloadBasketItem: () =>
-                        reloadBasketLine(catalogItem.MTRL, catalogItem.ITEM_CODE),
-                });
-            } else {
-                let targetBasketItem = basketItem;
-
-                if (
-                    shouldRecreateBasketLineForLowerPriceRequest(
-                        null,
-                        customer,
-                        basketItem,
-                        requestedPrice
-                    )
-                ) {
-                    targetBasketItem = await recreateBasketLineForLowerPriceRequest({
-                        customer,
-                        basketItem,
-                        requestedPrice,
-                        branchCode: normalizedBranch,
-                        userId,
-                        catalogUnitPrice: getBasketItemBasePrice(basketItem),
-                        mtrl: Number(basketItem.MTRL),
-                        deleteBasketItems,
-                        addItemToBasket,
-                        reloadBasketItem: () => reloadBasketLine(basketItem.MTRL),
-                    });
-                }
-
-                await requestPrice({
-                    BASKETID: targetBasketItem.BASKETID,
-                    NEW_PRICE: requestedPrice,
-                });
-            }
+            await submitBasketPriceRequest({
+                item: catalogItem ?? null,
+                customer,
+                basketItem,
+                requestedPrice,
+                requestPrice,
+                approveRequestedPrice,
+                branchCode: normalizedBranch,
+                userId,
+                deleteBasketItems,
+                addItemToBasket,
+                reloadBasketItem: () =>
+                    reloadBasketLine(catalogItem?.MTRL ?? basketItem.MTRL, catalogItem?.ITEM_CODE),
+            });
 
             setBasketLineRequestedPrices((prev) => ({ ...prev, [uid]: "" }));
             await loadBasket(customer.TRDR);

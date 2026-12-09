@@ -8,7 +8,6 @@ import { hasInvoiceAfm } from "@/lib/customers/afm";
 import type { IBasket, IBasketItem } from "@/lib/interface";
 import { useAuthStore } from "@/stores/authStore";
 import {
-    getBasketItemBasePrice,
     getBasketItemId,
     getBasketItemLineTotal,
     getBasketItemQty,
@@ -35,11 +34,7 @@ import { useCan } from "@/hooks/usePermissions";
 import { parseSoftOneNumber } from "@/lib/utils/number";
 import { getCustomerUnitPriceLabel } from "@/lib/utils/customer-price-tier";
 import { executeAutomaticPriceTiers } from "@/lib/api-client/price-tiers";
-import {
-    recreateBasketLineForLowerPriceRequest,
-    shouldRecreateBasketLineForLowerPriceRequest,
-    submitBasketPriceRequest,
-} from "@/lib/utils/basket-price-request";
+import { submitBasketPriceRequest } from "@/lib/utils/basket-price-request";
 
 type ReceiptType = "receipt" | "invoice";
 
@@ -461,51 +456,19 @@ export default function BasketClient() {
                     null;
             }
 
-            if (catalogItem) {
-                await submitBasketPriceRequest({
-                    item: catalogItem,
-                    customer: selectedCustomer,
-                    basketItem,
-                    requestedPrice,
-                    requestPrice,
-                    approveRequestedPrice,
-                    branchCode: normalizedBranch,
-                    userId: user?.username,
-                    deleteBasketItems,
-                    addItemToBasket,
-                    reloadBasketItem: () =>
-                        reloadBasketLine(basketItem.MTRL, itemCode),
-                });
-            } else {
-                let targetBasketItem = basketItem;
-
-                if (
-                    shouldRecreateBasketLineForLowerPriceRequest(
-                        null,
-                        selectedCustomer,
-                        basketItem,
-                        requestedPrice
-                    )
-                ) {
-                    targetBasketItem = await recreateBasketLineForLowerPriceRequest({
-                        customer: selectedCustomer,
-                        basketItem,
-                        requestedPrice,
-                        branchCode: normalizedBranch,
-                        userId: user?.username,
-                        catalogUnitPrice: getBasketItemBasePrice(basketItem),
-                        mtrl: Number(basketItem.MTRL),
-                        deleteBasketItems,
-                        addItemToBasket,
-                        reloadBasketItem: () => reloadBasketLine(basketItem.MTRL, itemCode),
-                    });
-                }
-
-                await requestPrice({
-                    BASKETID: targetBasketItem.BASKETID,
-                    NEW_PRICE: requestedPrice,
-                });
-            }
+            await submitBasketPriceRequest({
+                item: catalogItem,
+                customer: selectedCustomer,
+                basketItem,
+                requestedPrice,
+                requestPrice,
+                approveRequestedPrice,
+                branchCode: normalizedBranch,
+                userId: user?.username,
+                deleteBasketItems,
+                addItemToBasket,
+                reloadBasketItem: () => reloadBasketLine(basketItem.MTRL, itemCode),
+            });
 
             setRequestedPrices((prev) => ({ ...prev, [uid]: "" }));
             toast.success("Το αίτημα τιμής υποβλήθηκε.");
