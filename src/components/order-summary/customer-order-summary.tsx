@@ -305,7 +305,7 @@ export default function CustomerOrderSummary({
                 </div>
             )}
 
-            {!loading && customer && !error && (
+            {!loading && customer && (!error || sortedBasketItems.length > 0) && (
                 <BasketLines
                     items={sortedBasketItems}
                     unitPriceLabel={getCustomerUnitPriceLabel(customer)}

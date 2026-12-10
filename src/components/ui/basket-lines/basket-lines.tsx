@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
 import {
     Loader2,
@@ -47,6 +48,26 @@ const formatPrice = (price: number | null) => {
     return `${price.toFixed(2)} €`;
 };
 
+function RemoveConfirmation({ message, onConfirm, onCancel }: {
+    message: string;
+    onConfirm: () => void;
+    onCancel: () => void;
+}) {
+    return (
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-red-200 bg-red-50 px-2.5 py-2 text-xs dark:border-red-500/25 dark:bg-red-500/10">
+            <p role="status" className="font-medium text-red-800 dark:text-red-200">{message}</p>
+            <div className="flex items-center gap-1.5">
+                <button type="button" onClick={onCancel} className="rounded-md px-2 py-1 font-medium text-gray-700 hover:bg-white dark:text-gray-200 dark:hover:bg-gray-800">
+                    Ακύρωση
+                </button>
+                <button type="button" onClick={onConfirm} className="rounded-md bg-red-600 px-2 py-1 font-semibold text-white hover:bg-red-700">
+                    Διαγραφή
+                </button>
+            </div>
+        </div>
+    );
+}
+
 export default function BasketLines({
     items,
     unitPriceLabel,
@@ -65,6 +86,9 @@ export default function BasketLines({
     title = "Γραμμές Καλαθιού",
     emptyStateLabel = "Το καλάθι είναι κενό",
 }: BasketLinesProps) {
+    const [pendingRemoval, setPendingRemoval] = useState<
+        { itemId: string } | { selectedIds: Set<string> } | null
+    >(null);
     const orderableItems = getOrderableBasketItems(items);
     const selectedBasketItems = selectedItems != null
         ? orderableItems.filter((item) => selectedItems.has(getBasketItemId(item)))
@@ -80,6 +104,11 @@ export default function BasketLines({
 
     const canRemoveSelectedBasketItems =
         onRemoveSelectedItems != null && selectedBasketItems.length > 0;
+    const pendingSelectedIds = pendingRemoval && "selectedIds" in pendingRemoval
+        ? pendingRemoval.selectedIds : null;
+    const showBulkConfirmation = canRemoveSelectedBasketItems && !removingSelectedItems &&
+        pendingSelectedIds != null && pendingSelectedIds.size === selectedBasketItems.length &&
+        selectedBasketItems.every((item) => pendingSelectedIds.has(getBasketItemId(item)));
 
     const countLabel = `${items.length} ${items.length === 1 ? "προϊόν" : "προϊόντα"}`;
 
@@ -116,13 +145,15 @@ export default function BasketLines({
                         </button>
                     )}
 
-                    {onRemoveSelectedItems && items.length > 0 && (
+                    {onRemoveSelectedItems && (canRemoveSelectedBasketItems || removingSelectedItems) && (
                         <button
                             type="button"
-                            onClick={onRemoveSelectedItems}
-                            disabled={!canRemoveSelectedBasketItems || removingSelectedItems}
+                            onClick={() => setPendingRemoval(showBulkConfirmation
+                                ? null : { selectedIds: new Set(selectedBasketItems.map(getBasketItemId)) })}
+                            disabled={removingSelectedItems}
                             title="Διαγραφή επιλεγμένων"
                             aria-label="Διαγραφή επιλεγμένων γραμμών"
+                            aria-expanded={showBulkConfirmation}
                             className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-red-200 bg-white text-red-500 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 dark:border-red-500/30 dark:bg-gray-800 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600"
                         >
                             {removingSelectedItems ? (
@@ -141,6 +172,19 @@ export default function BasketLines({
                 </div>
             </div>
 
+            {showBulkConfirmation && (
+                <RemoveConfirmation
+                    message={selectedBasketItems.length === 1
+                        ? "Να διαγραφεί 1 επιλεγμένη γραμμή;"
+                        : `Να διαγραφούν ${selectedBasketItems.length} επιλεγμένες γραμμές;`}
+                    onCancel={() => setPendingRemoval(null)}
+                    onConfirm={() => {
+                        setPendingRemoval(null);
+                        onRemoveSelectedItems?.();
+                    }}
+                />
+            )}
+
             {items.length === 0 ? (
                 <div className="mt-4 rounded-2xl border border-dashed border-gray-300 p-6 text-center dark:border-gray-700">
                     <div className="mx-auto flex h-8 w-8 items-center justify-center text-gray-300 dark:text-gray-600">
@@ -154,6 +198,10 @@ export default function BasketLines({
                         const itemId = getBasketItemId(item);
                         const orderIssue = getBasketItemOrderIssue(item);
                         const selected = !orderIssue && (selectedItems?.has(itemId) ?? true);
+                        const isRemoving = removingItems?.has(itemId) ?? false;
+                        const showRowConfirmation = pendingRemoval != null &&
+                            "itemId" in pendingRemoval && pendingRemoval.itemId === itemId &&
+                            !isRemoving && !removingSelectedItems;
 
                         const approvalStatus = getBasketItemApprovalStatus(item);
                         const hasPriceRequest = hasBasketItemPriceRequest(item);
@@ -197,7 +245,7 @@ export default function BasketLines({
                                     "group min-w-0 max-w-full px-2.5 py-2 transition-colors",
                                     selected
                                         ? "hover:bg-gray-50/80 dark:hover:bg-white/[0.025]"
-                                        : "bg-gray-50/60 opacity-60 dark:bg-white/[0.015]",
+                                        : "bg-gray-50/60 dark:bg-white/[0.015]",
                                 ].join(" ")}
                             >
                                 <div className="flex min-w-0 items-start gap-2.5">
@@ -241,12 +289,14 @@ export default function BasketLines({
                                             {onRemoveItem && (
                                                 <button
                                                     type="button"
-                                                    onClick={() => onRemoveItem(itemId)}
-                                                    disabled={removingItems?.has(itemId)}
-                                                    aria-label="Αφαίρεση"
-                                                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-red-50 hover:text-red-500 disabled:opacity-50 dark:hover:bg-red-500/10 dark:hover:text-red-400"
+                                                    onClick={() => setPendingRemoval(showRowConfirmation ? null : { itemId })}
+                                                    disabled={isRemoving || removingSelectedItems}
+                                                    aria-label="Διαγραφή γραμμής"
+                                                    aria-expanded={showRowConfirmation}
+                                                    title="Διαγραφή γραμμής"
+                                                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-red-600 transition enabled:hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-red-500 disabled:opacity-50 dark:text-red-400 dark:enabled:hover:bg-red-500/10"
                                                 >
-                                                    {removingItems?.has(itemId) ? (
+                                                    {isRemoving ? (
                                                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                                     ) : (
                                                         <Trash2 className="h-3.5 w-3.5" />
@@ -255,6 +305,16 @@ export default function BasketLines({
                                             )}
                                         </div>
 
+                                        {onRemoveItem && showRowConfirmation && (
+                                            <RemoveConfirmation
+                                                message="Να διαγραφεί η γραμμή;"
+                                                onCancel={() => setPendingRemoval(null)}
+                                                onConfirm={() => {
+                                                    setPendingRemoval(null);
+                                                    onRemoveItem(itemId);
+                                                }}
+                                            />
+                                        )}
                                         {orderIssue && (
                                             <p className="text-xs text-amber-700 dark:text-amber-300">{orderIssue}</p>
                                         )}
