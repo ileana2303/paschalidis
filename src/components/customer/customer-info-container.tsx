@@ -40,30 +40,32 @@ export default function CustomerInfoContainer({
                         ${isExpanded ? "rounded-2xl" : "rounded-xl"}
                         `}
                 >
-                    <div className="flex items-center gap-2 px-4 py-3">
+                    <div className="relative px-4 py-3">
                         <button
                             type="button"
                             onClick={toggleExpanded}
                             aria-expanded={isExpanded}
                             aria-label={isExpanded ? "Απόκρυψη στοιχείων πελάτη" : "Προβολή στοιχείων πελάτη"}
-                            className="group flex min-w-0 flex-1 items-center gap-3 text-left"
+                            className="group block w-full min-w-0 text-left"
                         >
-                            <span className="min-w-0 flex-1">
-                                <span className="block truncate text-sm font-semibold tracking-tight text-gray-900 dark:text-white/90 sm:text-base">
-                                    {customer.NAME}
-                                </span>
+                            <span className="block w-full truncate text-sm font-semibold tracking-tight text-gray-900 dark:text-white/90 sm:text-base">
+                                {customer.NAME}
+                            </span>
 
-                                <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1">
+                            <span
+                                className={`mt-1 flex min-w-0 items-center gap-3 ${onClearCustomer ? "pr-11" : ""}`}
+                            >
+                                <span className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
                                     <CustomerGroupBadge customer={customer} />
                                     <CustomerBalanceBadge balance={customer.YPOLOIPO} />
                                 </span>
-                            </span>
 
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-brand-300 bg-white text-brand-500 shadow-sm transition-colors group-hover:border-brand-500 group-hover:bg-brand-500 group-hover:text-white dark:border-brand-500/40 dark:bg-gray-900 dark:text-brand-400 dark:group-hover:bg-brand-500">
-                                <ChevronDown
-                                    className={`h-4 w-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""
-                                        }`}
-                                />
+                                <span className="flex h-9 w-9 shrink-0 items-center justify-center self-end rounded-full border border-brand-300 bg-white text-brand-500 shadow-sm transition-colors group-hover:border-brand-500 group-hover:bg-brand-500 group-hover:text-white dark:border-brand-500/40 dark:bg-gray-900 dark:text-brand-400 dark:group-hover:bg-brand-500">
+                                    <ChevronDown
+                                        className={`h-4 w-4 transition-transform duration-200 ${isExpanded ? "rotate-180" : ""
+                                            }`}
+                                    />
+                                </span>
                             </span>
                         </button>
 
@@ -72,7 +74,7 @@ export default function CustomerInfoContainer({
                                 type="button"
                                 onClick={onClearCustomer}
                                 aria-label="Αφαίρεση επιλεγμένου πελάτη"
-                                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-red-300 bg-white text-red-500 shadow-sm transition-colors hover:border-red-500 hover:bg-red-500 hover:text-white dark:border-red-500/40 dark:bg-gray-900"
+                                className="absolute bottom-3 right-4 flex h-9 w-9 items-center justify-center rounded-full border border-red-300 bg-white text-red-500 shadow-sm transition-colors hover:border-red-500 hover:bg-red-500 hover:text-white dark:border-red-500/40 dark:bg-gray-900"
                             >
                                 <X className="h-4 w-4" />
                             </button>
