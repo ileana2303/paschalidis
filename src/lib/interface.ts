@@ -108,6 +108,9 @@ export interface IItem {
     SoOrdered: string;
     SoReserved: string;
 
+    DATE_XN?: string;
+    DATE_SPR?: string;
+
     BasketReserved: string;
 
     PRICE_WHOLE: string;
@@ -151,6 +154,8 @@ export interface IItemTRDR extends IItem {
     MTRGROUP?: string;
     FINAL_CUSTOMER_PRICE_BASED_ON_TIER?: string;
     LOCATED_TIER?: string;
+    DATE_XN: string;
+    DATE_SPR: string;
     BasketReserved: string;
     BASKET_QTY: string;
     BASKET_DATE: string;

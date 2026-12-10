@@ -128,6 +128,8 @@ export default function PartCardDetails({
                                     <DetailValue label="Παραγγελθέντα">{item.SoOrdered}</DetailValue>
                                     <DetailValue label="Δεσμευμένα">{item.SoReserved}</DetailValue>
                                     <DetailValue label="Κατάσταση">{item.STATUS_MOBILE || "—"}</DetailValue>
+                                    <DetailValue label="DATE_XN">{item.DATE_XN?.trim() || "—"}</DetailValue>
+                                    <DetailValue label="DATE_SPR">{item.DATE_SPR?.trim() || "—"}</DetailValue>
                                 </DetailGroup>
                                 <DetailGroup title="Καλάθι">
                                     <DetailValue label="Ποσότητα">{item.BASKET_QTY}</DetailValue>
