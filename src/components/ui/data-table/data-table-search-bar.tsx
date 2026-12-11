@@ -53,7 +53,7 @@ export default function DataTableSearchBar({
         className,
       ].join(" ")}
     >
-      <div className="relative min-w-0 flex-1 sm:min-w-60 lg:min-w-[320px] lg:max-w-sm">
+      <div className="relative min-w-0 flex-1 sm:min-w-48 sm:max-w-sm lg:min-w-0">
         <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
 
         <input

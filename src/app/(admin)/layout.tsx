@@ -10,6 +10,7 @@ import {
   getFirstAllowedPath,
   isPathAvailableForBranch,
 } from "@/lib/auth/permissions";
+import { useAdminKeyboardShortcuts } from "@/hooks/useAdminKeyboardShortcuts";
 import { useAuthStore } from "@/stores/authStore";
 import { usePathname, useRouter } from "next/navigation";
 import React, { useEffect } from "react";
@@ -25,6 +26,8 @@ export default function AdminLayout({
   const permissions = useAuthStore((state) => state.permissions);
   const activeBranch = useAuthStore((state) => state.user?.mainBranch ?? null);
   const notifications = useAppNotifications();
+
+  useAdminKeyboardShortcuts(permissions, activeBranch);
 
   useEffect(() => {
     if (permissions && !canAccessPath(permissions, pathname, activeBranch)) {

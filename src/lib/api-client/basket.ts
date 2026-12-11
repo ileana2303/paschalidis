@@ -207,6 +207,53 @@ export async function fetchAllClientBaskets(
     return data;
 }
 
+export type BasketCalculateResponse = {
+    success: boolean;
+    sumLamnt?: number | null;
+    message?: string;
+};
+
+export async function calculateBasketInvoiceTotal(
+    params: BasketSubmitRoutePayload
+): Promise<{ sumLamnt: number | null }> {
+    const firstItem = params.items[0];
+    const body: BasketOrderRequestBody = {
+        appUserId:
+            String(params.APPUSER_ID ?? "").trim() ||
+            String(firstItem?.APPUSER_ID ?? "").trim(),
+        username: String(params.USERNAME ?? params.APPUSER_ID ?? "").trim(),
+        deliveryDate: params.DELIVDATE,
+        notes: params.NOTES,
+        customerName: params.CUSTOMER_NAME || firstItem?.CUST_NAME,
+        trdr: asPositiveNumber(params.TRDR),
+        trdBranch: asNonNegativeNumber(firstItem?.TRD_BRANCH) ?? 0,
+        branch:
+            asPositiveNumber(params.BRANCH) ??
+            asPositiveNumber(firstItem?.BRANCH),
+        items: params.items.map((item) => ({
+            basketId: item.BASKETID,
+            mtrl: item.MTRL,
+            qty: getBasketSubmitQty(item),
+            price: getBasketItemEffectivePrice(item as IBasketItem),
+            branch: item.BRANCH,
+            trdBranch: item.TRD_BRANCH,
+        })),
+    };
+
+    const { data } = await httpClient.post<BasketCalculateResponse>(
+        "/api/orders/basket/calculate",
+        body
+    );
+
+    if (!data.success) {
+        throw new Error(data.message ?? "Αποτυχία υπολογισμού συνόλου με ΦΠΑ.");
+    }
+
+    return {
+        sumLamnt: data.sumLamnt ?? null,
+    };
+}
+
 export async function submitBasketOrder(
     params: BasketSubmitRoutePayload
 ): Promise<BasketActionResponse> {

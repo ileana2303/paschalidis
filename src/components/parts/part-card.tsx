@@ -257,11 +257,11 @@ export default function PartResults({
     const renderStockSummary = (inline = false) => canSeeBranchStock && (
         <span
             id={inline ? stockSummaryId : undefined}
-            className={`min-w-0 flex-wrap gap-x-2.5 gap-y-1 text-left ${readOnly
-                ? "inline-flex max-w-full items-baseline"
+            className={`min-w-0 gap-x-2.5 text-left ${readOnly
+                ? "inline-flex max-w-full flex-wrap items-baseline gap-y-1"
                 : inline
-                    ? "hidden max-w-full shrink-0 items-center @xl:flex"
-                    : `flex items-center px-2.5 ${showStockFeedback ? "pb-1.5" : "pb-1 @xl:hidden"}`
+                    ? "hidden max-w-full shrink-0 flex-nowrap items-center @xl:flex"
+                    : `flex flex-nowrap items-center px-2.5 ${showStockFeedback ? "pb-1.5" : "pb-1 @xl:hidden"}`
                 }`}
             role={inline ? undefined : "group"}
             aria-label={inline ? undefined : "Απόθεμα ανά κατάστημα"}
@@ -394,12 +394,16 @@ export default function PartResults({
                                 "aria-describedby": !readOnly && !showStockFeedback && canSeeBranchStock
                                     ? stockSummaryId : undefined,
                             })}
-                            className={`group flex min-w-0 items-center gap-3 text-left focus-visible:rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-default ${readOnly ? "flex-[1_1_16rem]" : "flex-1"}`}
+                            className={`group flex min-w-0 items-center gap-3 text-left focus-visible:rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-default ${readOnly ? "flex-[1_1_16rem]" : "min-w-0 flex-1"}`}
                         >
-                            <span className="min-w-0 flex-1 overflow-hidden">
-                                <span className={`flex min-w-0 items-center gap-x-2 ${readOnly ? "flex-wrap gap-y-1" : "flex-nowrap overflow-hidden"}`}>
+                            <span
+                                className={`min-w-0 flex-1 ${readOnly ? "overflow-hidden" : "overflow-x-auto overscroll-x-contain [scrollbar-width:thin]"}`}
+                            >
+                                <span
+                                    className={`flex min-w-0 items-center gap-x-2 ${readOnly ? "flex-wrap gap-y-1" : "w-max min-w-full flex-nowrap"}`}
+                                >
                                     {(itemDescription || manufacturerDescription) && (
-                                        <span className={`min-w-0 max-w-full flex-[0_1_auto] text-sm text-gray-700 dark:text-gray-200 ${readOnly ? "[overflow-wrap:anywhere]" : "truncate"}`}>
+                                        <span className={`shrink-0 text-sm text-gray-700 dark:text-gray-200 ${readOnly ? "max-w-full [overflow-wrap:anywhere]" : "whitespace-nowrap"}`}>
                                             {itemDescription}
                                             {itemDescription && manufacturerDescription ? ", " : ""}
                                             {manufacturerDescription && (
@@ -424,7 +428,7 @@ export default function PartResults({
                                             tone="amber"
                                             size="xs"
                                             collapseNameOnMobile={!readOnly}
-                                            className={readOnly ? undefined : "max-w-[45%]"}
+                                            className="shrink-0"
                                         />
                                     )}
 
@@ -451,7 +455,11 @@ export default function PartResults({
                             )}
                         </PartHeader>
                     </div>
-                    {!readOnly && renderStockSummary()}
+                    {!readOnly && (
+                        <div className="overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
+                            {renderStockSummary()}
+                        </div>
+                    )}
                 </div>
 
                 {hasCustomer && (

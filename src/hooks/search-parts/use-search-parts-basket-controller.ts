@@ -36,6 +36,7 @@ import {
 import { submitBasketPriceRequest } from "@/lib/utils/basket-price-request";
 import toast from "react-hot-toast";
 import { parseSoftOneNumber } from "@/lib/utils/number";
+import { useBasketInvoiceVatTotal } from "@/hooks/use-basket-invoice-vat-total";
 
 export type ReceiptType = "receipt" | "invoice";
 
@@ -499,6 +500,17 @@ export function useSearchPartsBasketController({
         );
     }, [selectedItemsList]);
 
+    const { sumLamnt: invoiceVatTotal, vatTotalLoading: invoiceVatTotalLoading } =
+        useBasketInvoiceVatTotal({
+            enabled: Boolean(customer?.TRDR && userId),
+            trdr: customer?.TRDR,
+            branch: currentBranchCode,
+            customerName: customer?.NAME,
+            notes,
+            username: userId,
+            items: selectedItemsList,
+        });
+
     const setBasketItemQty = useCallback((uid: string, qty: number) => {
         const normalizedQty = Math.max(1, Math.floor(qty));
         const qtyString = String(normalizedQty);
@@ -916,6 +928,8 @@ export function useSearchPartsBasketController({
         selectedItems,
         selectedItemsList,
         selectedTotal,
+        invoiceVatTotal,
+        invoiceVatTotalLoading,
         receiptType,
         setReceiptType,
         notes,

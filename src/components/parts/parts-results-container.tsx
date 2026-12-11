@@ -13,8 +13,9 @@ import PartInsightsModal, { type PartInsightsModalProps } from "@/components/par
 import Checkbox from "@/components/template-components/form/input/Checkbox";
 import ResultsFilterInput from "@/components/search/results-filter-input";
 import SearchResultsScrollArea from "@/components/search/search-results-scroll-area";
+import { useIncrementalVisibleCount } from "@/hooks/use-incremental-visible-count";
 import { useCan } from "@/hooks/usePermissions";
-import { useMemo, useState, type RefObject, type UIEvent } from "react";
+import { useCallback, useMemo, useState, type RefObject, type UIEvent } from "react";
 
 interface PartsResultsLayoutProps {
     hasCustomer: boolean;
@@ -240,6 +241,41 @@ export default function PartsResultsContainer({
 
     const hasActiveFilters = normalizedTextFilter.length > 0 || isStatusFilterActive;
 
+    const incrementalResetKey = useMemo(() => {
+        const statusKey =
+            statusFilterSelection === null
+                ? "all"
+                : [...statusFilterSelection].sort().join("\0");
+        const headMtrl = items[0]?.MTRL ?? "";
+        const tailMtrl =
+            items.length > 1 ? items[items.length - 1]?.MTRL ?? "" : headMtrl;
+
+        return `${headMtrl}\0${tailMtrl}\0${items.length}\0${normalizedTextFilter}\0${statusKey}`;
+    }, [items, normalizedTextFilter, statusFilterSelection]);
+
+    const {
+        visibleCount,
+        hasMoreToRender,
+        handleScroll: handleIncrementalScroll,
+    } = useIncrementalVisibleCount({
+        totalCount: filteredItems.length,
+        scrollRef: resultsContainerRef,
+        resetKey: incrementalResetKey,
+    });
+
+    const visibleItems = useMemo(
+        () => filteredItems.slice(0, visibleCount),
+        [filteredItems, visibleCount]
+    );
+
+    const handleCombinedScroll = useCallback(
+        (event: UIEvent<HTMLDivElement>) => {
+            onResultsScroll(event);
+            handleIncrementalScroll(event);
+        },
+        [handleIncrementalScroll, onResultsScroll]
+    );
+
     const toggleStatusLabel = (statusLabel: string) => {
         setStatusFilterSelection((prev) => {
             const current = prev ?? new Set(availableStatusLabels);
@@ -354,7 +390,7 @@ export default function PartsResultsContainer({
     const resultsArea = (
         <SearchResultsScrollArea
             scrollRef={resultsContainerRef}
-            onScroll={onResultsScroll}
+            onScroll={handleCombinedScroll}
             scrollClassName="dark:bg-[#0f172a]/95"
             overlay={
                 items.length > 0 && (hasScrolledResults || isResultsScrollable === false) ? (
@@ -377,8 +413,12 @@ export default function PartsResultsContainer({
                                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                                     <p className="truncate text-sm text-gray-500">
                                         {hasActiveFilters
-                                            ? `Βρέθηκαν ${filteredItems.length} από τα ${items.length}`
-                                            : `Βρέθηκαν ${items.length} αποτελέσματα`}
+                                            ? hasMoreToRender
+                                                ? `Εμφανίζονται ${visibleItems.length} από ${filteredItems.length} (σύνολο ${items.length})`
+                                                : `Βρέθηκαν ${filteredItems.length} από τα ${items.length}`
+                                            : hasMoreToRender
+                                              ? `Εμφανίζονται ${visibleItems.length} από ${items.length} αποτελέσματα`
+                                              : `Βρέθηκαν ${items.length} αποτελέσματα`}
                                     </p>
 
                                     {can("expand-details") && (
@@ -449,8 +489,14 @@ export default function PartsResultsContainer({
                         )}
 
                         <div className="space-y-2">
-                            {filteredItems.map((item) => renderPart(item))}
+                            {visibleItems.map((item) => renderPart(item))}
                         </div>
+
+                        {hasMoreToRender && (
+                            <p className="mt-4 text-center text-xs text-gray-400">
+                                Κύλισμα προς τα κάτω για περισσότερα αποτελέσματα…
+                            </p>
+                        )}
 
                         {hasSearched && !loading && items.length === 0 && (
                             <p className="mt-6 text-center text-sm text-gray-400">

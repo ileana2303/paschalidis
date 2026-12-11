@@ -1,3 +1,8 @@
+export function normalizeSearchPartsTrdr(trdr: string | null | undefined): string | null {
+    const trimmed = trdr?.trim();
+    return trimmed ? trimmed : null;
+}
+
 export function getSearchPartsHref(trdr?: string | null, part?: string) {
     const params = new URLSearchParams();
     if (trdr?.trim()) params.set("trdr", trdr.trim());

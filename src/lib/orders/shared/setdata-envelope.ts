@@ -14,6 +14,14 @@ export type SetDataEnvelope<
     data: TData;
 };
 
+export type CalculateSetDataEnvelope<
+    TData,
+    TObject extends SetDataObject = "SALDOC",
+> = Omit<SetDataEnvelope<TData, TObject>, "service"> & {
+    service: "calculate";
+    LOCATEINFO: string;
+};
+
 export type SetDataIteLine = {
     MTRL: number;
     QTY1: number;
@@ -45,5 +53,16 @@ export function setDataEnvelope<TData, TObject extends SetDataObject = "SALDOC">
         OBJECT: object ?? "SALDOC",
         KEY: "",
         data,
+    };
+}
+
+export function calculateSetDataEnvelope<TData, TObject extends SetDataObject = "SALDOC">(
+    envelope: SetDataEnvelope<TData, TObject>,
+    locateInfo: string
+): CalculateSetDataEnvelope<TData, TObject> {
+    return {
+        ...envelope,
+        service: "calculate",
+        LOCATEINFO: locateInfo,
     };
 }

@@ -69,7 +69,11 @@ export default function DataTableHeader({
           )}
         </div>
 
-        {action && <div className="min-w-0 w-full shrink-0 lg:max-w-none lg:w-auto">{action}</div>}
+        {action && (
+          <div className="min-w-0 w-full lg:min-w-0 lg:w-auto lg:max-w-full">
+            {action}
+          </div>
+        )}
       </div>
     </div>
   );

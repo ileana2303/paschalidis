@@ -27,6 +27,13 @@ import type {
   SuffixRow,
 } from "@/lib/suffix-management/types";
 import { getSuffixSaveOutcome } from "@/lib/suffix-management/save-result";
+import {
+  TABLE_PIN_LEFT_HEADER,
+  TABLE_PIN_LEFT_HEADER_INNER,
+  TABLE_PIN_LEFT_SHADOW,
+  TABLE_PIN_RIGHT_HEADER,
+  TABLE_PIN_RIGHT_SHADOW,
+} from "@/components/ui/data-table/table-sticky";
 
 const selectClassName =
   "h-10 min-w-0 rounded-xl border border-gray-300 bg-white px-3 text-sm text-gray-700 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200";
@@ -456,10 +463,14 @@ export default function SuffixManagementClient() {
             <table className="w-full min-w-[2040px] table-fixed divide-y divide-gray-100 text-left text-xs dark:divide-gray-800 [&_td]:!px-2 [&_td]:!py-2 [&_th]:!px-2 [&_th]:!py-2.5">
               <thead className="bg-gray-50 text-[10px] uppercase tracking-normal text-gray-500 shadow-sm dark:bg-gray-900 dark:text-gray-400 [&_th]:sticky [&_th]:top-0 [&_th]:z-20 [&_th]:bg-gray-50 dark:[&_th]:bg-gray-900">
                 <tr>
-                  <th className="sticky top-0 z-30 left-auto xl:left-0 w-[62px] bg-gray-50 px-4 py-3 font-semibold dark:bg-gray-900">
+                  <th
+                    className={`w-[62px] bg-gray-50 px-4 py-3 font-semibold dark:bg-gray-900 ${TABLE_PIN_LEFT_HEADER}`}
+                  >
                     SOSUFIX
                   </th>
-                  <th className="sticky top-0 z-30 left-auto xl:left-[62px] w-[150px] bg-gray-50 px-4 py-3 font-semibold xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-900 dark:xl:border-gray-700">
+                  <th
+                    className={`w-[150px] bg-gray-50 px-4 py-3 font-semibold dark:bg-gray-900 ${TABLE_PIN_LEFT_HEADER_INNER} xl:left-[62px] ${TABLE_PIN_LEFT_SHADOW}`}
+                  >
                     NAME
                   </th>
                   <th className="w-[62px] text-right font-semibold">PERCNT01</th>
@@ -502,7 +513,9 @@ export default function SuffixManagementClient() {
                   </th>
                   <th className="w-[96px] font-semibold">NEEDS_EXTRA</th>
                   {canEdit && (
-                  <th className="sticky top-0 z-30 right-auto xl:right-0 w-[86px] bg-gray-50 !px-1.5 text-right font-semibold xl:border-l xl:border-gray-200 xl:shadow-[-8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-900 dark:xl:border-gray-700">
+                  <th
+                    className={`w-[86px] bg-gray-50 !px-1.5 text-right font-semibold dark:bg-gray-900 ${TABLE_PIN_RIGHT_HEADER} ${TABLE_PIN_RIGHT_SHADOW}`}
+                  >
                     ΕΝΕΡΓΕΙΕΣ
                   </th>
                   )}

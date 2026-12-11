@@ -61,6 +61,8 @@ interface BasketTableProps {
     updatingQtyItems?: Set<string>;
     removingItems?: Set<string>;
     removingSelectedItems?: boolean;
+    invoiceVatTotal?: number | null;
+    invoiceVatTotalLoading?: boolean;
 }
 
 const formatPrice = (price: number | null) => {
@@ -93,6 +95,8 @@ export default function BasketTable({
     updatingQtyItems,
     removingItems,
     removingSelectedItems = false,
+    invoiceVatTotal = null,
+    invoiceVatTotalLoading = false,
 }: BasketTableProps) {
     const itemIds = useMemo(
         () => items.map((item) => getBasketItemId(item)),
@@ -301,8 +305,20 @@ export default function BasketTable({
                                 variant={selectedCount > 0 ? "brand" : "neutral"}
                             />
                         </div>
-                        <div className="text-gray-700 dark:text-gray-200">
-                            Σύνολο καλαθιού: <span className="font-semibold">{formatPrice(grandTotal)}</span>
+                        <div className="text-right text-gray-700 dark:text-gray-200">
+                            <div>
+                                Σύνολο καλαθιού:{" "}
+                                <span className="font-semibold">{formatPrice(grandTotal)}</span>
+                            </div>
+                            {invoiceVatTotalLoading ? (
+                                <p className="mt-0.5 text-xs font-normal text-gray-400">
+                                    με ΦΠΑ: …
+                                </p>
+                            ) : invoiceVatTotal != null ? (
+                                <p className="mt-0.5 text-xs font-normal text-gray-500 dark:text-gray-400">
+                                    με ΦΠΑ: {formatPrice(invoiceVatTotal)}
+                                </p>
+                            ) : null}
                         </div>
                     </div>
                 </>

@@ -66,6 +66,9 @@ export interface CustomerOrderSummaryProps {
     wideLayoutBreakpoint?: "xl" | "2xl";
     onClearCustomer?: () => void;
     onOpenCustomerModal?: () => void;
+    /** Invoice total incl. VAT (SUMLAMNT) from ERP calculate. */
+    invoiceVatTotal?: number | null;
+    invoiceVatTotalLoading?: boolean;
 }
 
 const receiptOptions = [
@@ -150,6 +153,8 @@ export default function CustomerOrderSummary({
     wideLayoutBreakpoint = "xl",
     onClearCustomer,
     onOpenCustomerModal,
+    invoiceVatTotal = null,
+    invoiceVatTotalLoading = false,
 }: CustomerOrderSummaryProps) {
     const pathname = usePathname();
     const router = useRouter();
@@ -289,6 +294,16 @@ export default function CustomerOrderSummary({
                         label: "Σύνολο",
                         value: formatPrice(summaryTotal),
                         tone: "brand",
+                        trailingValue:
+                            invoiceVatTotalLoading ? (
+                                <span className="mt-1 block text-xs font-normal normal-case tracking-normal text-gray-400">
+                                    με ΦΠΑ: …
+                                </span>
+                            ) : invoiceVatTotal != null ? (
+                                <span className="mt-1 block text-xs font-normal normal-case tracking-normal text-gray-500 dark:text-gray-400">
+                                    με ΦΠΑ: {formatPrice(invoiceVatTotal)}
+                                </span>
+                            ) : undefined,
                     },
                 ]}
             />

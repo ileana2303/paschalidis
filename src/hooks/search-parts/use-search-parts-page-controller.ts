@@ -11,7 +11,9 @@ import {
 interface UseSearchPartsPageControllerParams {
     trdr: string | null;
     search: string;
+    activeSearch: string;
     setSearch: (value: string) => void;
+    setActiveSearch: (value: string) => void;
     setItems: (items: IItem[]) => void;
     setHasSearched: (value: boolean) => void;
     setSearchStateTrdr: (trdr: string | null) => void;
@@ -20,13 +22,14 @@ interface UseSearchPartsPageControllerParams {
 export function useSearchPartsPageController({
     trdr,
     search,
+    activeSearch,
     setSearch,
+    setActiveSearch,
     setItems,
     setHasSearched,
     setSearchStateTrdr,
 }: UseSearchPartsPageControllerParams) {
     const [modalSearch, setModalSearch] = useState("");
-    const [activeSearch, setActiveSearch] = useState("");
     const [loading, setLoading] = useState(false);
     const searchRequestIdRef = useRef(0);
 
@@ -97,6 +100,7 @@ export function useSearchPartsPageController({
         trdr,
         searchItems,
         searchItemsByTrdr,
+        setActiveSearch,
         setHasSearched,
         setItems,
         setSearch,

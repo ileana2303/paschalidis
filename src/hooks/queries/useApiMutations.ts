@@ -30,6 +30,7 @@ import type {
 } from "@/lib/interface";
 import {
     addItemToBasket,
+    calculateBasketInvoiceTotal,
     deleteRequestedPriceRequests,
     deleteBasketItems,
     fetchAllClientBaskets,
@@ -250,6 +251,12 @@ export const useSubmitBasketOrderMutation = () =>
     useMutation({
         mutationFn: (payload: BasketSubmitRoutePayload) =>
             submitBasketOrder(payload),
+    });
+
+export const useCalculateBasketInvoiceTotalMutation = () =>
+    useMutation({
+        mutationFn: (payload: BasketSubmitRoutePayload) =>
+            calculateBasketInvoiceTotal(payload),
     });
 
 export const useAddItemToEndoBasketMutation = () =>

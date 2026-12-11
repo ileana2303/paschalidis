@@ -46,7 +46,16 @@ import type {
 } from "@/lib/part-insights";
 import { ArrowRight, UserSearch } from "@/lib/icons/lucide";
 import { normalizeBranchCode } from "@/lib/auth/branches";
-import { getSearchCustomerHref, getSearchPartsHref } from "@/lib/utils/search-parts-navigation";
+import {
+    clearSearchPartsRefreshSnapshot,
+    readSearchPartsRefreshSnapshot,
+    writeSearchPartsRefreshSnapshot,
+} from "@/lib/search-parts/search-parts-refresh-snapshot";
+import {
+    getSearchCustomerHref,
+    getSearchPartsHref,
+    normalizeSearchPartsTrdr,
+} from "@/lib/utils/search-parts-navigation";
 
 const EMPTY_ITEMS: IItem[] = [];
 
@@ -56,6 +65,9 @@ export default function SearchPartsClient() {
 
     const search = useSearchPartsStore((state) => state.searchTerm);
     const setSearch = useSearchPartsStore((state) => state.setSearchTerm);
+    const activeSearch = useSearchPartsStore((state) => state.activeSearch);
+    const setActiveSearch = useSearchPartsStore((state) => state.setActiveSearch);
+    const applyRefreshSnapshot = useSearchPartsStore((state) => state.applyRefreshSnapshot);
     const storedItems = useSearchPartsStore((state) => state.items);
     const setItems = useSearchPartsStore((state) => state.setItems);
     const hasSearched = useSearchPartsStore((state) => state.hasSearched);
@@ -75,7 +87,16 @@ export default function SearchPartsClient() {
     const storedCustomerTrdr = String(storedCustomer?.TRDR ?? "").trim();
     const customer = !urlTrdr || urlTrdr === storedCustomerTrdr ? storedCustomer : null;
     const activeTrdr = (urlTrdr || storedCustomerTrdr) || null;
-    const items = searchStateTrdr === activeTrdr ? storedItems : EMPTY_ITEMS;
+    const normalizedActiveTrdr = normalizeSearchPartsTrdr(activeTrdr);
+    const normalizedSearchStateTrdr = normalizeSearchPartsTrdr(searchStateTrdr);
+    const committedSearch = activeSearch || search;
+    const reloadRestorePendingRef = useRef(false);
+    const trdrMatchesSearchContext =
+        normalizedSearchStateTrdr === normalizedActiveTrdr;
+    const items =
+        trdrMatchesSearchContext || reloadRestorePendingRef.current
+            ? storedItems
+            : EMPTY_ITEMS;
 
     const modalInputRef = useRef<HTMLInputElement>(null);
     const resultsContainerRef = useRef<HTMLDivElement>(null);
@@ -83,13 +104,55 @@ export default function SearchPartsClient() {
     const leavingForCustomerSearchRef = useRef(false);
     const lastUrlPartSearchRef = useRef<string | null>(null);
     const partInsightsRequestIdRef = useRef(0);
+
     useLayoutEffect(() => {
-        clearSearchPartsState();
-        const keptTrdr =
-            String(useCustomerStore.getState().customer?.TRDR ?? "").trim() || null;
-        useSearchPartsStore.getState().setTrdr(keptTrdr);
-        return clearSearchPartsState;
-    }, [clearSearchPartsState]);
+        const inMemoryState = useSearchPartsStore.getState();
+
+        if (inMemoryState.hasSearched) {
+            return;
+        }
+
+        const snapshot = readSearchPartsRefreshSnapshot();
+
+        if (!snapshot?.hasSearched) {
+            return;
+        }
+
+        applyRefreshSnapshot(snapshot);
+        reloadRestorePendingRef.current = true;
+
+        const committedPart = snapshot.activeSearch || snapshot.searchTerm;
+
+        if (committedPart) {
+            lastUrlPartSearchRef.current = JSON.stringify([
+                snapshot.trdr,
+                committedPart,
+            ]);
+        }
+    }, [applyRefreshSnapshot]);
+
+    useEffect(() => {
+        const persistSnapshot = () => {
+            const state = useSearchPartsStore.getState();
+
+            if (!state.hasSearched) {
+                clearSearchPartsRefreshSnapshot();
+                return;
+            }
+
+            writeSearchPartsRefreshSnapshot({
+                trdr: state.trdr,
+                searchTerm: state.searchTerm,
+                activeSearch: state.activeSearch,
+                items: state.items,
+                hasSearched: state.hasSearched,
+            });
+        };
+
+        persistSnapshot();
+
+        return useSearchPartsStore.subscribe(persistSnapshot);
+    }, []);
 
     const { mutateAsync: fetchCustomerByTrdr } = useFetchCustomerByTrdrMutation();
     const { mutateAsync: fetchPartLastOrders } = useFetchPartLastOrdersMutation();
@@ -112,7 +175,9 @@ export default function SearchPartsClient() {
     const pageController = useSearchPartsPageController({
         trdr: activeTrdr,
         search,
+        activeSearch,
         setSearch,
+        setActiveSearch,
         setItems,
         setHasSearched,
         setSearchStateTrdr,
@@ -120,7 +185,6 @@ export default function SearchPartsClient() {
     const {
         modalSearch,
         setModalSearch,
-        activeSearch,
         loading,
         isSearchModalOpen,
         closeSearchModal,
@@ -130,7 +194,9 @@ export default function SearchPartsClient() {
         handleSearch: runPageSearch,
         handleModalSearch: runPageModalSearch,
     } = pageController;
-    const customerSearchHref = getSearchCustomerHref(hasSearched ? activeSearch : urlPart || search);
+    const customerSearchHref = getSearchCustomerHref(
+        hasSearched ? committedSearch : urlPart || search
+    );
 
     const basketController = useSearchPartsBasketController({
         customer,
@@ -250,6 +316,19 @@ export default function SearchPartsClient() {
             return;
         }
 
+        const hasRestoredResultsForUrlPart =
+            hasSearched &&
+            storedItems.length > 0 &&
+            (committedSearch === urlPart ||
+                activeSearch === urlPart ||
+                search === urlPart) &&
+            (trdrMatchesSearchContext || reloadRestorePendingRef.current);
+
+        if (hasRestoredResultsForUrlPart) {
+            lastUrlPartSearchRef.current = searchKey;
+            return;
+        }
+
         lastUrlPartSearchRef.current = searchKey;
         setResultsTextFilter("");
         prepareResultsForSearch();
@@ -267,10 +346,16 @@ export default function SearchPartsClient() {
             });
         });
     }, [
+        activeSearch,
         activeTrdr,
+        committedSearch,
+        hasSearched,
         prepareResultsForSearch,
         runPageDirectSearch,
+        search,
+        storedItems.length,
         storesReady,
+        trdrMatchesSearchContext,
         urlPart,
     ]);
 
@@ -322,35 +407,43 @@ export default function SearchPartsClient() {
             return;
         }
 
-        if (activeTrdr === searchStateTrdr) {
+        if (trdrMatchesSearchContext) {
+            reloadRestorePendingRef.current = false;
+            return;
+        }
+
+        const searchToRepeat = committedSearch.trim();
+
+        setSearchStateTrdr(activeTrdr);
+        resetScopedSearchState({ resetScroll: true });
+        reloadRestorePendingRef.current = false;
+
+        if (hasSearched && searchToRepeat) {
+            void runPageDirectSearch(searchToRepeat, activeTrdr);
             return;
         }
 
         invalidateSearchResults();
-        resetScopedSearchState({ resetScroll: true });
-        setSearchStateTrdr(activeTrdr);
-
-        if (hasSearched && activeSearch) {
-            void runPageDirectSearch(activeSearch, activeTrdr);
-        }
     }, [
-        activeSearch,
         activeTrdr,
+        committedSearch,
         hasSearched,
         invalidateSearchResults,
         resetScopedSearchState,
         runPageDirectSearch,
-        searchStateTrdr,
         setSearchStateTrdr,
         storesReady,
+        trdrMatchesSearchContext,
         urlPart,
     ]);
 
     useEffect(() => {
-        if (hasMounted) {
-            searchInputRef.current?.focus();
+        if (!hasMounted || hasSearched) {
+            return;
         }
-    }, [hasMounted]);
+
+        searchInputRef.current?.focus();
+    }, [hasMounted, hasSearched]);
 
     useEffect(() => {
         if (isSearchModalOpen) {
@@ -409,6 +502,7 @@ export default function SearchPartsClient() {
         const customerTrdr = String(customer?.TRDR ?? "").trim() || null;
 
         invalidateSearchResults();
+        clearSearchPartsRefreshSnapshot();
         clearSearchPartsState();
         setSearchStateTrdr(customerTrdr);
         setResultsTextFilter("");
@@ -625,6 +719,8 @@ export default function SearchPartsClient() {
                             selectedItems={basketController.selectedItems}
                             selectedCount={basketController.selectedItemsList.length}
                             selectedTotal={basketController.selectedTotal}
+                            invoiceVatTotal={basketController.invoiceVatTotal}
+                            invoiceVatTotalLoading={basketController.invoiceVatTotalLoading}
                             receiptType={basketController.receiptType}
                             onReceiptTypeChange={basketController.setReceiptType}
                             notes={basketController.notes}

@@ -51,19 +51,19 @@ export const MODULE_GROUP_LABELS: Record<string, string> = {
 
 export const MODULE_GROUP_SIDEBAR_ORDER = [
   "menu",
-  "warehouse-management",
-  "anatrofodosia",
-  "endodiakinisi",
   "picking",
+  "endodiakinisi",
+  "anatrofodosia",
+  "warehouse-management",
   "company-management",
 ] as const;
 
 export const MODULE_SIDEBAR_ORDER = [
   "search-customer",
   "search-parts",
-  "all-baskets",
   "picking-list",
   "picking-list-status",
+  "all-baskets",
   "set-similar",
   "edit-items",
   "suffix-management",

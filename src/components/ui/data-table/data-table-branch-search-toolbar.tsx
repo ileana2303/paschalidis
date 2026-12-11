@@ -48,10 +48,15 @@ export default function DataTableBranchSearchToolbar({
         </div>
       </div>
 
-      <div className="hidden w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:flex lg:justify-end">
-        {desktopPrefix}
+      <div className="hidden min-w-0 w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:flex lg:w-auto lg:justify-end">
+        {desktopPrefix ? (
+          <div className="shrink-0">{desktopPrefix}</div>
+        ) : null}
         {branchField}
-        <DataTableSearchBar {...searchBarProps} className="w-full sm:min-w-[16rem] sm:flex-1 lg:max-w-sm" />
+        <DataTableSearchBar
+          {...searchBarProps}
+          className="min-w-0 w-full sm:min-w-[14rem] sm:max-w-md lg:w-auto lg:max-w-none"
+        />
       </div>
     </>
   );

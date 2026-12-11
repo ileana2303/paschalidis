@@ -5,13 +5,20 @@
  * Pattern: `sticky top-0 left-auto xl:left-0` (headers with vertical + horizontal pin)
  *          `xl:sticky xl:left-0 xl:z-10` (body cells)
  *          Edge borders/shadows only at `xl:` (see stock-feedback / suffix tables).
+ *
+ * Pinned header cells need a much higher z-index than `[&_th]:z-20` scrolling headers,
+ * or later columns paint on top when scrolling horizontally.
  */
 
 export const TABLE_PIN_LEFT_HEADER =
-    "sticky top-0 z-30 left-auto xl:left-0";
+    "sticky top-0 !z-40 left-auto xl:left-0";
+
+/** Second (or further) left-pinned header — must sit above the first pinned column. */
+export const TABLE_PIN_LEFT_HEADER_INNER =
+    "sticky top-0 !z-[41] left-auto";
 
 export const TABLE_PIN_RIGHT_HEADER =
-    "sticky top-0 z-30 right-auto xl:right-0";
+    "sticky top-0 !z-40 right-auto xl:right-0";
 
 export const TABLE_PIN_LEFT_BODY = "xl:sticky xl:left-0 xl:z-10";
 

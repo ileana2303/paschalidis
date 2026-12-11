@@ -36,6 +36,7 @@ import { parseSoftOneNumber } from "@/lib/utils/number";
 import { getCustomerUnitPriceLabel } from "@/lib/utils/customer-price-tier";
 import { executeAutomaticPriceTiers } from "@/lib/api-client/price-tiers";
 import { submitBasketPriceRequest } from "@/lib/utils/basket-price-request";
+import { useBasketInvoiceVatTotal } from "@/hooks/use-basket-invoice-vat-total";
 
 type ReceiptType = "receipt" | "invoice";
 
@@ -542,6 +543,17 @@ export default function BasketClient() {
         0
     );
 
+    const { sumLamnt: invoiceVatTotal, vatTotalLoading: invoiceVatTotalLoading } =
+        useBasketInvoiceVatTotal({
+            enabled: Boolean(urlTrdr && user?.username),
+            trdr: urlTrdr,
+            branch: user?.mainBranch,
+            customerName: selectedCustomer?.NAME ?? basketCustomerName,
+            notes,
+            username: user?.username,
+            items: selectedItemsList,
+        });
+
     const handleRemoveItems = async (
         itemsToRemove: IBasket["items"],
         fallbackErrorMessage: string
@@ -666,6 +678,8 @@ export default function BasketClient() {
                     updatingQtyItems={updatingQtyItems}
                     removingItems={removingItems}
                     removingSelectedItems={removingSelectedItems}
+                    invoiceVatTotal={invoiceVatTotal}
+                    invoiceVatTotalLoading={invoiceVatTotalLoading}
                 />
 
                 <CustomerOrderSummary
@@ -718,6 +732,8 @@ export default function BasketClient() {
                     submittingRequestedPrices={submittingRequestedPrices}
                     fitContentWhenStacked
                     wideLayoutBreakpoint="xl"
+                    invoiceVatTotal={invoiceVatTotal}
+                    invoiceVatTotalLoading={invoiceVatTotalLoading}
                 />
             </div>
         </div>

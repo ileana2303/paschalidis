@@ -59,6 +59,69 @@ const navItems: NavItem[] = [
     path: "/search-parts",
   },
   {
+    icon: ListTodo,
+    name: "Picking",
+    subItems: [
+      {
+        icon: ListTodo,
+        name: "Picking List",
+        path: PICKING_LIST_PATH,
+      },
+      {
+        icon: ClipboardList,
+        name: "Κατάσταση Picking List",
+        path: PICKING_LIST_STATUS_PATH,
+      },
+    ],
+  },
+  {
+    icon: ShoppingBasket,
+    name: "Καλάθια Πελατών",
+    path: "/all-baskets",
+  },
+  {
+    icon: History,
+    name: "Ιστορικό Παραγγελιών",
+    path: "/basket-history",
+  },
+  {
+    icon: GitCompareArrows,
+    name: "Ενδοδιακίνηση",
+    subItems: [
+      {
+        icon: GitCompareArrows,
+        name: "Ενδοδιακίνηση Ανταλλακτικών",
+        path: "/endo/endo-parts",
+      },
+      {
+        icon: Send,
+        name: "Εισερχόμενα Αιτήματα",
+        path: ENDO_RECEIVED_PATH,
+      },
+      {
+        icon: ClipboardList,
+        name: "Εξερχόμενα Αιτήματα",
+        path: "/endo/endo-lists-requested",
+      },
+    ],
+  },
+  {
+    icon: Warehouse,
+    name: "Ανατροφοδοσία",
+    subItems: [
+      {
+        icon: Truck,
+        name: "Ανατροφοδοσία Καταστήματος",
+        path: "/stock-feedback",
+      },
+      {
+        icon: ClipboardList,
+        name: "Λίστα Ανατροφοδοσίας",
+        path: "/stock-list",
+      },
+    ],
+  },
+  {
     icon: LayoutDashboard,
     name: "Επεξεργασία Αποθήκης",
     subItems: [
@@ -93,70 +156,6 @@ const navItems: NavItem[] = [
         path: "/suppliers-list",
       },
     ],
-  },
-  {
-    icon: Warehouse,
-    name: "Ανατροφοδοσία",
-    subItems: [
-      {
-        icon: Truck,
-        name: "Ανατροφοδοσία Καταστήματος",
-        path: "/stock-feedback",
-      },
-      {
-        icon: ClipboardList,
-        name: "Λίστα Ανατροφοδοσίας",
-        path: "/stock-list",
-      },
-    ],
-  },
-  {
-    icon: GitCompareArrows,
-    name: "Ενδοδιακίνηση",
-    subItems: [
-      {
-        icon: GitCompareArrows,
-        name: "Ενδοδιακίνηση Ανταλλακτικών",
-        path: "/endo/endo-parts",
-      },
-      {
-        icon: Send,
-        name: "Εισερχόμενα Αιτήματα",
-        path: ENDO_RECEIVED_PATH,
-      },
-      {
-        icon: ClipboardList,
-        name: "Εξερχόμενα Αιτήματα",
-        path: "/endo/endo-lists-requested",
-      },
-    ],
-  },
-  {
-    icon: ListTodo,
-    name: "Picking",
-    subItems: [
-      {
-        icon: ListTodo,
-        name: "Picking List",
-        path: PICKING_LIST_PATH,
-      },
-      {
-        icon: ClipboardList,
-        name: "Κατάσταση Picking List",
-        path: PICKING_LIST_STATUS_PATH,
-      },
-    ],
-  },
-
-  {
-    icon: ShoppingBasket,
-    name: "Καλάθια Πελατών",
-    path: "/all-baskets",
-  },
-  {
-    icon: History,
-    name: "Ιστορικό Παραγγελιών",
-    path: "/basket-history",
   },
   {
     icon: Settings,
