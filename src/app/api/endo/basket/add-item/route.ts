@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
-import { getSoftOneClientID } from "@/lib/softone";
+import { getRequiredBranchSoftOneClientID } from "@/lib/softone";
 import { insertEndoBasketRow } from "@/lib/orders/endo/insert-endo-basket-row";
 import type {
     EndoBasketActionResponse,
@@ -23,11 +23,19 @@ export async function POST(req: NextRequest) {
         const normalizedBranch = Number(body.BRANCH);
         const normalizedToBranch = Number(body.TO_BRANCH);
         const normalizedAppUserId = String(body.APPUSER_ID ?? "").trim();
-        const clientID = getSoftOneClientID(normalizedBranch);
+        let clientID: string;
 
-        if (!clientID) {
+        try {
+            clientID = getRequiredBranchSoftOneClientID(normalizedBranch);
+        } catch (error) {
             return NextResponse.json(
-                { success: false, message: 'Δεν έχει ρυθμιστεί ο πελάτης SoftOne.' },
+                {
+                    success: false,
+                    message:
+                        error instanceof Error
+                            ? error.message
+                            : "Δεν έχει ρυθμιστεί ο πελάτης SoftOne για το υποκατάστημα προέλευσης.",
+                },
                 { status: 500 }
             );
         }

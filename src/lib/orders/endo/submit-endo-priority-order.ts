@@ -1,5 +1,5 @@
 import { getTrdBranchByBranchCode } from "@/lib/auth/branches";
-import { getSoftOneClientID } from "@/lib/softone";
+import { getRequiredBranchSoftOneClientID } from "@/lib/softone";
 import {
     deleteBasketRows,
     linkBasketRowsToDocument,
@@ -120,13 +120,7 @@ export async function submitEndoPriorityOrder(body: EndoPriorityOrderRequestBody
         // SoftOne stores SALDOC.BRANCH as the clientID's login branch and ignores
         // the BRANCH we send, so the clientID must be the supplying branch's -
         // otherwise the document lands in the requester's picking list.
-        const clientID = getSoftOneClientID(line.supplyingBranch);
-
-        if (!clientID) {
-            throw new Error(
-                `Δεν έχει ρυθμιστεί ο πελάτης setData SoftOne για την Priority ενδοδιακίνηση (${line.supplyingBranch})`
-            );
-        }
+        const clientID = getRequiredBranchSoftOneClientID(line.supplyingBranch);
 
         const trdBranch = getTrdBranchByBranchCode(line.requestingBranch);
 

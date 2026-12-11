@@ -78,6 +78,28 @@ export function getSoftOneClientID(branch?: string | number): string {
     return branchClientID || getEnvString("S1_CLIENT_ID");
 }
 
+/**
+ * Branch-scoped SoftOne calls (setData, basket rows for that branch).
+ * Does not fall back to `S1_CLIENT_ID` so documents cannot land on the wrong branch login.
+ */
+export function getRequiredBranchSoftOneClientID(branch: string | number): string {
+    const normalizedBranch = String(branch ?? "").trim();
+
+    if (!normalizedBranch) {
+        throw new Error("Απαιτείται κωδικός υποκαταστήματος για τον πελάτη SoftOne.");
+    }
+
+    const branchClientID = getEnvString(`S1_CLIENT_ID_${normalizedBranch}`);
+
+    if (!branchClientID) {
+        throw new Error(
+            `Δεν έχει ρυθμιστεί S1_CLIENT_ID_${normalizedBranch} για το υποκατάστημα ${normalizedBranch}.`
+        );
+    }
+
+    return branchClientID;
+}
+
 function getCharset(contentType: string | null) {
     if (!contentType) {
         return null;
