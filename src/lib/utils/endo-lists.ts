@@ -74,6 +74,31 @@ export function canApproveRowWithQty(row: IEndoListRow, qty: number) {
     );
 }
 
+export function resolveEndoFulfillmentBranches(
+    row: IEndoListRow,
+    fulfillingBranchCode: string
+): { supplyingBranch: number; requestingBranch: number } | null {
+    const fulfilling = parsePositiveValue(fulfillingBranchCode);
+    const rowBranch = parsePositiveValue(row.BRANCH);
+    const rowToBranch = parsePositiveValue(row.TO_BRANCH);
+
+    if (!fulfilling || !rowBranch || !rowToBranch || rowBranch === rowToBranch) {
+        return null;
+    }
+
+    const requestingBranch =
+        rowToBranch === fulfilling ? rowBranch : rowToBranch;
+
+    if (requestingBranch === fulfilling) {
+        return null;
+    }
+
+    return {
+        supplyingBranch: fulfilling,
+        requestingBranch,
+    };
+}
+
 export function isDateColumnKey(key: string) {
     return /DATE|TS|TIME/i.test(key);
 }
