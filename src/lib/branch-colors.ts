@@ -27,6 +27,32 @@ export function getBranchDotColor(branchCode: string) {
     ] ?? Fallback_DotColor;
 }
 
+/** Per-store qty in part search headers: 0 = none, 1–2 = marginal, 3+ = comfortable. */
+export function getBranchStockQtyClassName(qty: unknown): string {
+    const parsed = Math.floor(Number(qty));
+
+    if (!Number.isFinite(parsed) || parsed <= 0) {
+        return "text-red-600 dark:text-red-400";
+    }
+
+    if (parsed <= 2) {
+        return "text-orange-600 dark:text-orange-400";
+    }
+
+    return "text-emerald-700 dark:text-emerald-300";
+}
+
+export function getBranchStockHeaderChipClassName(branchCode: string): string {
+    const styles =
+        Branch_CardStyles[branchCode as keyof typeof Branch_CardStyles];
+
+    if (!styles) {
+        return "inline-flex shrink-0 items-center gap-1 rounded-lg border border-gray-200 bg-gray-50/90 px-1.5 py-0.5 shadow-xs dark:border-gray-700 dark:bg-gray-800/50";
+    }
+
+    return `inline-flex shrink-0 items-center gap-1 rounded-lg border px-1.5 py-0.5 shadow-xs ${styles.card}`;
+}
+
 export const Branch_CardStyles = {
     "1000": {
         card: "border-sky-200 bg-sky-50 dark:border-sky-800 dark:bg-sky-950",

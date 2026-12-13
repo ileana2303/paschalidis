@@ -2,7 +2,11 @@ import ItemCodeBadge from "@/components/ui/item-code-badge";
 import { useId, useState } from "react";
 import { ChevronDown, Layers2, Loader2, ShoppingCart } from "@/lib/icons/lucide";
 import GroupBadge from "@/components/ui/group-badge";
-import { getBranchColor } from "@/lib/branch-colors";
+import {
+    getBranchColor,
+    getBranchStockHeaderChipClassName,
+    getBranchStockQtyClassName,
+} from "@/lib/branch-colors";
 import { getStockBranchOrder, resolveBranchName } from "@/lib/auth/branches";
 import {
     getBasketItemApprovalStatus,
@@ -30,6 +34,7 @@ import PartCardDetails from "./part-card-details";
 import PartStockQuantityContainer from "../stock/request-stock-card";
 import CopyCodeButton from "@/components/ui/copy-code-button";
 import DiscountedUnitPrice from "@/components/ui/discounted-unit-price";
+import { resolvePartAvailabilityPresentation } from "@/lib/utils/part-availability";
 
 type StockBranchCode = "1000" | "1006" | "1007";
 type StockKey = "YP1000" | "YP1006" | "YP1007";
@@ -147,8 +152,23 @@ export default function PartResults({
     const canSeeStatistics = can("statistics");
     const canExpandDetails = can("expand-details");
     const canSeeBranchStock = can("stock-branch-meta");
-    const showRequestCards = !readOnly && showStockRequestCard && can("anatrof-card");
+    const showRequestCardsBase =
+        !readOnly && showStockRequestCard && can("anatrof-card");
+    const availability = resolvePartAvailabilityPresentation(
+        item,
+        currentBranchCode
+    );
+    const {
+        borderClassName: availabilityBorderClassName,
+        panelClassName: availabilityPanelClassName,
+        showReducedDetails,
+        statusTitle: availabilityStatusTitle,
+    } = availability;
+    const showRequestCards =
+        showRequestCardsBase && !showReducedDetails;
     const showStockFeedback = showRequestCards && currentBranchCode !== "1006";
+    const showBranchStockInHeader =
+        canSeeBranchStock && !showReducedDetails;
     const stockSummaryId = useId();
     const requestStatus =
         basketItem != null
@@ -240,100 +260,92 @@ export default function PartResults({
         if (aHasStock === bHasStock) return 0;
         return aHasStock ? -1 : 1;
     });
-    const myStockValue = myStockBranchCode
-        ? Number(item[STOCK_BRANCH_META[myStockBranchCode].stockKey])
-        : 0;
     const myStockLocation = myStockBranchCode
         ? String(item[STOCK_BRANCH_META[myStockBranchCode].locationKey] ?? "").trim()
         : "";
 
-    const statusBadgeClassName =
-        item.STATUS_NOW === "1"
-            ? "bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-400"
-            : item.STATUS_NOW === "0"
-                ? "bg-red-100 text-red-700 dark:bg-red-500/10 dark:text-red-400"
-                : "bg-yellow-100 text-yellow-700 dark:bg-yellow-500/10 dark:text-yellow-400";
+    const renderBranchStockChip = (
+        branchCode: StockBranchCode,
+        {
+            isPrimaryBranch = false,
+            location = "",
+        }: { isPrimaryBranch?: boolean; location?: string } = {}
+    ) => {
+        const branchMeta = STOCK_BRANCH_META[branchCode];
+        const stockRaw = item[branchMeta.stockKey];
+        const stockTitle = location
+            ? `${branchMeta.label}: ${stockRaw ?? 0} τεμ. · Θέση ${location}`
+            : `${branchMeta.label}: ${stockRaw ?? 0} τεμ.`;
 
-    const renderStockSummary = (inline = false) => canSeeBranchStock && (
+        return (
+            <span
+                key={branchCode}
+                title={stockTitle}
+                className={`max-w-full flex-wrap ${getBranchStockHeaderChipClassName(branchCode)} ${isPrimaryBranch
+                    ? "ring-1 ring-brand-400/40 ring-offset-1 ring-offset-white dark:ring-brand-500/50 dark:ring-offset-[#0f172a]"
+                    : ""
+                    }`}
+            >
+                <span
+                    className={`shrink-0 rounded-full px-1.5 py-px text-[10px] font-bold leading-tight ${getBranchColor(branchCode)}`}
+                >
+                    <span className="min-[1500px]:hidden">
+                        {branchMeta.shortLabel}
+                    </span>
+                    <span className="hidden min-[1500px]:inline">
+                        {branchMeta.label}
+                    </span>
+                </span>
+                <span
+                    className={`min-w-[1.1rem] text-center text-sm font-extrabold tabular-nums leading-none ${getBranchStockQtyClassName(stockRaw)}`}
+                >
+                    {stockRaw}
+                </span>
+                {location ? (
+                    <span
+                        className={`min-w-0 text-[10px] text-gray-600 [overflow-wrap:anywhere] dark:text-gray-300 ${readOnly ? "" : "hidden 2xl:inline"}`}
+                    >
+                        Θέση{" "}
+                        <span className="font-semibold text-gray-800 dark:text-gray-100">
+                            {location}
+                        </span>
+                    </span>
+                ) : null}
+            </span>
+        );
+    };
+
+    const stockSummaryWrapClassName =
+        "flex w-full min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1";
+
+    const renderStockSummary = (inline = false) => showBranchStockInHeader && (
         <span
             id={inline ? stockSummaryId : undefined}
-            className={`min-w-0 gap-x-2.5 text-left ${readOnly
-                ? "inline-flex max-w-full flex-wrap items-baseline gap-y-1"
+            className={`${stockSummaryWrapClassName} text-left ${readOnly
+                ? "inline-flex max-w-full"
                 : inline
-                    ? "hidden max-w-full shrink-0 flex-nowrap items-center @xl:flex"
-                    : `flex flex-nowrap items-center px-2.5 ${showStockFeedback ? "pb-1.5" : "pb-1 @xl:hidden"}`
+                    ? "hidden @xl:flex"
+                    : `${showStockFeedback ? "px-2.5 pb-1.5 pt-0.5" : "px-2.5 pb-1 @xl:hidden"}`
                 }`}
             role={inline ? undefined : "group"}
             aria-label={inline ? undefined : "Απόθεμα ανά κατάστημα"}
         >
-            {inline && <span aria-hidden="true" className="shrink-0 text-xs text-gray-400 dark:text-gray-500">|</span>}
-            {myStockBranchCode && (
+            {inline && (
                 <span
-                    className="flex min-w-0 max-w-full items-baseline gap-1.5"
-                    title={myStockLocation
-                        ? `${STOCK_BRANCH_META[myStockBranchCode].label}: ${item[STOCK_BRANCH_META[myStockBranchCode].stockKey] ?? 0} τεμ. · Θέση ${myStockLocation}`
-                        : `${STOCK_BRANCH_META[myStockBranchCode].label}: ${item[STOCK_BRANCH_META[myStockBranchCode].stockKey] ?? 0} τεμ.`}
+                    aria-hidden="true"
+                    className="hidden shrink-0 text-xs text-gray-400 @min-[70rem]:inline dark:text-gray-500"
                 >
-                    <span
-                        className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${getBranchColor(myStockBranchCode)}`}
-                    >
-                        <span className="min-[1500px]:hidden">
-                            {STOCK_BRANCH_META[myStockBranchCode].shortLabel}
-                        </span>
-                        <span className="hidden min-[1500px]:inline">
-                            {STOCK_BRANCH_META[myStockBranchCode].label}
-                        </span>
-                    </span>
-
-                    <span
-                        className={`text-sm font-bold tabular-nums ${myStockValue > 0
-                            ? "text-gray-800 dark:text-white/90"
-                            : "text-amber-600 dark:text-amber-400"
-                            }`}
-                    >
-                        {item[STOCK_BRANCH_META[myStockBranchCode].stockKey]}
-                    </span>
-
-                    {myStockLocation && (
-                        <span className={`min-w-0 text-[10px] text-gray-500 dark:text-gray-400 ${readOnly
-                            ? "[overflow-wrap:anywhere]"
-                            : "hidden truncate 2xl:inline"}`}>
-                            Θέση{" "}
-                            <span className="font-semibold text-gray-700 dark:text-gray-200">
-                                {myStockLocation}
-                            </span>
-                        </span>
-                    )}
+                    |
                 </span>
             )}
-
-            {otherStockBranchCodes.map((branchCode) => {
-                const branchMeta = STOCK_BRANCH_META[branchCode];
-                const stockValue = item[branchMeta.stockKey];
-                const hasStock = Number(stockValue) > 0;
-
-                return (
-                    <span
-                        key={branchCode}
-                        title={`${branchMeta.label}: ${stockValue ?? 0} τεμ.`}
-                        className={`inline-flex shrink-0 items-center gap-1 ${hasStock ? "" : "opacity-50"}`}
-                    >
-                        <span
-                            className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${getBranchColor(branchCode)}`}
-                        >
-                            <span className="min-[1500px]:hidden">
-                                {branchMeta.shortLabel}
-                            </span>
-                            <span className="hidden min-[1500px]:inline">
-                                {branchMeta.label}
-                            </span>
-                        </span>
-                        <span className="text-sm font-bold tabular-nums text-gray-700 dark:text-gray-200">
-                            {stockValue}
-                        </span>
-                    </span>
-                );
-            })}
+            {myStockBranchCode &&
+                renderBranchStockChip(myStockBranchCode, {
+                    isPrimaryBranch: true,
+                    location: myStockLocation,
+                })}
+            {otherStockBranchCodes.map((branchCode) =>
+                renderBranchStockChip(branchCode)
+            )}
         </span>
     );
 
@@ -347,8 +359,9 @@ export default function PartResults({
         <div className={`grid grid-cols-1 items-stretch gap-2 ${showRequestCards ? requestCardColumns : ""}`}>
 
             <div
-                className={`${isExpanded ? "overflow-visible" : "overflow-hidden"} rounded-xl border border-gray-200 bg-white shadow-sm transition dark:border-gray-800 dark:bg-white/[0.03] ${isInBasket
-                    ? "border-t-3 border-t-green-500 dark:border-t-green-400"
+                title={availabilityStatusTitle || undefined}
+                className={`${isExpanded ? "overflow-visible" : "overflow-hidden"} rounded-xl bg-white shadow-sm transition dark:bg-white/[0.03] ${availabilityBorderClassName} ${availabilityPanelClassName} ${isInBasket
+                    ? "ring-2 ring-green-500/35 dark:ring-green-400/30"
                     : ""
                     }`}
             >
@@ -391,16 +404,16 @@ export default function PartResults({
                                 disabled: !canExpandDetails,
                                 "aria-expanded": canExpandDetails ? isExpanded : undefined,
                                 "aria-label": isExpanded ? "Απόκρυψη λεπτομερειών" : "Προβολή λεπτομερειών",
-                                "aria-describedby": !readOnly && !showStockFeedback && canSeeBranchStock
+                                "aria-describedby": !readOnly && !showStockFeedback && showBranchStockInHeader
                                     ? stockSummaryId : undefined,
                             })}
-                            className={`group flex min-w-0 items-center gap-3 text-left focus-visible:rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-default ${readOnly ? "flex-[1_1_16rem]" : "min-w-0 flex-1"}`}
+                            className={`group flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-left focus-visible:rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-default ${readOnly ? "flex-[1_1_16rem]" : "min-w-0 flex-1"}`}
                         >
                             <span
-                                className={`min-w-0 flex-1 ${readOnly ? "overflow-hidden" : "overflow-x-auto overscroll-x-contain [scrollbar-width:thin]"}`}
+                                className={`min-w-0 flex-1 ${readOnly ? "overflow-hidden" : "w-full min-w-0"}`}
                             >
                                 <span
-                                    className={`flex min-w-0 items-center gap-x-2 ${readOnly ? "flex-wrap gap-y-1" : "w-max min-w-full flex-nowrap"}`}
+                                    className={`flex w-full min-w-0 flex-wrap items-center gap-x-2 gap-y-1`}
                                 >
                                     {(itemDescription || manufacturerDescription) && (
                                         <span className={`shrink-0 text-sm text-gray-700 dark:text-gray-200 ${readOnly ? "max-w-full [overflow-wrap:anywhere]" : "whitespace-nowrap"}`}>
@@ -414,12 +427,6 @@ export default function PartResults({
                                         </span>
                                     )}
 
-                                    <span
-                                        className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold leading-tight ${statusBadgeClassName}`}
-                                    >
-                                        {item.STATUS_LABEL}
-                                    </span>
-
                                     {hasCustomer && (
                                         <GroupBadge
                                             code={item.GROUP_CODE}
@@ -432,7 +439,11 @@ export default function PartResults({
                                         />
                                     )}
 
-                                    {!readOnly && !showStockFeedback && renderStockSummary(true)}
+                                    {!readOnly && !showStockFeedback && (
+                                        <span className="w-full min-w-0 @[44rem]:w-auto @[44rem]:max-w-full">
+                                            {renderStockSummary(true)}
+                                        </span>
+                                    )}
 
                                     {isInBasket && basketItem && (
                                         <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold leading-tight text-green-700 dark:bg-green-500/10 dark:text-green-400">
@@ -455,8 +466,8 @@ export default function PartResults({
                             )}
                         </PartHeader>
                     </div>
-                    {!readOnly && (
-                        <div className="overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
+                    {!readOnly && showBranchStockInHeader && (
+                        <div className="w-full min-w-0">
                             {renderStockSummary()}
                         </div>
                     )}
@@ -586,7 +597,8 @@ export default function PartResults({
                                 <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                                     Ποσότητα
                                 </span>
-                                {(!readOnly || !canSeeBranchStock || !myStockBranchCode) && (
+                                {!showReducedDetails &&
+                                    (!readOnly || !canSeeBranchStock || !myStockBranchCode) && (
                                     <span
                                         className={`text-[10px] font-medium tabular-nums ${qty > availableStock
                                             ? "text-red-600 dark:text-red-400"
@@ -637,6 +649,7 @@ export default function PartResults({
                     formatPrice={formatPrice}
                     customer={customer}
                     showPrices={canSeePrices}
+                    omitUnreliableStock={showReducedDetails}
                 />
 
             </div>

@@ -11,6 +11,8 @@ interface PartCardDetailsProps {
     formatPrice: (price: number | string | null | undefined) => string;
     customer?: ICustomerInfo | null;
     showPrices?: boolean;
+    /** Hide stock / availability figures that may be stale (unavailable tier). */
+    omitUnreliableStock?: boolean;
 }
 
 interface DetailValueProps {
@@ -65,6 +67,7 @@ export default function PartCardDetails({
     formatPrice,
     customer = null,
     showPrices = true,
+    omitUnreliableStock = false,
 }: PartCardDetailsProps) {
     const detailsTitleId = useId();
     const pricingItem = useMemo(() => normalizeSearchItem(item), [item]);
@@ -82,21 +85,23 @@ export default function PartCardDetails({
     return (
         <div className="px-3 pb-3 text-sm sm:px-4 sm:pb-4">
             <div className="@container space-y-3 rounded-xl border border-gray-200 bg-white p-3 dark:border-gray-800 dark:bg-gray-900">
-                <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-gray-200 bg-gray-200 dark:border-gray-700 dark:bg-gray-700 sm:grid-cols-4">
-                    {([
-                        ["Σύνολο", item.TOTAL_AVAIL, ""],
-                        ["Καθαρή διαθ.", item.NET_QTY_AVAILABLE, "text-emerald-700 dark:text-emerald-300"],
-                        ["Δεσμ. καλαθιού", item.BasketReserved, "text-amber-700 dark:text-amber-300"],
-                        ["Παραγγελίες", item.SoOrdered, ""],
-                    ] as const).map(([label, value, color]) => (
-                        <div key={label} className="flex items-center justify-between gap-2 bg-gray-50 px-3 py-2 dark:bg-gray-800/70 sm:block">
-                            <dt className="text-[10px] font-medium text-gray-500 dark:text-gray-400">{label}</dt>
-                            <dd className={`font-bold tabular-nums text-gray-900 dark:text-white sm:mt-0.5 ${color}`}>
-                                {value}
-                            </dd>
-                        </div>
-                    ))}
-                </dl>
+                {!omitUnreliableStock && (
+                    <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-gray-200 bg-gray-200 dark:border-gray-700 dark:bg-gray-700 sm:grid-cols-4">
+                        {([
+                            ["Σύνολο", item.TOTAL_AVAIL, ""],
+                            ["Καθαρή διαθ.", item.NET_QTY_AVAILABLE, "text-emerald-700 dark:text-emerald-300"],
+                            ["Δεσμ. καλαθιού", item.BasketReserved, "text-amber-700 dark:text-amber-300"],
+                            ["Παραγγελίες", item.SoOrdered, ""],
+                        ] as const).map(([label, value, color]) => (
+                            <div key={label} className="flex items-center justify-between gap-2 bg-gray-50 px-3 py-2 dark:bg-gray-800/70 sm:block">
+                                <dt className="text-[10px] font-medium text-gray-500 dark:text-gray-400">{label}</dt>
+                                <dd className={`font-bold tabular-nums text-gray-900 dark:text-white sm:mt-0.5 ${color}`}>
+                                    {value}
+                                </dd>
+                            </div>
+                        ))}
+                    </dl>
+                )}
 
                 <div className={`grid grid-cols-1 gap-3 ${showPrices ? "@min-[46rem]:grid-cols-2" : ""}`}>
                     <section
@@ -117,10 +122,12 @@ export default function PartCardDetails({
                                     <DetailCode label="CODE1_0" code={item.CODE1_0} />
                                     <DetailValue label="Περιγραφή" wrap>{item.ITEM_DESCR?.trim() || "—"}</DetailValue>
                                 </DetailGroup>
-                                <DetailGroup title="Απόθεμα">
-                                    <DetailValue label="Σε εξέλιξη">{item.ONGOING}</DetailValue>
-                                    <DetailValue label="Καθαρή διαθ." accent="green">{item.NET_QTY_AVAILABLE}</DetailValue>
-                                </DetailGroup>
+                                {!omitUnreliableStock && (
+                                    <DetailGroup title="Απόθεμα">
+                                        <DetailValue label="Σε εξέλιξη">{item.ONGOING}</DetailValue>
+                                        <DetailValue label="Καθαρή διαθ." accent="green">{item.NET_QTY_AVAILABLE}</DetailValue>
+                                    </DetailGroup>
+                                )}
                             </div>
 
                             <div className="divide-y divide-gray-100 dark:divide-gray-800">
