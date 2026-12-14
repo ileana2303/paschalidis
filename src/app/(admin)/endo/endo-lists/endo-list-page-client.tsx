@@ -52,6 +52,7 @@ import {
     isStatusColumnKey,
     parsePositiveValue,
     parseQtyValue,
+    resolveEndoFulfillmentBranches,
     type EndoListScope,
 } from "@/lib/utils/endo-lists";
 
@@ -466,6 +467,16 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                 return;
             }
 
+            const fulfillmentBranches = resolveEndoFulfillmentBranches(
+                row,
+                currentBranchCode
+            );
+
+            if (!fulfillmentBranches) {
+                toast.error("Μη έγκυρο ζεύγος υποκαταστημάτων για αποστολή SALDOC");
+                return;
+            }
+
             setSubmittingRowKeys((prev) => new Set(prev).add(rowKey));
 
             try {
@@ -476,8 +487,8 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                             basketIds: [basketId],
                             mtrl: parsePositiveValue(row.MTRL),
                             qty,
-                            supplyingBranch: parsePositiveValue(row.BRANCH),
-                            requestingBranch: parsePositiveValue(row.TO_BRANCH),
+                            supplyingBranch: fulfillmentBranches.supplyingBranch,
+                            requestingBranch: fulfillmentBranches.requestingBranch,
                             itemCode: String(row.ITEM_CODE ?? "").trim() || undefined,
                             itemDescr: row.ITEM_NAME?.trim() || row.ITEM_DESCR?.trim() || undefined,
                         },
@@ -506,6 +517,7 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
             }
         },
         [
+            currentBranchCode,
             finalQtyByRow,
             loadRows,
             queryClient,

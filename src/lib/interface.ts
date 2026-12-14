@@ -841,8 +841,8 @@ export interface EndoListEsoPayload {
     clientID: string;
     appId: "1305";
     SqlName: "ENDO_LIST_ESO";
-    TO_BRANCH: string; // source branch (optional filter)
-    BRANCH: string; // logged-in branch
+    TO_BRANCH: string; // filter: logged-in / requesting branch (same as BRANCH in route)
+    BRANCH: string; // filter: logged-in branch (ENDO row BRANCH = supplying branch)
 }
 
 export interface EndoListExoPayload {

@@ -1,5 +1,7 @@
 import { getTrdBranchByBranchCode } from "@/lib/auth/branches";
-import { getSoftOneClientID } from "@/lib/softone";
+import {
+    getRequiredBranchSoftOneClientID,
+} from "@/lib/softone";
 import { linkBasketRowsToDocument } from "../shared/link-basket-to-document";
 import {
     requireAppUserId,
@@ -37,13 +39,7 @@ function resolveEndoLineHeader(line: EndoLine) {
 
     // The branch that sends the items owns the document, so it also owns the
     // setData clientID it is submitted with.
-    const clientID = getSoftOneClientID(supplyingBranch);
-
-    if (!clientID) {
-        throw new Error(
-            `Δεν έχει ρυθμιστεί ο πελάτης setData SoftOne για την ενδοκίνηση (${supplyingBranch})`
-        );
-    }
+    const clientID = getRequiredBranchSoftOneClientID(supplyingBranch);
 
     const trdBranch = getTrdBranchByBranchCode(requestingBranch);
 
@@ -66,12 +62,6 @@ function resolveEndoLineHeader(line: EndoLine) {
  * lines that already reached SoftOne.
  */
 export async function submitEndoOrder(body: EndoOrderRequestBody) {
-    const sqlClientID = getSoftOneClientID();
-
-    if (!sqlClientID) {
-        throw new Error('Δεν έχει ρυθμιστεί ο SQL πελάτης SoftOne.');
-    }
-
     const appUserId = requireAppUserId(body.appUserId);
     const lines = normalizeEndoLines(requireRawItems(body.items));
     const deliveryDate = resolveIsoDate(body.deliveryDate);
@@ -115,7 +105,7 @@ export async function submitEndoOrder(body: EndoOrderRequestBody) {
         });
 
         await linkBasketRowsToDocument({
-            sqlClientID,
+            sqlClientID: header.clientID,
             basketIds: [line.basketId],
             tableAction: ENDO_TABLE_ACTION,
             submitType: "endo",
