@@ -1,65 +1,94 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
+import { canAccessPath } from "@/lib/auth/permissions";
+import { verifySessionToken } from "@/lib/auth/session-token";
+import type { SetSimilarItemResponse, SimilarItemGroup, SimilarItemResult, SimilarItemTarget } from "@/lib/interface";
 import {
     getSoftOneClientID,
+    getSoftOneData,
     parseJsonWithEncodingFallback,
     postSoftOne,
 } from "@/lib/softone";
+import { sameSimilarGroup } from "@/lib/utils/search-set-similar";
 
-type SetSimilarRequest = {
-    mtrl?: unknown;
-    code?: unknown;
-    name?: unknown;
-    code1?: unknown;
-    code2?: unknown;
-    apvCode?: unknown;
-};
+const updatingItems = new Set<string>();
 
-function asRequiredString(value: unknown): string {
-    return typeof value === "string" || typeof value === "number"
-        ? String(value).trim()
-        : "";
+function field(value: unknown) {
+    return typeof value === "string" || typeof value === "number" ? String(value).trim() : "";
 }
 
-export async function POST(req: NextRequest) {
+function itemKey(value: unknown) {
+    const key = field(value);
+    return /^[1-9]\d*$/.test(key) ? key : "";
+}
+
+function record(value: unknown): Record<string, unknown> | null {
+    return value && typeof value === "object" && !Array.isArray(value)
+        ? value as Record<string, unknown>
+        : null;
+}
+
+function readGroup(value: unknown): SimilarItemGroup | null {
+    const group = record(value);
+    if (typeof group?.code1 !== "string" || typeof group.apvCode !== "string") return null;
+    return { code1: group.code1.trim(), apvCode: group.apvCode.trim() };
+}
+
+function readTarget(value: unknown): SimilarItemTarget | null {
+    const target = record(value);
+    const mtrl = itemKey(target?.mtrl);
+    const currentGroup = readGroup(target?.currentGroup);
+    return mtrl && currentGroup ? { mtrl, currentGroup } : null;
+}
+
+async function loadItem(clientID: string, mtrl: string) {
+    const response = await getSoftOneData<{ ITEM?: unknown[] }>({
+        clientID,
+        appId: "1305",
+        object: "ITEM",
+        key: mtrl,
+        locateInfo: "ITEM:MTRL,CODE,NAME,CODE1,CODE2,APVCODE",
+    });
+    const item = record(response.data?.ITEM?.[0]);
+    if (!item || !field(item.CODE) || !field(item.NAME)) {
+        throw new Error("Το ERP δεν επέστρεψε τα στοιχεία του προϊόντος.");
+    }
+    return {
+        code: item.CODE,
+        name: item.NAME,
+        code2: item.CODE2,
+        readOnly: response.readOnly === true,
+        group: { code1: field(item.CODE1), apvCode: field(item.APVCODE) },
+    };
+}
+
+async function updateItem(
+    clientID: string,
+    target: SimilarItemTarget,
+    group: SimilarItemGroup,
+    allowReassign: boolean
+): Promise<SimilarItemResult> {
+    const { mtrl } = target;
+    if (updatingItems.has(mtrl)) {
+        return { mtrl, status: "failed", message: "Εκτελείται ήδη ενημέρωση αυτού του κωδικού." };
+    }
+    updatingItems.add(mtrl);
     try {
-        const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-
-        if (!sessionCookie?.trim()) {
-            return NextResponse.json(
-                { success: false, message: "Απαιτείται σύνδεση." },
-                { status: 401 }
-            );
+        const item = await loadItem(clientID, mtrl);
+        if (sameSimilarGroup(item.group, group)) {
+            return { mtrl, status: "unchanged" };
         }
-
-        const body = (await req.json()) as SetSimilarRequest;
-        const mtrl = asRequiredString(body.mtrl);
-        const code = asRequiredString(body.code);
-        const name = asRequiredString(body.name);
-        const code1 = asRequiredString(body.code1);
-        const code2 = asRequiredString(body.code2);
-        const apvCode = asRequiredString(body.apvCode);
-        const clientID = getSoftOneClientID();
-
-        if (!mtrl || !code || !name || !code1) {
-            return NextResponse.json(
-                {
-                    success: false,
-                    message:
-                        "Λείπουν τα απαραίτητα στοιχεία προϊόντος (MTRL, CODE, NAME ή CODE1).",
-                },
-                { status: 400 }
-            );
+        if (!sameSimilarGroup(item.group, target.currentGroup) ||
+            (!allowReassign && (item.group.code1 || item.group.apvCode))) {
+            return {
+                mtrl,
+                status: "failed",
+                currentGroup: item.group,
+                message: "Ελέγξτε και επιβεβαιώστε την τρέχουσα αντιστοίχιση.",
+            };
         }
-
-        if (!clientID) {
-            return NextResponse.json(
-                {
-                    success: false,
-                    message: "Δεν έχει ρυθμιστεί ο πελάτης setData του SoftOne.",
-                },
-                { status: 500 }
-            );
+        if (item.readOnly) {
+            return { mtrl, status: "failed", message: "Το προϊόν είναι μόνο για ανάγνωση στο ERP." };
         }
 
         const response = await postSoftOne({
@@ -69,57 +98,84 @@ export async function POST(req: NextRequest) {
             OBJECT: "ITEM",
             KEY: mtrl,
             data: {
-                ITEM: [
-                    {
-                        CODE: code,
-                        NAME: name,
-                        CODE1: code1,
-                        CODE2: code2,
-                        APVCODE: apvCode,
-                    },
-                ],
+                ITEM: [{
+                    CODE: item.code,
+                    NAME: item.name,
+                    CODE1: group.code1,
+                    ...(item.code2 !== undefined ? { CODE2: item.code2 } : {}),
+                    APVCODE: group.apvCode,
+                }],
             },
         });
-
         if (!response.ok) {
-            const errorText = await response.text();
-            console.error("[items/set-similar] Upstream error body:", errorText);
-
-            return NextResponse.json(
-                { success: false, message: "Αποτυχία επικοινωνίας με το ERP." },
-                { status: response.status }
-            );
+            console.error("[items/set-similar] setData HTTP error", mtrl, response.status);
+            return { mtrl, status: "failed", message: "Η ενημέρωση δεν επιβεβαιώθηκε από το ERP." };
         }
-
         const data = await parseJsonWithEncodingFallback<{
             success?: boolean;
+            error?: string;
             message?: string;
-            id?: string | number;
         }>(response);
-
-        if (data?.success === false) {
-            return NextResponse.json(
-                {
-                    ...data,
-                    message:
-                        data.message ||
-                        "Το SoftOne απέρριψε την ενημέρωση του προϊόντος.",
-                },
-                { status: 502 }
-            );
+        if (data?.success !== true) {
+            return {
+                mtrl,
+                status: "failed",
+                message: field(data?.error) || field(data?.message) || "Η ενημέρωση δεν επιβεβαιώθηκε από το ERP.",
+            };
         }
-
-        return NextResponse.json({
-            ...data,
-            success: true,
-            message: "Ο κωδικός ομοιότητας ενημερώθηκε επιτυχώς.",
-        });
+        return { mtrl, status: "updated" };
     } catch (error) {
-        console.error("[items/set-similar] Server error", error);
-
-        return NextResponse.json(
-            { success: false, message: "Σφάλμα διακομιστή." },
-            { status: 500 }
-        );
+        console.error("[items/set-similar] Item update error", mtrl, error);
+        return { mtrl, status: "failed", message: "Δεν επιβεβαιώθηκε η αντιστοίχιση στο ERP." };
+    } finally {
+        updatingItems.delete(mtrl);
     }
+}
+
+export async function POST(req: NextRequest) {
+    const session = await verifySessionToken(req.cookies.get(SESSION_COOKIE_NAME)?.value);
+    if (!session) {
+        return NextResponse.json({ success: false, message: "Απαιτείται σύνδεση." }, { status: 401 });
+    }
+    if (!canAccessPath(session, "/search-set-similar")) {
+        return NextResponse.json({ success: false, message: "Δεν έχετε πρόσβαση στην αντιστοίχιση ομοίων." }, { status: 403 });
+    }
+
+    const body = record(await req.json().catch(() => null));
+    const referenceMtrl = itemKey(body?.referenceMtrl);
+    const expectedGroup = readGroup(body?.group);
+    const targets = Array.isArray(body?.items) ? body.items.map(readTarget) : [];
+
+    if (!referenceMtrl || !expectedGroup?.code1 || targets.length === 0 ||
+        !targets.every((item): item is SimilarItemTarget => item !== null && item.mtrl !== referenceMtrl) ||
+        new Set(targets.map(({ mtrl }) => mtrl)).size !== targets.length) {
+        return NextResponse.json({ success: false, message: "Ελέγξτε το προϊόν αναφοράς και τους επιλεγμένους κωδικούς." }, { status: 400 });
+    }
+
+    const clientID = getSoftOneClientID();
+    if (!clientID) {
+        return NextResponse.json({ success: false, message: "Δεν έχει ρυθμιστεί η σύνδεση με το ERP." }, { status: 500 });
+    }
+
+    let group: SimilarItemGroup;
+    try {
+        ({ group } = await loadItem(clientID, referenceMtrl));
+    } catch (error) {
+        console.error("[items/set-similar] Reference lookup error", referenceMtrl, error);
+        return NextResponse.json({ success: false, message: "Δεν ήταν δυνατός ο έλεγχος του προϊόντος αναφοράς στο ERP." }, { status: 502 });
+    }
+    if (!sameSimilarGroup(group, expectedGroup)) {
+        return NextResponse.json({ success: false, message: "Η ομάδα του προϊόντος αναφοράς έχει αλλάξει. Αναζητήστε το ξανά και επιλέξτε το από τα νέα αποτελέσματα." }, { status: 409 });
+    }
+
+    const items: SimilarItemResult[] = [];
+    for (const target of targets) {
+        items.push(await updateItem(clientID, target, group, body?.allowReassign === true));
+    }
+    const result: SetSimilarItemResponse = {
+        success: items.every(({ status }) => status !== "failed"),
+        group,
+        items,
+    };
+    return NextResponse.json(result);
 }

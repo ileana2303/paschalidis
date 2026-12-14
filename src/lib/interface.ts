@@ -186,18 +186,35 @@ export interface ItemEditSaveResponse {
     message?: string;
 }
 
-export interface SetSimilarItemPayload {
-    mtrl: string;
-    code: string;
-    name: string;
+export interface SimilarItemGroup {
     code1: string;
-    code2: string;
     apvCode: string;
+}
+
+export interface SimilarItemTarget {
+    mtrl: string;
+    currentGroup: SimilarItemGroup;
+}
+
+export interface SetSimilarItemPayload {
+    referenceMtrl: string;
+    group: SimilarItemGroup;
+    items: SimilarItemTarget[];
+    allowReassign: boolean;
+}
+
+export interface SimilarItemResult {
+    mtrl: string;
+    status: "updated" | "unchanged" | "failed";
+    currentGroup?: SimilarItemGroup;
+    message?: string;
 }
 
 export interface SetSimilarItemResponse {
     success: boolean;
     message?: string;
+    group: SimilarItemGroup;
+    items: SimilarItemResult[];
 }
 
 // BASKET_OUT :: Basket items for a selected customer.

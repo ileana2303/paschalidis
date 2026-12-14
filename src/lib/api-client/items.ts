@@ -211,10 +211,6 @@ export async function setSimilarItem(
         payload
     );
 
-    if (!data.success) {
-        throw new Error(data.message || "Η ενημέρωση δεν ολοκληρώθηκε.");
-    }
-
     return data;
 }
 

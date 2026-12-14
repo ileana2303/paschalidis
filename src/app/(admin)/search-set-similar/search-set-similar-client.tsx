@@ -2,19 +2,25 @@
 
 import ItemCodeBadge from "@/components/ui/item-code-badge";
 import { useLayoutEffect, useMemo, useState } from "react";
+import { isAxiosError } from "axios";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
 import SearchBar from "@/components/search/search-bar";
 import ResultsFilterInput from "@/components/search/results-filter-input";
-import type { IItem } from "@/lib/interface";
-import { Check, GitCompareArrows } from "@/lib/icons/lucide";
+import type { IItem, SimilarItemResult } from "@/lib/interface";
+import { Check } from "@/lib/icons/lucide";
 import {
     useSearchItemsMutation,
     useSetSimilarItemMutation,
 } from "@/hooks/queries/useApiMutations";
 import { useSearchSetSimilarStore } from "@/stores/searchSetSimilarStore";
-import toast from "react-hot-toast";
-import { value } from "@/lib/utils/search-set-similar";
+import { similarItemGroup, value } from "@/lib/utils/search-set-similar";
 import CopyCodeButton from "@/components/ui/copy-code-button";
+import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
+import SimilarAssignmentSummary, {
+    activeSelectorClass,
+    idleSelectorClass,
+    selectorClass,
+} from "./similar-assignment-summary";
 
 type SearchSide = "left" | "right";
 
@@ -68,8 +74,6 @@ export default function SearchSetSimilarClient() {
     const setLeftItems = useSearchSetSimilarStore((state) => state.setLeftItems);
     const rightItems = useSearchSetSimilarStore((state) => state.rightItems);
     const setRightItems = useSearchSetSimilarStore((state) => state.setRightItems);
-    const selectedLeft = useSearchSetSimilarStore((state) => state.selectedLeft);
-    const setSelectedLeft = useSearchSetSimilarStore((state) => state.setSelectedLeft);
     const hasSearched = useSearchSetSimilarStore((state) => state.hasSearched);
     const setHasSearchedSide = useSearchSetSimilarStore(
         (state) => state.setHasSearchedSide
@@ -79,16 +83,23 @@ export default function SearchSetSimilarClient() {
         clearSearchState();
         return clearSearchState;
     }, [clearSearchState]);
-    const [updatingMtrl, setUpdatingMtrl] = useState("");
+    const [selection, setSelection] = useState(() => new Map<string, IItem>());
+    const [reference, setReference] = useState<IItem | null>(null);
     const [error, setError] = useState("");
-    const [success, setSuccess] = useState("");
+    const [result, setResult] = useState<{
+        updated: number;
+        unchanged: number;
+        rows: (SimilarItemResult & { code: string })[];
+    } | null>(null);
     const [textFilter, setTextFilter] = useState("");
     const [rightTextFilter, setRightTextFilter] = useState("");
     const { mutateAsync: searchLeftItems, isPending: isSearchingLeft } =
         useSearchItemsMutation();
     const { mutateAsync: searchRightItems, isPending: isSearchingRight } =
         useSearchItemsMutation();
-    const { mutateAsync: setSimilarItem } = useSetSimilarItemMutation();
+    const { mutateAsync: setSimilarItem, isPending: saving } = useSetSimilarItemMutation();
+    const busy = saving || isSearchingLeft || isSearchingRight;
+    const referenceMtrl = value(reference?.MTRL);
 
     const normalizedTextFilter = textFilter.trim().toLocaleLowerCase("el-GR");
     const filteredLeftItems = useMemo(() => {
@@ -122,7 +133,7 @@ export default function SearchSetSimilarClient() {
 
     const runSearch = async (side: SearchSide) => {
         const term = (side === "left" ? leftSearch : rightSearch).trim();
-        if (!term || isSearchingLeft || isSearchingRight) return;
+        if (!term || busy) return;
 
         if (side === "left") {
             setTextFilter("");
@@ -131,7 +142,6 @@ export default function SearchSetSimilarClient() {
         }
 
         setError("");
-        setSuccess("");
         setHasSearchedSide(side, true);
 
         try {
@@ -142,7 +152,14 @@ export default function SearchSetSimilarClient() {
 
             if (side === "left") {
                 setLeftItems(rows);
-                setSelectedLeft(null);
+                setSelection((current) => {
+                    const next = new Map(current);
+                    for (const row of rows) {
+                        const key = value(row.MTRL);
+                        if (next.has(key)) next.set(key, row);
+                    }
+                    return next;
+                });
             } else {
                 setRightItems(rows);
             }
@@ -158,7 +175,6 @@ export default function SearchSetSimilarClient() {
             );
             if (side === "left") {
                 setLeftItems([]);
-                setSelectedLeft(null);
             } else {
                 setRightItems([]);
                 setRightTextFilter("");
@@ -166,62 +182,80 @@ export default function SearchSetSimilarClient() {
         }
     };
 
-    const assignSimilarCode = async (similarItem: IItem) => {
-        if (!selectedLeft || updatingMtrl) return;
+    const changeSelection = (items: IItem[], checked: boolean) => {
+        setSelection((current) => {
+            const next = new Map(current);
+            for (const item of items) {
+                const key = value(item.MTRL);
+                if (!key || key === referenceMtrl) continue;
+                if (checked) next.set(key, item);
+                else next.delete(key);
+            }
+            return next;
+        });
+    };
 
-        const newCode1 = value(similarItem.CODE1_0);
-        if (!newCode1) {
-            setSuccess("");
-            setError("Το επιλεγμένο όμοιο προϊόν δεν διαθέτει CODE1_0.");
-            return;
-        }
-
-        setUpdatingMtrl(value(similarItem.MTRL));
+    const assignSimilarCodes = async (allowReassign: boolean) => {
+        if (!reference || !referenceMtrl || selection.size === 0 || busy) return;
+        const group = similarItemGroup(reference);
+        if (!group.code1) return;
         setError("");
-        setSuccess("");
+        setResult(null);
 
         try {
-            await setSimilarItem({
-                mtrl: selectedLeft.MTRL,
-                code: selectedLeft.ITEM_CODE,
-                name: selectedLeft.ITEM_DESCR,
-                code1: newCode1,
-                code2: selectedLeft.ITEM_CODE2,
-                apvCode: similarItem.ITEM_OMOIO,
+            const response = await setSimilarItem({
+                referenceMtrl,
+                group,
+                items: Array.from(selection, ([mtrl, item]) => ({
+                    mtrl,
+                    currentGroup: similarItemGroup(item),
+                })),
+                allowReassign,
             });
 
-            const updatedLeft = {
-                ...selectedLeft,
-                CODE1_0: newCode1,
-                ITEM_OMOIO: similarItem.ITEM_OMOIO,
+            const outcomes = new Map(response.items.map((item) => [item.mtrl, item]));
+            const refreshItem = (item: IItem) => {
+                const outcome = outcomes.get(value(item.MTRL));
+                const confirmedGroup = !outcome ? undefined
+                    : outcome.status === "failed" ? outcome.currentGroup : response.group;
+                return confirmedGroup
+                    ? { ...item, CODE1_0: confirmedGroup.code1, ITEM_OMOIO: confirmedGroup.apvCode }
+                    : item;
             };
-            setSelectedLeft(updatedLeft);
-            setLeftItems(
-                leftItems.map((item) =>
-                    value(item.MTRL) === value(updatedLeft.MTRL) ? updatedLeft : item
-                )
-            );
-            const message =
-                `${value(updatedLeft.ITEM_CODE)}: ενημερώθηκαν το CODE1 και ο κωδικός ομοίου.`;
-            setSuccess(message);
-            toast.success(message);
+            const latest = useSearchSetSimilarStore.getState();
+            setLeftItems(latest.leftItems.map(refreshItem));
+            setRightItems(latest.rightItems.map(refreshItem));
+            setSelection((current) => new Map(Array.from(current)
+                .filter(([mtrl]) => !outcomes.has(mtrl) || outcomes.get(mtrl)?.status === "failed")
+                .map(([mtrl, item]) => [mtrl, refreshItem(item)])));
+            setResult({
+                updated: response.items.filter(({ status }) => status === "updated").length,
+                unchanged: response.items.filter(({ status }) => status === "unchanged").length,
+                rows: response.items.map((outcome) => ({
+                    ...outcome,
+                    code: selection.get(outcome.mtrl)?.ITEM_CODE || outcome.mtrl,
+                })),
+            });
         } catch (requestError) {
-            const message =
-                requestError instanceof Error
-                    ? requestError.message
-                    : "Η ενημέρωση δεν είναι διαθέσιμη προσωρινά.";
-            setError(message);
-            toast.error(message);
-        } finally {
-            setUpdatingMtrl("");
+            const message = isAxiosError<{ message?: string }>(requestError)
+                ? requestError.response?.data?.message : undefined;
+            setError(message || "Η απάντηση δεν ελήφθη. Η επιλογή διατηρήθηκε. Σε νέα υποβολή θα ελεγχθεί πρώτα η τρέχουσα ομάδα στο ERP.");
         }
     };
+
+    const selectableVisible = filteredLeftItems.filter((item) => {
+        const key = value(item.MTRL);
+        return Boolean(key && key !== referenceMtrl);
+    });
+    const visibleSelected = selectableVisible.filter((item) => selection.has(value(item.MTRL))).length;
+    const allVisibleSelected = selectableVisible.length > 0 && visibleSelected === selectableVisible.length;
+    const failureCount = result?.rows.filter(({ status }) => status === "failed").length ?? 0;
 
     const emptyMessage = (side: SearchSide, count: number) => {
         if (!hasSearched[side]) {
             return side === "left"
-                ? "Αναζητήστε και επιλέξτε το προϊόν που θέλετε να ενημερώσετε."
-                : "Αναζητήστε το όμοιο προϊόν που θα δώσει το νέο κωδικό προϊόντος.";
+                ? "Αναζητήστε τους κωδικούς που θέλετε να αντιστοιχίσετε."
+                : "Αναζητήστε το προϊόν που ανήκει στην ομάδα προορισμού.";
         }
         return count === 0 ? "Δεν βρέθηκαν αποτελέσματα." : "";
     };
@@ -238,28 +272,55 @@ export default function SearchSetSimilarClient() {
                 <PageBreadcrumb pageTitle="Ορισμός Ομοίων Ανταλλακτικών" />
             </div>
 
-            {(error || success) && (
-                <div
-                    role="status"
-                    className={`mb-4 shrink-0 rounded-xl border px-4 py-3 text-sm ${
-                        error
-                            ? "border-red-200 bg-red-50 text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300"
-                            : "border-green-200 bg-green-50 text-green-700 dark:border-green-900/50 dark:bg-green-950/30 dark:text-green-300"
-                    }`}
-                >
-                    {error || success}
-                </div>
+            <SimilarAssignmentSummary
+                items={[...selection.values()]}
+                reference={reference}
+                saving={saving}
+                busy={busy}
+                onRemove={(mtrl) => {
+                    const item = selection.get(mtrl);
+                    if (item) changeSelection([item], false);
+                }}
+                onClear={() => setSelection(new Map())}
+                onClearReference={() => setReference(null)}
+                onConfirm={(allowReassign) => void assignSimilarCodes(allowReassign)}
+            />
+            {error && (
+                <p role="alert" className="mb-4 shrink-0 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/30 dark:text-red-300">
+                    {error}
+                </p>
+            )}
+            {result && (
+                <section aria-label="Αποτέλεσμα αντιστοίχισης" className={`mb-4 shrink-0 rounded-xl border px-4 py-3 text-sm ${
+                    failureCount
+                        ? "border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-500/25 dark:bg-amber-500/10 dark:text-amber-200"
+                        : "border-green-200 bg-green-50 text-green-800 dark:border-green-500/25 dark:bg-green-500/10 dark:text-green-200"
+                }`}>
+                    <p role="status" className="font-semibold">
+                        {result.updated} ενημερώθηκαν · {result.unchanged} ήταν ήδη στην ομάδα
+                        {failureCount > 0 && ` · ${failureCount} χρειάζονται έλεγχο`}
+                    </p>
+                    <details className="mt-1" open={failureCount > 0 || undefined}>
+                        <summary className="w-fit cursor-pointer text-xs font-medium">Αποτέλεσμα ανά κωδικό</summary>
+                        <ul className="mt-2 max-h-24 space-y-1 overflow-auto">
+                            {result.rows.map(({ mtrl, code, status, message }) => (
+                                <li key={mtrl}>
+                                    <strong className="font-mono">{code}</strong>{" · "}
+                                    {status === "updated" ? "Ενημερώθηκε" : status === "unchanged"
+                                        ? "Ήδη στην ομάδα" : message || "Η αντιστοίχιση δεν επιβεβαιώθηκε."}
+                                </li>
+                            ))}
+                        </ul>
+                    </details>
+                </section>
             )}
 
             <div className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-3">
                 <section className="flex min-h-[min(28rem,55dvh)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 lg:col-span-2 lg:min-h-0">
                     <header className="shrink-0 border-b border-gray-100 p-5 dark:border-gray-800">
                         <div className="mb-4">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-brand-600">
-                                1. Προϊόν προς ενημέρωση
-                            </p>
-                            <h2 className="mt-1 text-lg font-semibold text-gray-900 dark:text-white">
-                                Επιλέξτε το βασικό προϊόν
+                            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                                Κωδικοί προς ενημέρωση
                             </h2>
                         </div>
                         <SearchBar
@@ -269,7 +330,6 @@ export default function SearchSetSimilarClient() {
                             onClear={() => {
                                 setLeftSearch("");
                                 setLeftItems([]);
-                                setSelectedLeft(null);
                                 setTextFilter("");
                                 setHasSearchedSide("left", false);
                             }}
@@ -287,6 +347,16 @@ export default function SearchSetSimilarClient() {
                         ) : (
                             <>
                                 <div className="z-10 flex shrink-0 flex-wrap items-center gap-2 border-b border-gray-100 bg-white px-4 py-2 dark:border-gray-800 dark:bg-[#0f172a]">
+                                    <div className="flex items-center gap-2">
+                                        <DataTableSelectionCheckbox
+                                            checked={allVisibleSelected}
+                                            indeterminate={visibleSelected > 0 && !allVisibleSelected}
+                                            onCheckedChange={(checked) => changeSelection(selectableVisible, checked)}
+                                            disabled={busy || selectableVisible.length === 0}
+                                            ariaLabel="Επιλογή όλων των εμφανιζόμενων κωδικών"
+                                        />
+                                        <span className="text-xs font-medium text-gray-600 dark:text-gray-300">Όλα τα εμφανιζόμενα</span>
+                                    </div>
                                     <p className="truncate text-sm text-gray-500">
                                         {normalizedTextFilter
                                             ? `Βρέθηκαν ${filteredLeftItems.length} από τα ${leftItems.length}`
@@ -309,39 +379,38 @@ export default function SearchSetSimilarClient() {
                                         <div className="grid gap-3 xl:grid-cols-2">
                                             {filteredLeftItems.map((item, index) => {
                                                 const itemKey = `${value(item.MTRL)}-${index}`;
-                                                const selected =
-                                                    value(selectedLeft?.MTRL) === value(item.MTRL);
+                                                const mtrl = value(item.MTRL);
+                                                const selected = selection.has(mtrl);
+                                                const isReference = Boolean(mtrl && mtrl === referenceMtrl);
                                                 return (
-                                                    <div
+                                                    <article
                                                         key={itemKey}
-                                                        onClick={() => {
-                                                            setSelectedLeft(item);
-                                                            setError("");
-                                                            setSuccess("");
-                                                        }}
-                                                        onKeyDown={(event) => {
-                                                            if (event.key === "Enter" || event.key === " ") {
-                                                                event.preventDefault();
-                                                                setSelectedLeft(item);
-                                                                setError("");
-                                                                setSuccess("");
-                                                            }
-                                                        }}
-                                                        role="button"
-                                                        tabIndex={0}
                                                         className={`relative rounded-xl border p-4 text-left transition ${
                                                             selected
                                                                 ? "border-brand-500 bg-brand-50/60 ring-2 ring-brand-500/15 dark:bg-brand-950/20"
                                                                 : "border-gray-200 hover:border-brand-300 hover:shadow-sm dark:border-gray-800"
                                                         }`}
                                                     >
-                                                        {selected && (
-                                                            <span className="absolute right-3 top-3 flex h-6 w-6 items-center justify-center rounded-full bg-brand-500 text-white">
-                                                                <Check className="h-4 w-4" />
-                                                            </span>
-                                                        )}
                                                         <ItemDetails item={item} />
-                                                    </div>
+                                                        <div className="mt-3 flex items-center gap-2">
+                                                            {isReference ? (
+                                                                <span className={`${selectorClass} ${activeSelectorClass}`}>Προϊόν αναφοράς</span>
+                                                            ) : (
+                                                                <button
+                                                                    type="button"
+                                                                    role="checkbox"
+                                                                    aria-checked={selected}
+                                                                    aria-label={`Επιλογή ${item.ITEM_CODE}`}
+                                                                    disabled={busy || !mtrl}
+                                                                    onClick={() => changeSelection([item], !selected)}
+                                                                    className={`${selectorClass} ${selected ? activeSelectorClass : idleSelectorClass}`}
+                                                                >
+                                                                    {selected && <Check aria-hidden="true" className="size-3.5" />}
+                                                                    {selected ? "Επιλεγμένο" : "Επιλογή"}
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    </article>
                                                 );
                                             })}
                                         </div>
@@ -355,37 +424,9 @@ export default function SearchSetSimilarClient() {
                 <section className="flex min-h-[min(24rem,50dvh)] flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/3 lg:min-h-0">
                     <header className="shrink-0 border-b border-gray-100 p-5 dark:border-gray-800">
                         <div className="mb-4">
-                            <p className="text-xs font-semibold uppercase tracking-wider text-brand-600">
-                                2. Όμοιο προϊόν
-                            </p>
-                            <div className="mt-1 flex min-w-0 items-center justify-between gap-3">
-                                <h2 className="min-w-0 truncate text-base font-semibold text-gray-900 dark:text-white xl:text-lg">
-                                    Βρείτε το προϊόν αντιστοίχισης
-                                </h2>
-                                <span
-                                    title={
-                                        selectedLeft
-                                            ? `Ενημέρωση: ${value(selectedLeft.ITEM_CODE)}`
-                                            : "Επιλέξτε πρώτα ένα προϊόν από αριστερά."
-                                    }
-                                    className={`inline-flex max-w-[46%] shrink-0 items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
-                                        selectedLeft
-                                            ? "border-brand-200 bg-brand-50 text-brand-700 dark:border-brand-500/30 dark:bg-brand-500/10 dark:text-brand-300"
-                                            : "border-gray-200 bg-gray-50 text-gray-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400"
-                                    }`}
-                                >
-                                    <span
-                                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                                            selectedLeft ? "bg-brand-500" : "bg-gray-400"
-                                        }`}
-                                    />
-                                    <span className="truncate">
-                                        {selectedLeft
-                                            ? `Ενημέρωση · ${value(selectedLeft.ITEM_CODE)}`
-                                            : "Αναμονή επιλογής"}
-                                    </span>
-                                </span>
-                            </div>
+                            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
+                                Προϊόν αναφοράς
+                            </h2>
                         </div>
                         <SearchBar
                             value={rightSearch}
@@ -432,32 +473,32 @@ export default function SearchSetSimilarClient() {
                                     ) : (
                                         <div className="space-y-3">
                                             {filteredRightItems.map((item, index) => {
-                                                const isUpdating =
-                                                    updatingMtrl === value(item.MTRL);
-                                                const cannotAssign =
-                                                    !selectedLeft ||
-                                                    !value(item.CODE1_0) ||
-                                                    Boolean(updatingMtrl);
+                                                const mtrl = value(item.MTRL);
+                                                const selected = Boolean(mtrl && mtrl === referenceMtrl);
+                                                const canSelect = Boolean(mtrl && value(item.CODE1_0));
                                                 return (
                                                     <article
                                                         key={`${value(item.MTRL)}-${index}`}
-                                                        className="rounded-xl border border-gray-200 p-4 dark:border-gray-800"
+                                                        className={`rounded-xl border p-4 transition ${
+                                                            selected
+                                                                ? "border-brand-500 bg-brand-50/60 ring-2 ring-brand-500/15 dark:bg-brand-950/20"
+                                                                : "border-gray-200 dark:border-gray-800"
+                                                        }`}
                                                     >
                                                         <ItemDetails item={item} />
                                                         <button
                                                             type="button"
-                                                            onClick={() => void assignSimilarCode(item)}
-                                                            disabled={cannotAssign}
-                                                            className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-lg bg-brand-500 px-3 py-2.5 text-sm font-medium text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-gray-300 dark:disabled:bg-gray-700"
+                                                            aria-pressed={selected}
+                                                            aria-label={`Προϊόν αναφοράς ${item.ITEM_CODE}`}
+                                                            onClick={() => {
+                                                                changeSelection([item], false);
+                                                                setReference(item);
+                                                            }}
+                                                            disabled={busy || !canSelect}
+                                                            className={`mt-3 ${selectorClass} ${selected ? activeSelectorClass : idleSelectorClass}`}
                                                         >
-                                                            {isUpdating ? (
-                                                                <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                                                            ) : (
-                                                                <GitCompareArrows className="h-4 w-4" />
-                                                            )}
-                                                            {isUpdating
-                                                                ? "Ενημέρωση..."
-                                                                : "Αντιστοίχιση CODE1"}
+                                                            {selected && <Check aria-hidden="true" className="size-3.5" />}
+                                                            {selected ? "Προϊόν αναφοράς" : canSelect ? "Επιλογή αναφοράς" : "Χωρίς CODE1"}
                                                         </button>
                                                     </article>
                                                 );
