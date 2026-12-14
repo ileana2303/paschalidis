@@ -1,5 +1,9 @@
 import ItemCodeBadge from "@/components/ui/item-code-badge";
 import type { IBasketItem } from "@/lib/interface";
+import {
+    formatBasketItemInsDateDmy,
+    getBasketItemAddedByUsername,
+} from "@/lib/utils/basket-helpers";
 
 interface BasketItemDetailsProps {
     item: IBasketItem;
@@ -17,7 +21,8 @@ const DETAIL_FIELDS: BasketItemDetailField[] = [
     { label: "PRICE_ERP", getValue: (item) => item.PRICE_ERP },
     { label: "PRICE_REQ", getValue: (item) => item.PRICE_REQ },
     { label: "IS_APROVED", getValue: (item) => item.IS_APROVED },
-    { label: "ADDED", getValue: (item) => item.BASKET_DATE },
+    { label: "Καταχωρήθηκε", getValue: (item) => formatBasketItemInsDateDmy(item) },
+    { label: "Χρήστης", getValue: (item) => getBasketItemAddedByUsername(item) },
     { label: "COMPANY", getValue: (item) => item.COMPANY },
       { label: "CODE", getValue: (item) => item.CODE },
     { label: "CODE2", getValue: (item) => item.CODE2 },

@@ -1,5 +1,5 @@
 import type { BasketAllResponse } from "@/lib/interface";
-import { formatDateEl } from "@/lib/utils/date";
+import { formatDateDmyTimeEl, formatDateEl } from "@/lib/utils/date";
 import { formatEuro } from "@/lib/utils/number";
 
 export const DEFAULT_SEARCH = "*";
@@ -28,6 +28,10 @@ export function formatPrice(value: unknown) {
 }
 
 export const formatDate = formatDateEl;
+
+export function formatLastBasketAction(value: unknown) {
+    return formatDateDmyTimeEl(value);
+}
 
 export function getBasketRows(data: BasketAllResponse): BasketListRow[] {
     return Array.isArray(data.rows) ? (data.rows as BasketListRow[]) : [];

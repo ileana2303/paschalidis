@@ -32,7 +32,7 @@ import {
   BASKET_BRANCH_OPTIONS,
   DEFAULT_PAGE_SIZE,
   DEFAULT_SEARCH,
-  formatDate,
+  formatLastBasketAction,
   formatPrice,
   getBasketRows,
   isBasketBranchCode,
@@ -507,7 +507,13 @@ export default function AllBasketsClient() {
                           </p>
                         </div>
                       </div>
-                      <dl className="grid grid-cols-3 gap-2 border-t border-gray-100 pt-3 text-center dark:border-gray-800">
+                      <p className="mt-2 border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
+                        <span className="font-semibold uppercase tracking-wide text-gray-400">
+                          Τελευταια ενέργεια:{" "}
+                        </span>
+                        {formatLastBasketAction(row.MAXDATE)}
+                      </p>
+                      <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-gray-100 pt-3 text-center dark:border-gray-800">
                         <div>
                           <dt className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">
                             Γραμμές
@@ -545,11 +551,12 @@ export default function AllBasketsClient() {
             <div className={`hidden lg:block ${DATA_TABLE_SCROLL_BODY_CLASS}`}>
             <table className="w-full min-w-[36rem] table-fixed divide-y divide-gray-100 dark:divide-gray-800">
               <colgroup>
-                <col className="w-[5%]" />
-                <col className="w-[28%]" />
+                <col className="w-[4%]" />
+                <col className="w-[24%]" />
+                <col className="w-[18%]" />
+                <col className="w-[10%]" />
+                <col className="w-[10%]" />
                 <col className="w-[12%]" />
-                <col className="w-[13%]" />
-                <col className="w-[14%]" />
               </colgroup>
               <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-950">
                 <tr>
@@ -564,6 +571,9 @@ export default function AllBasketsClient() {
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.08em] text-gray-500">
                     Πελάτης
+                  </th>
+                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.08em] text-gray-500">
+                    Τελευταια ενέργεια
                   </th>
                   <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-[0.08em] text-gray-500">
                     Γραμμές
@@ -611,6 +621,9 @@ export default function AllBasketsClient() {
                     </td>
                     <td className="break-words px-2 py-3 text-sm font-medium text-gray-800 dark:text-white/90">
                       {row.CUSTOMER_NAME || "—"}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-sm tabular-nums text-gray-600 dark:text-gray-300">
+                      {formatLastBasketAction(row.MAXDATE)}
                     </td>
                     <td className="px-4 py-3 text-right text-sm text-gray-600 dark:text-gray-300">
                       <NumberBadge

@@ -21,6 +21,7 @@ import {
     getBasketItemLineTotal,
     getBasketItemRequestedPrice,
     hasBasketItemPriceRequest,
+    formatBasketItemAddedMeta,
 } from "@/lib/utils/basket-helpers";
 import type { IBasketItem } from "@/lib/interface";
 
@@ -237,6 +238,7 @@ export default function BasketLines({
                             submittingRequestedPrices?.has(itemId) ?? false;
                         const canRequestPrice =
                             onRequestedPriceValueChange != null && onRequestPrice != null;
+                        const addedMeta = formatBasketItemAddedMeta(item);
 
                         return (
                             <article
@@ -317,6 +319,11 @@ export default function BasketLines({
                                         )}
                                         {orderIssue && (
                                             <p className="text-xs text-amber-700 dark:text-amber-300">{orderIssue}</p>
+                                        )}
+                                        {addedMeta && (
+                                            <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
+                                                {addedMeta}
+                                            </p>
                                         )}
                                         <div
                                             className={[

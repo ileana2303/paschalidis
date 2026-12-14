@@ -1,6 +1,46 @@
 import type { BasketResponse, IBasket, IBasketItem } from "@/lib/interface";
-import { parseDateValue } from "@/lib/utils/date";
+import { formatDateDmyTimeEl, parseDateValue } from "@/lib/utils/date";
 import { parseSoftOneNumber } from "@/lib/utils/number";
+
+const SOFTONE_SYSTEM_APPUSER_ID = "00000001-0001-0001-0001-000000000001";
+
+export function formatBasketItemInsDateDmy(item: IBasketItem): string {
+    const raw = String(item.INS_DATE ?? item.MAX_INS_DATE ?? "").trim();
+    if (!raw) {
+        return "—";
+    }
+
+    return formatDateDmyTimeEl(raw);
+}
+
+export function getBasketItemAddedByUsername(item: IBasketItem): string {
+    const username = String(item.APPUSER_ID ?? "").trim();
+
+    if (!username || username === SOFTONE_SYSTEM_APPUSER_ID) {
+        return "—";
+    }
+
+    return username;
+}
+
+export function formatBasketItemAddedMeta(item: IBasketItem): string | null {
+    const date = formatBasketItemInsDateDmy(item);
+    const username = getBasketItemAddedByUsername(item);
+
+    if (date === "—" && username === "—") {
+        return null;
+    }
+
+    if (username === "—") {
+        return date;
+    }
+
+    if (date === "—") {
+        return username;
+    }
+
+    return `${date} · ${username}`;
+}
 
 export function normalizeBasket(data: BasketResponse): IBasket {
     return {

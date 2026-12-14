@@ -45,6 +45,51 @@ export function formatDateEl(value: unknown) {
     });
 }
 
+/** Calendar date as DD-MM-YYYY (dash-separated). */
+export function formatDateDmyEl(value: unknown) {
+    const parsed = parseDateValue(value);
+
+    if (!parsed) {
+        const raw = String(value ?? "").trim();
+        return raw || "—";
+    }
+
+    const day = String(parsed.getDate()).padStart(2, "0");
+    const month = String(parsed.getMonth() + 1).padStart(2, "0");
+    const year = parsed.getFullYear();
+
+    return `${day}-${month}-${year}`;
+}
+
+/** Date as DD-MM-YYYY; appends HH:mm:ss when the source value includes a time. */
+export function formatDateDmyTimeEl(value: unknown) {
+    const raw = String(value ?? "").trim();
+    const parsed = parseDateValue(value);
+
+    if (!parsed) {
+        return raw || "—";
+    }
+
+    const day = String(parsed.getDate()).padStart(2, "0");
+    const month = String(parsed.getMonth() + 1).padStart(2, "0");
+    const year = parsed.getFullYear();
+    const datePart = `${day}-${month}-${year}`;
+
+    if (!/\d{1,2}:\d{2}/.test(raw)) {
+        return datePart;
+    }
+
+    const hours = String(parsed.getHours()).padStart(2, "0");
+    const minutes = String(parsed.getMinutes()).padStart(2, "0");
+    const seconds = String(parsed.getSeconds()).padStart(2, "0");
+
+    if (/:\d{2}:\d{2}/.test(raw)) {
+        return `${datePart} ${hours}:${minutes}:${seconds}`;
+    }
+
+    return `${datePart} ${hours}:${minutes}`;
+}
+
 export function formatMinutesAgoEl(value: unknown, nowMs: number) {
     const parsed = parseDateValue(value);
     if (!parsed) return null;

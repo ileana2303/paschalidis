@@ -37,6 +37,7 @@ import {
     getBasketItemQty,
     getBasketItemRequestedPrice,
     hasBasketItemPriceRequest,
+    formatBasketItemAddedMeta,
 } from "@/lib/utils/basket-helpers";
 import { IBasketItem } from "@/lib/interface";
 import { DATA_TABLE_SCROLL_BODY_CLASS } from "@/components/ui/data-table/data-table-scroll-body";
@@ -391,6 +392,7 @@ function BasketTableRow({
         </span>
     );
 
+    const addedMeta = formatBasketItemAddedMeta(item);
     const orderIssue = getBasketItemOrderIssue(item);
     const rowAccentClassName = isApprovedPriceRequest
         ? "border-l-[3px] border-l-green-400 dark:border-l-green-500/70"
@@ -449,6 +451,11 @@ function BasketTableRow({
                     <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
                         {productName}
                     </p>
+                    {addedMeta && (
+                        <p className="mt-0.5 text-xs text-gray-400 dark:text-gray-500">
+                            {addedMeta}
+                        </p>
+                    )}
                     {orderIssue && (
                         <p className="text-xs text-amber-700 dark:text-amber-300">{orderIssue}</p>
                     )}
