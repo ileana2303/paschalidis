@@ -22,6 +22,9 @@ type SetDataResult = {
     id?: string | number;
 };
 
+/** SoftOne explicitly rejected the transaction (as opposed to a lost response). */
+export class SetDataRejectedError extends Error {}
+
 function forLogging(payload: SetDataEnvelope<unknown, SetDataObject>) {
     return {
         ...payload,
@@ -71,7 +74,7 @@ export async function postSetDataDocument({
         const code =
             result.errorcode !== undefined ? ` [${result.errorcode}]` : "";
 
-        throw new Error(
+        throw new SetDataRejectedError(
             reason ? `${failureMessage}: ${reason}${code}` : `${failureMessage}${code}`
         );
     }

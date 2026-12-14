@@ -806,6 +806,19 @@ export interface EndoBasketSubmitRoutePayload {
     notes?: string;
 }
 
+export interface EndoSubmitGroupResult {
+    supplyingBranch: number;
+    requestingBranch: number;
+    basketIds: string[];
+    status: "completed" | "rejected" | "cleanup_pending" | "unconfirmed";
+    documentId?: string;
+    message?: string;
+}
+
+export interface EndoSubmitResponse extends EndoBasketActionResponse {
+    groups: EndoSubmitGroupResult[];
+}
+
 export interface EndoPrioritySubmitLineRoutePayload {
     mtrl: number;
     qty: number;

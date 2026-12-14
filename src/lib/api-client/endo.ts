@@ -6,6 +6,7 @@ import type {
     EndoListUpdateQtyRoutePayload,
     EndoListsResponse,
     EndoBasketSubmitRoutePayload,
+    EndoSubmitResponse,
     EndoPrioritySubmitRoutePayload,
 } from "@/lib/interface";
 import type { EndoOrderRequestBody } from "@/lib/orders/endo/submit-endo-order";
@@ -27,7 +28,7 @@ export async function addItemToEndoBasket(
 
 export async function submitEndoBasketOrder(
     payload: EndoBasketSubmitRoutePayload
-): Promise<EndoBasketActionResponse> {
+): Promise<EndoSubmitResponse> {
     const body: EndoOrderRequestBody = {
         appUserId: String(payload.appUserId ?? "").trim(),
         deliveryDate: payload.deliveryDate,
@@ -42,14 +43,10 @@ export async function submitEndoBasketOrder(
         })),
     };
 
-    const { data } = await httpClient.post<EndoBasketActionResponse>(
+    const { data } = await httpClient.post<EndoSubmitResponse>(
         "/api/orders/endo",
         body
     );
-
-    if (!data.success) {
-        throw new Error(data.message ?? 'Αποτυχία υποβολής ενδοκίνησης.');
-    }
 
     return data;
 }

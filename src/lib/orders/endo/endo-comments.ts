@@ -24,10 +24,12 @@ function describeEndoRoute({
 type BuildEndoCommentsParams = EndoRouteParams & {
     /** BASKETID of the ENDO row - appears as "Νο<basketId>" in the comment. */
     basketId: string;
+    requestCount?: number;
 };
 
-export function buildEndoComments({ basketId, ...route }: BuildEndoCommentsParams) {
-    return `ΕΝΔΟΔΙΑΚΙΝΗΣΗ Νο${basketId} ${describeEndoRoute(route)}`;
+export function buildEndoComments({ basketId, requestCount = 1, ...route }: BuildEndoCommentsParams) {
+    const requests = requestCount > 1 ? ` (${requestCount} γραμμές)` : "";
+    return `ΕΝΔΟΔΙΑΚΙΝΗΣΗ Νο${basketId}${requests} ${describeEndoRoute(route)}`;
 }
 
 /** Priority also has a BASKETID: the one reserved via NOW_ENDO_INSERT. */

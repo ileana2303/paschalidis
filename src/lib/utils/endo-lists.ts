@@ -82,7 +82,8 @@ export function resolveEndoFulfillmentBranches(
     const rowBranch = parsePositiveValue(row.BRANCH);
     const rowToBranch = parsePositiveValue(row.TO_BRANCH);
 
-    if (!fulfilling || !rowBranch || !rowToBranch || rowBranch === rowToBranch) {
+    if (!fulfilling || !rowBranch || !rowToBranch || rowBranch === rowToBranch ||
+        (fulfilling !== rowBranch && fulfilling !== rowToBranch)) {
         return null;
     }
 

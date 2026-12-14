@@ -69,8 +69,7 @@ export type BuildEndoPayloadParams = {
  * Builds the complete ENDO setData payload. Pure: no env reads, no branch
  * lookups - what you see here is exactly what is POSTed to S1_ENDO_ENDPOINT.
  *
- * ENDO is submitted one document per basket line, so `lines` normally holds a
- * single ITELINES row.
+ * Each document contains the ITELINES for one supplying/requesting branch pair.
  */
 export function buildEndoPayload({
     clientID,

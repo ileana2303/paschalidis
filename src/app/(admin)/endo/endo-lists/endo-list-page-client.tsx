@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
+import { isAxiosError } from "axios";
 import { useQueryClient } from "@tanstack/react-query";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
 import DataTable from "@/components/ui/data-table/data-table";
@@ -32,6 +33,8 @@ import { normalizeBranchCode, resolveBranchName } from "@/lib/auth/branches";
 import { getBranchColor } from "@/lib/branch-colors";
 import { useAuthStore } from "@/stores/authStore";
 import type {
+    EndoBasketSubmitLineRoutePayload,
+    EndoSubmitGroupResult,
     IEndoListRow,
 } from "@/lib/interface";
 import toast from "react-hot-toast";
@@ -80,6 +83,9 @@ const receivedColumns = [
     [QTY_ACTIONS_COLUMN_KEY, "Ενέργειες"],
 ] as const;
 
+const sendButtonColors =
+    "bg-green-600 font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-40";
+
 function renderCell(key: string, value: unknown) {
     if (value == null || value === "") {
         return "—";
@@ -112,6 +118,11 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
     const [submittingRowKeys, setSubmittingRowKeys] = useState<Set<string>>(new Set());
     const [selectedBasketIds, setSelectedBasketIds] = useState<Set<string>>(new Set());
     const [deletingSelectedRows, setDeletingSelectedRows] = useState(false);
+    const [submissionResults, setSubmissionResults] = useState<EndoSubmitGroupResult[]>([]);
+    const [heldBasketIds, setHeldBasketIds] = useState<Set<string>>(new Set());
+    const submitting = useRef(false);
+    const confirmationDialog = useRef<HTMLDialogElement>(null);
+    const submissionBusy = submittingRowKeys.size > 0;
 
     const user = useAuthStore((state) => state.user);
     const queryClient = useQueryClient();
@@ -153,7 +164,6 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
         setRequestedQtyByRow({});
         setFinalQtyByRow({});
         setSavingRowKeys(new Set());
-        setSubmittingRowKeys(new Set());
         setSelectedBasketIds(new Set());
 
         if (!hasValidBranch) {
@@ -211,8 +221,8 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
         () =>
             filteredRows
                 .map((row) => String(row.BASKETID ?? row.ID ?? "").trim())
-                .filter(Boolean),
-        [filteredRows]
+                .filter((id) => id && !heldBasketIds.has(id)),
+        [filteredRows, heldBasketIds]
     );
     const selectedVisibleCount = filteredBasketIds.filter((basketId) =>
         selectedBasketIds.has(basketId)
@@ -254,7 +264,7 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
     const handleDeleteSelectedRows = useCallback(async () => {
         const basketIds = Array.from(selectedBasketIds);
 
-        if (basketIds.length === 0 || deletingSelectedRows) {
+        if (basketIds.length === 0 || deletingSelectedRows || submitting.current) {
             return;
         }
 
@@ -448,84 +458,83 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
         [handleQtyUpdate]
     );
 
-    const handleSubmitRow = useCallback(
-        async (rowKey: string, row: IEndoListRow) => {
-            const basketId = String(row.BASKETID ?? row.ID ?? "").trim();
+    const getSubmitItem = (rowKey: string, row: IEndoListRow): EndoBasketSubmitLineRoutePayload | null => {
+        const basketId = String(row.BASKETID ?? row.ID ?? "").trim();
+        const qty = getResolvedQty(rowKey, row);
+        const branches = resolveEndoFulfillmentBranches(row, currentBranchCode);
+        if (!branches || heldBasketIds.has(basketId) || isQtyChanged(rowKey, row) || !canApproveRowWithQty(row, qty)) {
+            return null;
+        }
+        return { basketIds: [basketId], mtrl: parsePositiveValue(row.MTRL), qty, ...branches };
+    };
 
-            const qty =
-                finalQtyByRow[rowKey] ??
-                requestedQtyByRow[rowKey] ??
-                getRequestedQtyFromRow(row);
+    const selectedItems: EndoBasketSubmitLineRoutePayload[] = [];
+    const selectedRowKeys: string[] = [];
+    const preview = new Map<number, { lines: number; qty: number }>();
+    if (isReceivedScope && selectedBasketIds.size > 0) {
+        rows.forEach((row, index) => {
+            if (!selectedBasketIds.has(String(row.BASKETID ?? row.ID ?? "").trim())) return;
+            const rowKey = getRowKey(row, index);
+            const item = getSubmitItem(rowKey, row);
+            if (!item) return;
+            selectedItems.push(item);
+            selectedRowKeys.push(rowKey);
+            const branch = preview.get(item.requestingBranch) ?? { lines: 0, qty: 0 };
+            preview.set(item.requestingBranch, { lines: branch.lines + 1, qty: branch.qty + item.qty });
+        });
+    }
+    const invalidSelection = selectedItems.length !== selectedBasketIds.size;
+    const actionsBusy = loading || deletingSelectedRows || savingRowKeys.size > 0 || submissionBusy;
 
-            if (!basketId) {
-                toast.error("Δεν βρέθηκε BASKETID για τη γραμμή");
-                return;
-            }
-
-            if (!canApproveRowWithQty(row, qty)) {
-                toast.error("Μη έγκυρα στοιχεία γραμμής για αποστολή SALDOC");
-                return;
-            }
-
-            const fulfillmentBranches = resolveEndoFulfillmentBranches(
-                row,
-                currentBranchCode
-            );
-
-            if (!fulfillmentBranches) {
-                toast.error("Μη έγκυρο ζεύγος υποκαταστημάτων για αποστολή SALDOC");
-                return;
-            }
-
-            setSubmittingRowKeys((prev) => new Set(prev).add(rowKey));
-
-            try {
-                const data = await submitEndoBasketOrder({
-                    appUserId: user?.username,
-                    items: [
-                        {
-                            basketIds: [basketId],
-                            mtrl: parsePositiveValue(row.MTRL),
-                            qty,
-                            supplyingBranch: fulfillmentBranches.supplyingBranch,
-                            requestingBranch: fulfillmentBranches.requestingBranch,
-                            itemCode: String(row.ITEM_CODE ?? "").trim() || undefined,
-                            itemDescr: row.ITEM_NAME?.trim() || row.ITEM_DESCR?.trim() || undefined,
-                        },
-                    ],
-                });
-
+    const submitItems = async (items: EndoBasketSubmitLineRoutePayload[], rowKeys: string[]) => {
+        if (submitting.current || actionsBusy || items.length === 0) return;
+        submitting.current = true;
+        setSubmittingRowKeys(new Set(rowKeys));
+        setSubmissionResults([]);
+        try {
+            const { groups } = await submitEndoBasketOrder({ items });
+            setSubmissionResults(groups);
+            const completedIds = new Set(groups.filter((group) => group.status === "completed").flatMap((group) => group.basketIds));
+            const heldIds = new Set(groups
+                .filter((group) => group.status === "unconfirmed" || group.status === "cleanup_pending")
+                .flatMap((group) => group.basketIds));
+            if (heldIds.size > 0) setHeldBasketIds((previous) => new Set([...previous, ...heldIds]));
+            setSelectedBasketIds((previous) => new Set([...previous].filter((id) => !completedIds.has(id) && !heldIds.has(id))));
+            setRows((previous) => previous.filter((row) => !completedIds.has(String(row.BASKETID ?? row.ID ?? "").trim())));
+            if (groups.some(({ documentId }) => documentId)) {
                 void queryClient.invalidateQueries({ queryKey: ENDO_NOTIFICATIONS_QUERY_KEY });
-                await loadRows();
-
-                const message =
-                    String(data.message ?? "").trim() ||
-                    "Η ενδοδιακίνηση καταχωρήθηκε επιτυχώς";
-                toast.success(message);
-            } catch (err) {
-                const message =
-                    err instanceof Error
-                        ? err.message
-                        : "Αποτυχία αποστολής SALDOC";
-                toast.error(message);
-            } finally {
-                setSubmittingRowKeys((prev) => {
-                    const next = new Set(prev);
-                    next.delete(rowKey);
-                    return next;
-                });
             }
-        },
-        [
-            currentBranchCode,
-            finalQtyByRow,
-            loadRows,
-            queryClient,
-            requestedQtyByRow,
-            submitEndoBasketOrder,
-            user,
-        ]
+        } catch (error) {
+            const apiMessage = isAxiosError<{ message?: string }>(error) ? error.response?.data?.message : undefined;
+            if (apiMessage) {
+                toast.error(apiMessage);
+            } else {
+                const heldIds = items.flatMap((item) => item.basketIds);
+                setHeldBasketIds((previous) => new Set([...previous, ...heldIds]));
+                setSelectedBasketIds((previous) => new Set([...previous].filter((id) => !heldIds.includes(id))));
+                setWarning("Η απάντηση της αποστολής χάθηκε. Ελέγξτε το S1 για τις συγκεκριμένες γραμμές πριν από νέα αποστολή.");
+            }
+        } finally {
+            submitting.current = false;
+            setSubmittingRowKeys(new Set());
+        }
+    };
+
+    const bulkSubmitButton = isReceivedScope && (
+        <button
+            type="button"
+            onClick={() => confirmationDialog.current?.showModal()}
+            disabled={actionsBusy || invalidSelection || selectedBasketIds.size === 0}
+            className={`inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-3 text-sm ${sendButtonColors}`}
+        >
+            {submissionBusy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+            Αποστολή επιλεγμένων{selectedBasketIds.size > 0 ? ` (${selectedBasketIds.size})` : ""}
+        </button>
     );
+    const hiddenSelectionCount = selectedBasketIds.size - selectedVisibleCount;
+    const allSelectableIds = isReceivedScope
+        ? rows.map((row) => String(row.BASKETID ?? row.ID ?? "").trim()).filter((id) => id && !heldBasketIds.has(id))
+        : [];
 
     return (
         <div>
@@ -536,6 +545,58 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                     {warning}
                 </div>
             )}
+
+            {submissionResults.length > 0 && (
+                <section aria-label="Αποτέλεσμα αποστολής" role="status" className="mb-4 rounded-xl border border-gray-200 bg-white p-4 text-sm dark:border-gray-800 dark:bg-gray-900">
+                    <h2 className="font-semibold text-gray-900 dark:text-white">Αποτέλεσμα αποστολής στο S1</h2>
+                    <ul className="mt-2 space-y-2">
+                        {submissionResults.map((group) => (
+                            <li key={`${group.supplyingBranch}:${group.requestingBranch}`} className="text-gray-700 dark:text-gray-200">
+                                <span className="font-medium">{resolveBranchName(String(group.requestingBranch))}</span>
+                                {" · "}{group.basketIds.length} γραμμές
+                                {group.documentId && ` · Παραστατικό ${group.documentId}`}
+                                {" · "}{group.status === "completed" ? "Ολοκληρώθηκε" : group.message}
+                            </li>
+                        ))}
+                    </ul>
+                </section>
+            )}
+
+            <dialog
+                ref={confirmationDialog}
+                aria-labelledby="endo-submit-title"
+                className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-2xl bg-white p-5 text-gray-900 shadow-xl backdrop:bg-gray-950/50 dark:bg-gray-900 dark:text-white"
+            >
+                <h2 id="endo-submit-title" className="text-lg font-semibold">Αποστολή στο S1</h2>
+                <p className="mt-2 text-sm text-gray-600 dark:text-gray-300">
+                    {selectedItems.length} επιλεγμένες γραμμές σε {preview.size} {preview.size === 1 ? "παραστατικό" : "παραστατικά"}.
+                    {hiddenSelectionCount > 0 && ` Οι ${hiddenSelectionCount} από αυτές είναι εκτός των αποτελεσμάτων αναζήτησης.`}
+                </p>
+                <ul className="my-4 divide-y divide-gray-200 rounded-xl border border-gray-200 px-3 dark:divide-gray-800 dark:border-gray-800">
+                    {Array.from(preview, ([branch, summary]) => (
+                        <li key={branch} className="flex flex-wrap justify-between gap-x-3 py-3 text-sm">
+                            <span className="font-medium">{resolveBranchName(String(branch))}</span>
+                            <span>{summary.lines} γραμμές · {summary.qty} τεμ.</span>
+                        </li>
+                    ))}
+                </ul>
+                <div className="flex justify-end gap-2">
+                    <button type="button" onClick={() => confirmationDialog.current?.close()} className="rounded-xl border border-gray-200 px-4 py-2 text-sm font-medium dark:border-gray-700">
+                        Ακύρωση
+                    </button>
+                    <button
+                        type="button"
+                        disabled={actionsBusy || invalidSelection || selectedItems.length === 0}
+                        onClick={() => {
+                            confirmationDialog.current?.close();
+                            void submitItems(selectedItems, selectedRowKeys);
+                        }}
+                        className={`rounded-xl px-4 py-2 text-sm ${sendButtonColors}`}
+                    >
+                        Αποστολή
+                    </button>
+                </div>
+            </dialog>
 
             <div className="grid gap-4">
                 <DataTable>
@@ -554,7 +615,7 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                                         onChange={setSearch}
                                         onRefresh={loadRows}
                                         isRefreshing={loading}
-                                        refreshDisabled={loading || deletingSelectedRows}
+                                        refreshDisabled={actionsBusy}
                                         placeholder="Αναζήτηση..."
                                     />
                                     <DataTableMobileToolsMenu ariaLabel="Ενέργειες λίστας">
@@ -583,6 +644,7 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                                     </DataTableMobileToolsMenu>
                                 </div>
                                 <div className="hidden w-full flex-col gap-2 sm:flex-row sm:items-center lg:flex">
+                                    {bulkSubmitButton}
                                     <button
                                         type="button"
                                         onClick={() => void handleDeleteSelectedRows()}
@@ -610,13 +672,29 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                                         onChange={setSearch}
                                         onRefresh={loadRows}
                                         isRefreshing={loading}
-                                        refreshDisabled={loading || deletingSelectedRows}
+                                        refreshDisabled={actionsBusy}
                                         placeholder="Αναζήτηση..."
                                     />
                                 </div>
                             </>
                         }
                     />
+
+                    {isReceivedScope && selectedBasketIds.size > 0 && (
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-gray-100 px-4 py-2 text-sm text-gray-600 dark:border-gray-800 dark:text-gray-300">
+                            <span>{selectedBasketIds.size} επιλεγμένες{hiddenSelectionCount > 0 && ` · ${hiddenSelectionCount} εκτός αναζήτησης`}</span>
+                            {allSelectableIds.length > selectedBasketIds.size && allSelectableIds.length > filteredBasketIds.length && (
+                                <button type="button" disabled={actionsBusy} onClick={() => setSelectedBasketIds(new Set(allSelectableIds))} className="font-medium underline disabled:opacity-50">
+                                    Επιλογή όλων ({allSelectableIds.length})
+                                </button>
+                            )}
+                            <button type="button" disabled={actionsBusy} onClick={() => setSelectedBasketIds(new Set())} className="font-medium underline disabled:opacity-50">
+                                Εκκαθάριση επιλογής
+                            </button>
+                            <div className="my-1 flex w-full lg:hidden">{bulkSubmitButton}</div>
+                            {invalidSelection && <span role="status">Ελέγξτε και αποθηκεύστε τις ποσότητες των επιλεγμένων γραμμών ή αφαιρέστε τις μη έγκυρες από την επιλογή.</span>}
+                        </div>
+                    )}
 
                     {loading ? (
                         <div className="flex items-center justify-center px-5 py-20 text-gray-500 dark:text-gray-400">
@@ -646,7 +724,7 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                                                 checked={allVisibleRowsSelected}
                                                 indeterminate={someVisibleRowsSelected}
                                                 onCheckedChange={toggleAllVisibleRows}
-                                                disabled={deletingSelectedRows}
+                                                disabled={actionsBusy || filteredBasketIds.length === 0}
                                             />
                                         </th>
                                         {tableColumns.map(([column, label]) => (
@@ -692,7 +770,7 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                                                             toggleRowSelection(basketId)
                                                         }
                                                         disabled={
-                                                            !basketId || deletingSelectedRows
+                                                            !basketId || actionsBusy || heldBasketIds.has(basketId)
                                                         }
                                                     />
                                                 </td>
@@ -771,8 +849,16 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                                                         const resolvedQty = getResolvedQty(rowKey, row);
                                                         const qtyChanged = isQtyChanged(rowKey, row);
                                                         const canApproveWithResolvedQty =
-                                                            canApproveRowWithQty(row, resolvedQty);
-                                                        const rowBusy = rowSaving || rowSubmitting;
+                                                            Boolean(getSubmitItem(rowKey, row));
+                                                        const rowBusy = rowSaving || submissionBusy || deletingSelectedRows;
+
+                                                        if (heldBasketIds.has(basketId)) {
+                                                            return (
+                                                                <td key={`${rowKey}-${column}`} className="px-4 py-3 text-sm font-medium text-amber-700 dark:text-amber-300">
+                                                                    Χρειάζεται έλεγχος στο S1
+                                                                </td>
+                                                            );
+                                                        }
 
                                                         return (
                                                             <td
@@ -814,15 +900,15 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                                                                         type="button"
                                                                         title="Αποστολή SALDOC"
                                                                         aria-label="Αποστολή SALDOC"
-                                                                        onClick={() =>
-                                                                            void handleSubmitRow(rowKey, row)
-                                                                        }
+                                                                        onClick={() => {
+                                                                            const item = getSubmitItem(rowKey, row);
+                                                                            if (item) void submitItems([item], [rowKey]);
+                                                                        }}
                                                                         disabled={
-                                                                            rowBusy ||
-                                                                            qtyChanged ||
+                                                                            actionsBusy ||
                                                                             !canApproveWithResolvedQty
                                                                         }
-                                                                        className="inline-flex h-8 items-center justify-center gap-1 rounded-md bg-green-600 px-2 text-xs font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-40"
+                                                                        className={`inline-flex h-8 items-center justify-center gap-1 rounded-md px-2 text-xs ${sendButtonColors}`}
                                                                     >
                                                                         {rowSubmitting ? (
                                                                             <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -836,7 +922,11 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                                                     }
 
                                                     if (column === "BRANCH" || column === "TO_BRANCH") {
-                                                        const branchCode = normalizeBranchCode(row[column]);
+                                                        const branchCode = normalizeBranchCode(
+                                                            isReceivedScope && column === "TO_BRANCH"
+                                                                ? resolveEndoFulfillmentBranches(row, currentBranchCode)?.requestingBranch ?? row[column]
+                                                                : row[column]
+                                                        );
 
                                                         return (
                                                             <td

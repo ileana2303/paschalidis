@@ -5,7 +5,7 @@ setData envelope, the POST helper and MASS_DELETE.
 
 | Flow | Route | Folder | S1 route env | TABLE_ACTION | Documents |
 |---|---|---|---|---|---|
-| Ενδοδιακίνηση Ανταλλακτικών | `POST /api/orders/endo` | `endo/` | `S1_ENDO_ENDPOINT` | `ENDO` | one **per basket line** |
+| Ενδοδιακίνηση Ανταλλακτικών | `POST /api/orders/endo` | `endo/` | `S1_ENDO_ENDPOINT` | `ENDO` | one **per supplying/requesting branch pair** |
 | Priority Ενδοδιακίνηση | `POST /api/orders/endo/priority` | `endo/` | `S1_ENDO_ENDPOINT` | — | one **per submitted line**, without an ENDO basket row |
 | Καλάθι Πελάτη | `POST /api/orders/basket` | `customer-basket/` | `S1_BASKET_ENDPOINT` | `USRCUST` | one per basket |
 | Αιτήματα Αποθέματος | `POST /api/orders/anatrof` | `anatrof/` | `S1_ANATROF_ENDPOINT` | `ANATROF` | one per request list |
