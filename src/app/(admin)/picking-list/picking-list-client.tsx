@@ -497,6 +497,8 @@ function PickingOrderDetailsPanel({
             detail.description || detail.code || `${index + 1}`;
           const editableLine = editableLineByNumber.get(detail.lineNumber);
           const displayedQuantity = editableLine?.quantity ?? detail.quantity;
+          const lineComment = editableLine?.comment ?? detail.comment;
+          const lineNumber = editableLine?.lineNumber ?? detail.lineNumber;
 
           return (
             <li
@@ -590,26 +592,30 @@ function PickingOrderDetailsPanel({
                 {detail.description || "—"}
               </p>
 
-              {editableLine && onUpdateLine ? (
+              {onUpdateLine && lineNumber ? (
                 <PickingLineCommentEditor
-                  key={`${editableLine.lineNumber}-comment-${editableLine.comment}`}
-                  value={editableLine.comment}
+                  key={`${lineNumber}-comment`}
+                  value={lineComment}
                   disabled={editingDisabled}
                   label={detailLabel}
                   onSave={(comment) => onUpdateLine({
                     findoc: order.findoc,
                     branch: order.branch,
-                    lineNumber: editableLine.lineNumber,
+                    lineNumber,
                     action: "update",
                     comment,
                   })}
                   onDelete={() => onUpdateLine({
                     findoc: order.findoc,
                     branch: order.branch,
-                    lineNumber: editableLine.lineNumber,
+                    lineNumber,
                     action: "delete",
                   })}
                 />
+              ) : lineComment ? (
+                <p className="col-start-4 row-start-1 min-w-0 whitespace-pre-wrap break-words text-xs text-amber-800 dark:text-amber-200 sm:col-start-6">
+                  {lineComment}
+                </p>
               ) : null}
             </li>
           );
@@ -658,27 +664,31 @@ export function PickingListPrintView({
   pickedDetailKeys?: ReadonlySet<string>;
   nowMs: number;
 }) {
+  const pickingPrint = Boolean(pickedDetailKeys);
+
   return (
     <section className="hidden bg-white text-black print:block">
-      <style>{`@page { size: A4 landscape; margin: 10mm; }`}</style>
+      <style>{`@page { size: A4 landscape; margin: 8mm; }`}</style>
 
-      <header className="mb-5 border-b-2 border-black pb-3">
-        <div className="flex items-end justify-between gap-4">
+      <header className="mb-2 border-b border-black pb-1.5">
+        <div className="flex items-end justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold">{pickedDetailKeys ? "Picking List" : "Κατάσταση Picking List"}</h1>
-            <p className="mt-1 text-sm font-semibold">
+            <h1 className="text-lg font-bold leading-tight">
+              {pickingPrint ? "Picking List" : "Κατάσταση Picking List"}
+            </h1>
+            <p className="text-[9px] font-semibold leading-tight">
               {activeBranch ? formatBranchLabel(activeBranch) : "Όλα τα καταστήματα"}
               {orderType !== "ALL" && ` · ${getPickingOrderTypeOption(orderType).label}`}
             </p>
           </div>
-          <div className="text-right text-xs">
+          <div className="text-right text-[8px] leading-tight">
             <p>{orders.length} παραγγελίες</p>
             <p>{formatDateTimeEl(new Date(nowMs).toISOString())}</p>
           </div>
         </div>
       </header>
 
-      <div className="space-y-5">
+      <div className="space-y-2">
         {orders.map((order, orderIndex) => {
           const parastatikoLabel =
             order.parastatiko || order.fincode || order.findoc;
@@ -706,35 +716,43 @@ export function PickingListPrintView({
               key={`print-${order.findoc}`}
               className="border border-black"
             >
-              <div className="break-inside-avoid border-b border-black px-3 py-2">
-                <div className="flex items-start justify-between gap-4">
-                  <div>
-                    <p className="text-sm font-bold">
+              <div className="break-inside-avoid border-b border-black px-1.5 py-1">
+                <div className="flex items-start justify-between gap-2 text-[8px] leading-tight">
+                  <div className="min-w-0">
+                    <p className="text-[9px] font-bold">
                       {orderIndex + 1}. {parastatikoLabel}
+                      {!pickingPrint ? (
+                        <span className="ml-1.5 font-normal tabular-nums">
+                          · FINDOC {order.findoc}
+                        </span>
+                      ) : null}
                     </p>
-                    <p className="text-[10px] tabular-nums">FINDOC {order.findoc}</p>
-                    <p className="mt-0.5 text-xs font-semibold">
+                    <p className="font-semibold">
                       {order.customerName || "—"}
-                      {retailCustomerName
-                        ? ` · ${retailCustomerName}`
-                        : ""}
+                      {retailCustomerName ? ` · ${retailCustomerName}` : ""}
                     </p>
                   </div>
-                  <div className="text-right text-[10px] leading-4">
-                    <p>
-                      Υποβολή:{" "}
-                      {formatDateTimeEl(
-                        order.submittedAt || order.transactionDate
-                      )}
-                    </p>
+                  <div className="shrink-0 text-right">
+                    {!pickingPrint ? (
+                      <p>
+                        Υποβολή:{" "}
+                        {formatDateTimeEl(
+                          order.submittedAt || order.transactionDate
+                        )}
+                      </p>
+                    ) : null}
                     <p>{formatBranchLabel(getPickingOrderBranch(order))}</p>
-                    <p>Πωλητής: {order.submittedBy || "—"}</p>
-                    {!pickedDetailKeys && <p>Κατάσταση: {order.status}</p>}
+                    {!pickingPrint ? (
+                      <>
+                        <p>Πωλητής: {order.submittedBy || "—"}</p>
+                        <p>Κατάσταση: {order.status}</p>
+                      </>
+                    ) : null}
                   </div>
                 </div>
-                <div className="mt-1.5 text-[10px] leading-4">
+                <div className="mt-0.5 space-y-1 text-[8px] leading-snug">
                   <p>
-                    <span className="mr-1.5 inline-block border border-black px-1.5 font-bold uppercase">
+                    <span className="mr-1.5 inline-block border border-black px-1 font-bold uppercase">
                       {orderTypeLabel}
                     </span>
                     {order.comments
@@ -742,30 +760,30 @@ export function PickingListPrintView({
                       : null}
                   </p>
                   {order.remarks ? (
-                    <p className="mt-0.5">
+                    <p className="pt-0.5">
                       <span className="font-bold">ΠΑΡΑΤ.:</span> {order.remarks}
                     </p>
                   ) : null}
-                  {order.pickerComment && (
-                    <p className="mt-0.5 whitespace-pre-wrap break-words">
-                      <span className="font-bold">Σχόλιο picker:</span> {order.pickerComment}
+                  {order.pickerComment ? (
+                    <p className="whitespace-pre-wrap break-words">
+                      <span className="font-bold">Σχόλιο picker:</span>{" "}
+                      {order.pickerComment}
                     </p>
-                  )}
+                  ) : null}
                 </div>
               </div>
 
-              <table className="w-full table-fixed border-collapse text-[10px]">
+              <table className="w-full table-fixed border-collapse text-[10px] leading-tight">
                 <thead>
                   <tr className="break-inside-avoid border-b border-black">
-                    <th className="w-[6%] px-2 py-1.5 text-center tabular-nums">
+                    <th className="w-[5%] px-1 py-0.5 text-center tabular-nums">
                       {pickedDetailKeys ? `${pickedCount}/${printLines.length}` : "#"}
                     </th>
-                    <th className="w-[20%] px-2 py-1.5 text-left">ΚΩΔΙΚΟΣ</th>
-                    <th className="w-[8%] px-2 py-1.5 text-right">ΠΟΣΟΤΗΤΑ</th>
-                    <td aria-hidden="true" className="w-10 p-0" />
-                    <th className="w-[22%] px-2 py-1.5 text-left">ΘΕΣΗ</th>
-                    <th className="px-2 py-1.5 text-left">ΠΕΡΙΓΡΑΦΗ</th>
-                    <th scope="col" className="w-[18%] px-2 py-1.5 text-left">ΣΧΟΛΙΟ ΓΡΑΜΜΗΣ</th>
+                    <th className="w-[18%] px-1 py-0.5 text-left">ΚΩΔΙΚΟΣ</th>
+                    <th className="w-[7%] px-1 py-0.5 text-right">ΠΟΣ.</th>
+                    <th className="w-[20%] px-1 py-0.5 text-left">ΘΕΣΗ</th>
+                    <th className="px-1 py-0.5 text-left">ΠΕΡΙΓΡΑΦΗ</th>
+                    <th scope="col" className="w-[16%] px-1 py-0.5 text-left">ΣΧΟΛΙΟ</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -782,36 +800,38 @@ export function PickingListPrintView({
                           key={`print-${detailKey}`}
                           className="break-inside-avoid border-b border-gray-400 last:border-b-0"
                         >
-                          <td className="px-2 py-2 text-center align-top">
+                          <td className="px-1 py-0.5 text-center align-top">
                             {pickedDetailKeys ? (
-                              <span className="inline-flex size-4 items-center justify-center border-2 border-black text-xs font-bold leading-none">
+                              <span className="inline-flex size-3 items-center justify-center border border-black text-[7px] font-bold leading-none">
                                 {picked ? "✓" : ""}
                               </span>
-                            ) : index + 1}
+                            ) : (
+                              index + 1
+                            )}
                           </td>
                           <td
                             className={[
-                              "px-2 py-2 align-top",
+                              "px-1 py-0.5 align-top",
                               picked ? "line-through" : "",
                             ].join(" ")}
                           >
                             <ItemCodeBadge
                               code={detail.code}
-                              className="print:text-black"
+                              className="print:text-[10px] print:font-semibold print:text-black"
                               wrap
+                              showTooltip={false}
                             />
                           </td>
-                          <td className="px-2 py-2 text-right align-top text-[12px] font-bold tabular-nums">
+                          <td className="px-1 py-0.5 text-right align-top font-bold tabular-nums">
                             {detail.quantity || "0"}
                           </td>
-                          <td aria-hidden="true" className="p-0" />
-                          <td className="px-2 py-2 align-top font-mono font-bold">
+                          <td className="px-1 py-0.5 align-top font-mono font-bold">
                             {positions.join(" · ") || "—"}
                           </td>
-                          <td className="break-words px-2 py-2 align-top">
+                          <td className="break-words px-1 py-0.5 align-top">
                             {detail.description || "—"}
                           </td>
-                          <td className="whitespace-pre-wrap break-words px-2 py-2 align-top">
+                          <td className="whitespace-pre-wrap break-words px-1 py-0.5 align-top">
                             {detail.comment || "—"}
                           </td>
                         </tr>
@@ -819,7 +839,7 @@ export function PickingListPrintView({
                     })
                   ) : (
                     <tr>
-                      <td colSpan={7} className="px-3 py-4 text-center">
+                      <td colSpan={6} className="px-2 py-2 text-center">
                         Δεν υπάρχουν διαθέσιμες γραμμές ειδών.
                       </td>
                     </tr>
@@ -827,7 +847,7 @@ export function PickingListPrintView({
                 </tbody>
               </table>
               {pickedDetailKeys && printLines.length > 0 ? (
-                <p className="break-inside-avoid border-t border-black px-3 py-1.5 text-[10px] font-semibold">
+                <p className="break-inside-avoid border-t border-black px-1.5 py-0.5 text-[10px] font-semibold">
                   {pickedCount === printLines.length
                     ? "Όλα τα είδη συλλέχθηκαν"
                     : `Συλλέχθηκαν ${pickedCount} από ${printLines.length} είδη`}
@@ -862,8 +882,12 @@ function PickerCommentField({
   const hasChange = draft.trim() !== value;
   const suggestionListId = useId();
   const disabled = updating || saving;
-  const fieldSize = compact ? "h-8 px-1.5" : "h-9 px-2.5";
+  const fieldSize = compact ? "min-h-8 px-1.5 py-1" : "min-h-9 px-2.5 py-1";
   const actionSize = compact ? "size-6 sm:size-8" : "size-9";
+
+  useEffect(() => {
+    if (!editing) setDraft(value);
+  }, [editing, value]);
 
   const startEditing = () => {
     setDraft(value);
@@ -888,10 +912,10 @@ function PickerCommentField({
         disabled={updating}
         title={`${commentLabel}: ${value} (πατήστε για αλλαγή)`}
         aria-label={`Αλλαγή σχολίου για ${label}`}
-        className={`inline-flex ${fieldSize} min-w-0 max-w-full items-center gap-1.5 rounded-lg bg-amber-50 text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200 transition hover:bg-amber-100 disabled:opacity-60 sm:max-w-[16rem] dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30 dark:hover:bg-amber-500/20`}
+        className={`inline-flex ${fieldSize} min-w-0 w-full max-w-full items-start gap-1.5 rounded-lg bg-amber-50 text-left text-xs font-medium text-amber-800 ring-1 ring-inset ring-amber-200 transition hover:bg-amber-100 disabled:opacity-60 dark:bg-amber-500/10 dark:text-amber-200 dark:ring-amber-500/30 dark:hover:bg-amber-500/20`}
       >
-        <StickyNote aria-hidden="true" className="size-3.5 shrink-0" />
-        <span className="truncate">{value}</span>
+        <StickyNote aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+        <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{value}</span>
         <Pencil aria-hidden="true" className="size-3 shrink-0 opacity-60" />
       </button>
     ) : (
@@ -1125,7 +1149,7 @@ export function PickingOrderCard({
           </div>
         </div>
 
-        {picking && (
+        {picking && !expanded && (
           <div className="order-5 col-span-full flex flex-wrap items-center gap-2 md:col-span-2 md:col-start-2 xl:order-6 xl:col-span-1 xl:col-start-auto">
             <PickerCommentField
               value={order.pickerComment}
@@ -1146,6 +1170,23 @@ export function PickingOrderCard({
 
       {expanded ? (
         <div id={detailsId}>
+          {picking ? (
+            <div className="sticky top-0 z-10 flex flex-wrap items-start gap-2 border-t border-gray-200 bg-white/95 px-4 py-2 shadow-theme-xs backdrop-blur-sm dark:border-gray-800 dark:bg-gray-900/95">
+              <PickerCommentField
+                value={order.pickerComment}
+                label={order.parastatiko || order.fincode || order.findoc}
+                updating={picking.updating}
+                onSave={(comment) => picking.onSaveComment(order, comment)}
+              />
+              <div className="w-full sm:ml-auto sm:w-52 sm:shrink-0">
+                <PickingCompletionButton
+                  order={order}
+                  updating={picking.updating}
+                  onComplete={() => picking.onAdvanceStatus(order)}
+                />
+              </div>
+            </div>
+          ) : null}
           <PickingOrderDetailsPanel
             insetClassName="px-4"
             order={order}
@@ -1990,7 +2031,7 @@ export default function PickingListClient() {
                 </div>
                 {visibleOrders.map((order) => (
                   <PickingOrderCard
-                    key={`${order.findoc}-${order.pickerComment}`}
+                    key={order.findoc}
                     order={order}
                     expanded={expandedFindocs.has(order.findoc)}
                     nowMs={nowMs}
