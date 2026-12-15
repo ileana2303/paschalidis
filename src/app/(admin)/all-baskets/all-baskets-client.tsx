@@ -588,17 +588,17 @@ export default function AllBasketsClient() {
                         />
                       </div>
                       <p className="mt-2 border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
-                        <span className="font-semibold uppercase tracking-wide text-gray-400">
-                          Τελευταια ενέργεια:{" "}
+                        <span className="mb-1.5 block font-semibold uppercase tracking-wide text-gray-400">
+                          Τελευταία ενέργεια
                         </span>
-                        <span className="inline-flex flex-wrap items-center gap-2">
-                          <span className="tabular-nums">
-                            {formatLastBasketAction(row.MAX_ORA || row.MAXDATE)}
-                          </span>
+                        <span className="flex flex-col items-start gap-1.5">
                           <BasketElapsedTimeBadge
                             value={row.MAX_ORA || row.MAXDATE}
                             nowMs={nowMs}
                           />
+                          <span className="tabular-nums">
+                            {formatLastBasketAction(row.MAX_ORA || row.MAXDATE)}
+                          </span>
                         </span>
                       </p>
                       <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-gray-100 pt-3 text-center dark:border-gray-800">
@@ -642,8 +642,8 @@ export default function AllBasketsClient() {
             <div className="hidden max-w-full overflow-x-auto overscroll-x-contain lg:block">
             <table className="w-full min-w-[36rem] table-fixed divide-y divide-gray-100 dark:divide-gray-800">
               <colgroup>
-                <col className="w-[5rem]" />
-                <col className="w-[32%]" />
+                <col className="w-16" />
+                <col />
                 <col className="w-[24%]" />
                 <col className="w-[10%]" />
                 <col className="w-[10%]" />
@@ -651,7 +651,7 @@ export default function AllBasketsClient() {
               </colgroup>
               <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-950">
                 <tr>
-                  <th className="px-2 py-3 text-left">
+                  <th className="py-3 pl-1 text-left">
                     <DataTableSelectionCheckbox
                       ariaLabel="Επιλογή όλων των καλαθιών της σελίδας"
                       checked={allRowsSelected}
@@ -660,7 +660,7 @@ export default function AllBasketsClient() {
                       disabled={isDeleting}
                     />
                   </th>
-                  <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.08em] text-gray-500">
+                  <th className="py-3 pr-2 pl-1 text-left text-xs font-semibold uppercase tracking-[0.08em] text-gray-500">
                     Πελάτης
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-[0.08em] text-gray-500">
@@ -703,7 +703,7 @@ export default function AllBasketsClient() {
                         }`}
                       >
                         <td
-                          className="px-2 py-3"
+                          className="py-3 pl-1"
                           onClick={(event) => event.stopPropagation()}
                           onKeyDown={(event) => event.stopPropagation()}
                         >
@@ -722,19 +722,19 @@ export default function AllBasketsClient() {
                             />
                           </div>
                         </td>
-                        <td className="break-words px-2 py-3 text-sm font-medium text-gray-800 dark:text-white/90">
+                        <td className="break-words py-3 pr-2 pl-1 text-sm font-medium text-gray-800 dark:text-white/90">
                           <p>{row.CUSTOMER_NAME || "—"}</p>
                           <BasketCustomerDetails row={row} />
                         </td>
                         <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">
                           <div className="flex flex-col items-start gap-1.5">
-                            <span className="whitespace-nowrap tabular-nums">
-                              {formatLastBasketAction(row.MAX_ORA || row.MAXDATE)}
-                            </span>
                             <BasketElapsedTimeBadge
                               value={row.MAX_ORA || row.MAXDATE}
                               nowMs={nowMs}
                             />
+                            <span className="whitespace-nowrap tabular-nums">
+                              {formatLastBasketAction(row.MAX_ORA || row.MAXDATE)}
+                            </span>
                           </div>
                         </td>
                         <td className="px-4 py-3 text-right text-sm text-gray-600 dark:text-gray-300">
