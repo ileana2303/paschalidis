@@ -271,12 +271,21 @@ export interface BasketAllRoutePayload {
 //BASKET_OUT LIST :: List of customers with basket info.
 interface BasketAllCustomerGroup {
     TRDR?: string | number;
+    CUSTOMER_CODE?: string;
     CUSTOMER_NAME?: string;
+    AFM?: string;
+    TRDPGROUP?: string | number;
+    GROUP_CODE?: string;
+    GROUP_NAME?: string;
+    YPOLOIPO?: string | number;
     TOT_QTY?: string | number;
     TOTAL_VALUE?: string | number;
     BASKETROWS?: string | number;
     MINDATE?: string;
     MAXDATE?: string;
+    MIN_ORA?: string;
+    MAX_ORA?: string;
+    BRANCHES?: string | number;
     CODE?: string;
     NAME?: string;
     CUST_NAME?: string;

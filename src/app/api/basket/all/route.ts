@@ -20,10 +20,19 @@ type BasketListRow = {
     TRDR?: string;
     MAXDATE?: string;
     MINDATE?: string;
+    MAX_ORA?: string;
+    MIN_ORA?: string;
+    CUSTOMER_CODE?: string;
     CUSTOMER_NAME?: string;
+    AFM?: string;
+    TRDPGROUP?: string;
+    GROUP_CODE?: string;
+    GROUP_NAME?: string;
+    YPOLOIPO?: string;
     TOT_QTY?: string;
     TOTAL_VALUE?: string;
     BASKETROWS?: string;
+    BRANCHES?: string;
 };
 
 function toPositiveInt(value: unknown, fallback: number, max?: number) {
@@ -77,17 +86,31 @@ function getErrorMessage(data: unknown, fallback: string) {
     return message.trim() || fallback;
 }
 
-function matchesSearch(row: BasketListRow, search: string) {
-    if (search === "*") {
+function normalizeSearchText(value: unknown) {
+    return String(value ?? "")
+        .normalize("NFD")
+        .replace(/\p{M}/gu, "")
+        .toUpperCase();
+}
+
+function matchesSearch(row: BasketListRow, normalizedSearch: string) {
+    if (normalizedSearch === "*") {
         return true;
     }
 
-    const normalizedSearch = search.toLocaleLowerCase("el-GR");
+    const searchableValues = [
+        row.TRDR,
+        row.CUSTOMER_CODE,
+        row.CUSTOMER_NAME,
+        row.AFM,
+        row.TRDPGROUP,
+        row.GROUP_CODE,
+        row.GROUP_NAME,
+    ];
 
-    const trdr = String(row.TRDR ?? "").toLocaleLowerCase("el-GR");
-    const customerName = String(row.CUSTOMER_NAME ?? "").toLocaleLowerCase("el-GR");
-
-    return trdr.includes(normalizedSearch) || customerName.includes(normalizedSearch);
+    return searchableValues.some((value) =>
+        normalizeSearchText(value).includes(normalizedSearch)
+    );
 }
 
 export async function POST(req: NextRequest) {
@@ -183,7 +206,8 @@ export async function POST(req: NextRequest) {
         }
 
         const rows = Array.isArray(upstreamData?.rows) ? upstreamData.rows : [];
-        const filteredRows = rows.filter((row) => matchesSearch(row, search));
+        const normalizedSearch = normalizeSearchText(search);
+        const filteredRows = rows.filter((row) => matchesSearch(row, normalizedSearch));
 
         const offset = (page - 1) * pageSize;
         const pagedRows = filteredRows.slice(offset, offset + pageSize);

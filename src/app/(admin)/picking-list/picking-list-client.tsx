@@ -1,6 +1,7 @@
 "use client";
 
 import ItemCodeBadge from "@/components/ui/item-code-badge";
+import { LINE_DETAILS_GRID, LINE_DETAILS_HEADER, LineDetailsToggle } from "@/components/ui/line-details";
 import QuantitySelect from "@/components/ui/quantity-select";
 import {
   useCallback,
@@ -27,7 +28,6 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
-  ChevronDown,
   ClipboardList,
   Clock3,
   FileOutput,
@@ -328,8 +328,6 @@ function PickingLineCheckbox({
   );
 }
 
-const PICKING_DETAIL_GRID =
-  "grid grid-cols-[1.75rem_minmax(0,1fr)_auto] items-center gap-x-3 sm:grid-cols-[1.75rem_minmax(8rem,12rem)_4.75rem_minmax(8rem,13rem)_minmax(0,1fr)]";
 const EDITABLE_PICKING_DETAIL_GRID =
   "grid grid-cols-[1.75rem_minmax(0,1fr)_3.5rem_minmax(8.5rem,36%)] items-center gap-x-2 sm:grid-cols-[1.75rem_minmax(6rem,1fr)_4.75rem_minmax(7rem,1fr)_minmax(0,1.5fr)_minmax(9rem,1.25fr)]";
 
@@ -465,13 +463,13 @@ function PickingOrderDetailsPanel({
   const editableLineByNumber = new Map(
     editableLines?.map((line) => [line.lineNumber, line]) ?? []
   );
-  const detailGrid = onUpdateLine ? EDITABLE_PICKING_DETAIL_GRID : PICKING_DETAIL_GRID;
+  const detailGrid = onUpdateLine ? EDITABLE_PICKING_DETAIL_GRID : LINE_DETAILS_GRID;
   const detailSpan = onUpdateLine ? "col-span-3" : "col-span-2";
 
   return (
     <div className="bg-white dark:bg-gray-900">
       <div
-        className={`${detailGrid} ${insetClassName} border-y border-gray-200 bg-gray-50 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400`}
+        className={`${detailGrid} ${insetClassName} ${LINE_DETAILS_HEADER}`}
       >
         <span
           className="text-center tabular-nums text-gray-700 dark:text-gray-200"
@@ -1065,24 +1063,12 @@ export function PickingOrderCard({
         </div>
 
         <div className="order-3 flex items-center gap-1 xl:order-2">
-          <button
-            type="button"
-            onClick={() => onToggleExpanded(order, !expanded)}
-            aria-expanded={expanded}
-            aria-controls={detailsId}
-            aria-label={`${expanded ? "Σύμπτυξη" : "Ανάπτυξη"} ειδών παραγγελίας ${parastatikoLabel || order.findoc}`}
-            className={[
-              "inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30",
-              expanded
-                ? "bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300"
-                : "text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-300",
-            ].join(" ")}
-          >
-            <ChevronDown
-              strokeWidth={2.25}
-              className={`size-5 transition-transform ${expanded ? "rotate-180" : ""}`}
-            />
-          </button>
+          <LineDetailsToggle
+            expanded={expanded}
+            controls={detailsId}
+            label={`ειδών παραγγελίας ${parastatikoLabel || order.findoc}`}
+            onToggle={() => onToggleExpanded(order, !expanded)}
+          />
           <button
             type="button"
             onClick={() => onPrintOrder(order)}

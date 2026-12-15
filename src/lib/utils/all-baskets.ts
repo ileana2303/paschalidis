@@ -17,10 +17,19 @@ export type BasketListRow = {
     TRDR: string;
     MAXDATE: string;
     MINDATE: string;
+    MAX_ORA: string;
+    MIN_ORA: string;
+    CUSTOMER_CODE: string;
     CUSTOMER_NAME: string;
+    AFM: string;
+    TRDPGROUP: string;
+    GROUP_CODE: string;
+    GROUP_NAME: string;
+    YPOLOIPO: string;
     TOT_QTY: string;
     TOTAL_VALUE: string;
     BASKETROWS: string;
+    BRANCHES: string;
 };
 
 export function formatPrice(value: unknown) {

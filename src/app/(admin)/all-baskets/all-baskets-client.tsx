@@ -1,17 +1,20 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import CustomerBalanceBadge from "@/components/customer/customer-balance-badge";
+import CustomerGroupBadge from "@/components/customer/customer-group-badge";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
 import DataTableBranchSearchToolbar from "@/components/ui/data-table/data-table-branch-search-toolbar";
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
-import { DATA_TABLE_SCROLL_BODY_CLASS } from "@/components/ui/data-table/data-table-scroll-body";
 import NumberBadge from "@/components/ui/data-table/number-badge";
+import { LineDetailsToggle } from "@/components/ui/line-details";
 import {
   ChevronLeft,
+  Clock3,
   Loader2,
   ShoppingCart,
   Trash2,
@@ -39,7 +42,46 @@ import {
   type BasketBranchCode,
   type BasketListRow,
 } from "@/lib/utils/all-baskets";
+import { formatMinutesAgoEl } from "@/lib/utils/date";
 import toast from "react-hot-toast";
+import BasketLinesPreview from "./basket-lines-preview";
+
+function BasketElapsedTimeBadge({
+  value,
+  nowMs,
+}: {
+  value: string;
+  nowMs: number;
+}) {
+  const label = formatMinutesAgoEl(value, nowMs);
+
+  if (!label) return null;
+
+  return (
+    <span
+      className="inline-flex w-fit items-center gap-1.5 rounded-full bg-gray-100 px-2.5 py-1 text-xs font-bold text-gray-700 ring-1 ring-inset ring-gray-200 dark:bg-gray-800 dark:text-gray-300 dark:ring-gray-700"
+      title="Χρόνος από την τελευταία ενέργεια"
+    >
+      <Clock3 aria-hidden="true" className="size-3.5 shrink-0" />
+      {label}
+    </span>
+  );
+}
+
+function BasketCustomerDetails({ row }: { row: BasketListRow }) {
+  return (
+    <div className="mt-1 space-y-1.5 text-xs font-normal text-gray-500 dark:text-gray-400">
+      <div className="flex flex-wrap gap-x-2 gap-y-0.5">
+        <span>Κωδικός: {row.CUSTOMER_CODE || "—"}</span>
+        <span>ΑΦΜ: {row.AFM || "—"}</span>
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <CustomerGroupBadge customer={row} />
+        <CustomerBalanceBadge balance={row.YPOLOIPO} />
+      </div>
+    </div>
+  );
+}
 
 export default function AllBasketsClient() {
   const router = useRouter();
@@ -74,12 +116,34 @@ export default function AllBasketsClient() {
   const [deletingSelected, setDeletingSelected] = useState(false);
   const [navigatingTrdr, setNavigatingTrdr] = useState<string | null>(null);
   const [selectedTrdrs, setSelectedTrdrs] = useState<Set<string>>(new Set());
+  const [expandedTrdrs, setExpandedTrdrs] = useState<Set<string>>(new Set());
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const latestRequest = useRef(0);
+  const normalizedSearch = searchInput.trim() || DEFAULT_SEARCH;
+
+  useEffect(() => {
+    const intervalId = window.setInterval(() => setNowMs(Date.now()), 60_000);
+
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  useEffect(() => {
+    if (normalizedSearch === appliedSearch || deletingSelected) return;
+
+    const timeoutId = window.setTimeout(() => {
+      setAppliedSearch(normalizedSearch);
+      setPage(1);
+    }, 300);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [appliedSearch, deletingSelected, normalizedSearch, setAppliedSearch]);
 
   const loadData = useCallback(async () => {
     if (!user) {
       return;
     }
 
+    const request = ++latestRequest.current;
     setLoading(true);
 
     try {
@@ -90,10 +154,15 @@ export default function AllBasketsClient() {
         branch: selectedBranchCode,
       });
 
+      if (request !== latestRequest.current) return;
+
       setRows(getBasketRows(data));
       setSelectedTrdrs(new Set());
+      setExpandedTrdrs(new Set());
       setTotalcount(Number(data.totalcount) || 0);
     } catch (err) {
+      if (request !== latestRequest.current) return;
+
       setRows([]);
       setSelectedTrdrs(new Set());
       setTotalcount(0);
@@ -103,7 +172,7 @@ export default function AllBasketsClient() {
           : "Αποτυχία φόρτωσης καλαθιών πελατών"
       );
     } finally {
-      setLoading(false);
+      if (request === latestRequest.current) setLoading(false);
     }
   }, [
     appliedSearch,
@@ -117,8 +186,6 @@ export default function AllBasketsClient() {
   useLoadOnChange(loadData);
 
   const handleSearchOrRefresh = useCallback(() => {
-    const normalizedSearch = searchInput.trim() || DEFAULT_SEARCH;
-
     if (normalizedSearch !== appliedSearch) {
       setAppliedSearch(normalizedSearch);
       setPage(1);
@@ -126,7 +193,7 @@ export default function AllBasketsClient() {
     }
 
     void loadData();
-  }, [appliedSearch, loadData, searchInput, setAppliedSearch]);
+  }, [appliedSearch, loadData, normalizedSearch, setAppliedSearch]);
 
   const customerCacheRef = useRef(new Map<string, ICustomerInfo>());
   const customerLookupsRef = useRef(new Map<string, Promise<ICustomerInfo>>());
@@ -348,6 +415,15 @@ export default function AllBasketsClient() {
     });
   }, []);
 
+  const toggleBasketPreview = (trdr: string) => {
+    setExpandedTrdrs((current) => {
+      const next = new Set(current);
+      if (next.has(trdr)) next.delete(trdr);
+      else next.add(trdr);
+      return next;
+    });
+  };
+
   const currentRowTrdrs = useMemo(
     () => rows.map((row) => String(row.TRDR).trim()).filter(Boolean),
     [rows]
@@ -444,11 +520,9 @@ export default function AllBasketsClient() {
                 value: searchInput,
                 onChange: setSearchInput,
                 onRefresh: handleSearchOrRefresh,
-                onSubmit: handleSearchOrRefresh,
-                submitLabel: "Αναζήτηση",
                 isRefreshing: loading,
-                refreshDisabled: loading,
-                placeholder: "Όνομα πελάτη ή TRDR...",
+                refreshDisabled: loading || isDeleting,
+                placeholder: "Όνομα, κωδικός πελάτη, ομάδα ή ΑΦΜ…",
               }}
             />
           }
@@ -471,8 +545,10 @@ export default function AllBasketsClient() {
               {rows.map((row) => {
                 const trdr = String(row.TRDR).trim();
                 const isSelected = selectedTrdrs.has(trdr);
+                const expanded = expandedTrdrs.has(trdr);
+                const detailsId = `basket-lines-mobile-${trdr}`;
                 return (
-                  <li key={row.TRDR}>
+                  <li key={row.TRDR} className="overflow-hidden rounded-xl border border-gray-200 shadow-theme-xs transition hover:border-brand-300 focus-within:ring-2 focus-within:ring-brand-500/30 dark:border-gray-800">
                     <article
                       role="link"
                       tabIndex={0}
@@ -483,7 +559,7 @@ export default function AllBasketsClient() {
                           void handleBasketRowClick(row);
                         }
                       }}
-                      className={`rounded-xl border border-gray-200 bg-white p-4 shadow-theme-xs transition hover:border-brand-300 dark:border-gray-800 dark:bg-gray-900 ${
+                      className={`bg-white p-4 transition dark:bg-gray-900 ${
                         navigatingTrdr === trdr ? "opacity-60" : ""
                       }`}
                     >
@@ -502,16 +578,28 @@ export default function AllBasketsClient() {
                           <p className="text-sm font-semibold text-gray-900 dark:text-white">
                             {row.CUSTOMER_NAME || "—"}
                           </p>
-                          <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                            TRDR {row.TRDR}
-                          </p>
+                          <BasketCustomerDetails row={row} />
                         </div>
+                        <LineDetailsToggle
+                          expanded={expanded}
+                          controls={detailsId}
+                          label={`ειδών καλαθιού ${row.CUSTOMER_NAME || trdr}`}
+                          onToggle={() => toggleBasketPreview(trdr)}
+                        />
                       </div>
                       <p className="mt-2 border-t border-gray-100 pt-3 text-xs text-gray-500 dark:border-gray-800 dark:text-gray-400">
                         <span className="font-semibold uppercase tracking-wide text-gray-400">
                           Τελευταια ενέργεια:{" "}
                         </span>
-                        {formatLastBasketAction(row.MAXDATE)}
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                          <span className="tabular-nums">
+                            {formatLastBasketAction(row.MAX_ORA || row.MAXDATE)}
+                          </span>
+                          <BasketElapsedTimeBadge
+                            value={row.MAX_ORA || row.MAXDATE}
+                            nowMs={nowMs}
+                          />
+                        </span>
                       </p>
                       <dl className="mt-3 grid grid-cols-3 gap-2 border-t border-gray-100 pt-3 text-center dark:border-gray-800">
                         <div>
@@ -544,16 +632,19 @@ export default function AllBasketsClient() {
                         </div>
                       </dl>
                     </article>
+                    {expanded && (
+                      <BasketLinesPreview id={detailsId} trdr={trdr} username={user?.username} />
+                    )}
                   </li>
                 );
               })}
             </ul>
-            <div className={`hidden lg:block ${DATA_TABLE_SCROLL_BODY_CLASS}`}>
+            <div className="hidden max-w-full overflow-x-auto overscroll-x-contain lg:block">
             <table className="w-full min-w-[36rem] table-fixed divide-y divide-gray-100 dark:divide-gray-800">
               <colgroup>
-                <col className="w-[4%]" />
+                <col className="w-[5rem]" />
+                <col className="w-[32%]" />
                 <col className="w-[24%]" />
-                <col className="w-[18%]" />
                 <col className="w-[10%]" />
                 <col className="w-[10%]" />
                 <col className="w-[12%]" />
@@ -588,61 +679,91 @@ export default function AllBasketsClient() {
               </thead>
 
               <tbody className="divide-y divide-gray-100 dark:divide-gray-800">
-                {rows.map((row) => (
-                  <tr
-                    key={row.TRDR}
-                    role="link"
-                    tabIndex={0}
-                    aria-busy={navigatingTrdr === String(row.TRDR).trim()}
-                    onClick={() => void handleBasketRowClick(row)}
-                    onMouseEnter={() => handleBasketRowPrefetch(row)}
-                    onFocus={() => handleBasketRowPrefetch(row)}
-                    onKeyDown={(event) => {
-                      if (event.key === "Enter" || event.key === " ") {
-                        event.preventDefault();
-                        void handleBasketRowClick(row);
-                      }
-                    }}
-                    className={`cursor-pointer transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:hover:bg-white/[0.04] ${
-                      navigatingTrdr === String(row.TRDR).trim() ? "opacity-60" : ""
-                    }`}
-                  >
-                    <td
-                      className="px-4 py-3"
-                      onClick={(event) => event.stopPropagation()}
-                      onKeyDown={(event) => event.stopPropagation()}
-                    >
-                      <DataTableSelectionCheckbox
-                        ariaLabel={`Επιλογή καλαθιού πελάτη ${row.CUSTOMER_NAME || row.TRDR}`}
-                        checked={selectedTrdrs.has(String(row.TRDR).trim())}
-                        onCheckedChange={() => toggleBasketSelection(row.TRDR)}
-                        disabled={isDeleting}
-                      />
-                    </td>
-                    <td className="break-words px-2 py-3 text-sm font-medium text-gray-800 dark:text-white/90">
-                      {row.CUSTOMER_NAME || "—"}
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-3 text-sm tabular-nums text-gray-600 dark:text-gray-300">
-                      {formatLastBasketAction(row.MAXDATE)}
-                    </td>
-                    <td className="px-4 py-3 text-right text-sm text-gray-600 dark:text-gray-300">
-                      <NumberBadge
-                        value={row.BASKETROWS || "0"}
-                        className="min-w-[64px]"
-                      />
-                    </td>
-                    <td className="px-4 py-3 text-right text-sm text-gray-600 dark:text-gray-300">
-                      <NumberBadge
-                        value={row.TOT_QTY || "0"}
-                        variant="brand"
-                        className="min-w-[64px]"
-                      />
-                    </td>
-                    <td className="px-4 py-3 text-right text-sm font-medium text-gray-700 dark:text-gray-200">
-                      {formatPrice(row.TOTAL_VALUE)}
-                    </td>
-                  </tr>
-                ))}
+                {rows.map((row) => {
+                  const trdr = String(row.TRDR).trim();
+                  const expanded = expandedTrdrs.has(trdr);
+                  const detailsId = `basket-lines-desktop-${trdr}`;
+                  return (
+                    <Fragment key={row.TRDR}>
+                      <tr
+                        role="link"
+                        tabIndex={0}
+                        aria-busy={navigatingTrdr === String(row.TRDR).trim()}
+                        onClick={() => void handleBasketRowClick(row)}
+                        onMouseEnter={() => handleBasketRowPrefetch(row)}
+                        onFocus={() => handleBasketRowPrefetch(row)}
+                        onKeyDown={(event) => {
+                          if (event.key === "Enter" || event.key === " ") {
+                            event.preventDefault();
+                            void handleBasketRowClick(row);
+                          }
+                        }}
+                        className={`cursor-pointer transition hover:bg-gray-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-500 dark:hover:bg-white/[0.04] ${
+                          navigatingTrdr === String(row.TRDR).trim() ? "opacity-60" : ""
+                        }`}
+                      >
+                        <td
+                          className="px-2 py-3"
+                          onClick={(event) => event.stopPropagation()}
+                          onKeyDown={(event) => event.stopPropagation()}
+                        >
+                          <div className="flex items-center gap-1">
+                            <DataTableSelectionCheckbox
+                              ariaLabel={`Επιλογή καλαθιού πελάτη ${row.CUSTOMER_NAME || row.TRDR}`}
+                              checked={selectedTrdrs.has(trdr)}
+                              onCheckedChange={() => toggleBasketSelection(row.TRDR)}
+                              disabled={isDeleting}
+                            />
+                            <LineDetailsToggle
+                              expanded={expanded}
+                              controls={detailsId}
+                              label={`ειδών καλαθιού ${row.CUSTOMER_NAME || trdr}`}
+                              onToggle={() => toggleBasketPreview(trdr)}
+                            />
+                          </div>
+                        </td>
+                        <td className="break-words px-2 py-3 text-sm font-medium text-gray-800 dark:text-white/90">
+                          <p>{row.CUSTOMER_NAME || "—"}</p>
+                          <BasketCustomerDetails row={row} />
+                        </td>
+                        <td className="px-4 py-3 text-sm text-gray-600 dark:text-gray-300">
+                          <div className="flex flex-col items-start gap-1.5">
+                            <span className="whitespace-nowrap tabular-nums">
+                              {formatLastBasketAction(row.MAX_ORA || row.MAXDATE)}
+                            </span>
+                            <BasketElapsedTimeBadge
+                              value={row.MAX_ORA || row.MAXDATE}
+                              nowMs={nowMs}
+                            />
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-right text-sm text-gray-600 dark:text-gray-300">
+                          <NumberBadge
+                            value={row.BASKETROWS || "0"}
+                            className="min-w-[64px]"
+                          />
+                        </td>
+                        <td className="px-4 py-3 text-right text-sm text-gray-600 dark:text-gray-300">
+                          <NumberBadge
+                            value={row.TOT_QTY || "0"}
+                            variant="brand"
+                            className="min-w-[64px]"
+                          />
+                        </td>
+                        <td className="px-4 py-3 text-right text-sm font-medium text-gray-700 dark:text-gray-200">
+                          {formatPrice(row.TOTAL_VALUE)}
+                        </td>
+                      </tr>
+                      {expanded && (
+                        <tr className="border-t-0">
+                          <td colSpan={6} className="p-0">
+                            <BasketLinesPreview id={detailsId} trdr={trdr} username={user?.username} />
+                          </td>
+                        </tr>
+                      )}
+                    </Fragment>
+                  );
+                })}
               </tbody>
             </table>
             </div>
