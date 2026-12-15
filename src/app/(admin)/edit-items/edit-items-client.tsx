@@ -18,7 +18,7 @@ import {
 } from "@/hooks/queries/useApiMutations";
 import type { IItem, ItemEditFields, ItemEditValue } from "@/lib/interface";
 import { useEditItemsSearchStore } from "@/stores/editItemsSearchStore";
-import CopyCodeButton from "@/components/ui/copy-code-button";
+import EditItemSearchResults from "./edit-item-search-results";
 import { parseSoftOneNumber } from "@/lib/utils/number";
 import {
     applyItemWholesalePrice,
@@ -237,6 +237,7 @@ export default function EditItemsClient() {
         return clearSearchState;
     }, [clearSearchState]);
     const [selectedItem, setSelectedItem] = useState<IItem | null>(null);
+    const [bulkSaving, setBulkSaving] = useState(false);
     const [loadedKey, setLoadedKey] = useState("");
     const [originalFields, setOriginalFields] = useState<ItemEditFields>({});
     const [fields, setFields] = useState<ItemEditFields>({});
@@ -262,7 +263,7 @@ export default function EditItemsClient() {
 
     const searchItems = async () => {
         const search = searchKey.trim();
-        if (!search || searchingItems) return;
+        if (!search || searchingItems || bulkSaving) return;
 
         loadRequestIdRef.current += 1;
         setHasSearched(true);
@@ -510,6 +511,7 @@ export default function EditItemsClient() {
     };
 
     const clearSearch = () => {
+        if (bulkSaving) return;
         loadRequestIdRef.current += 1;
         clearSearchState();
         setSelectedItem(null);
@@ -548,54 +550,19 @@ export default function EditItemsClient() {
                 </header>
 
                 <div className="p-5 sm:p-7">
-                    {searchResults.length > 0 && (
-                        <div className="space-y-2">
-                            <p className="text-sm font-medium text-gray-700 dark:text-gray-200">
-                                Επιλέξτε είδος για επεξεργασία
-                            </p>
-                            <div
-                                className="hidden gap-4 px-4 text-xs font-medium text-gray-500 sm:grid sm:grid-cols-[11rem_minmax(0,1fr)_11rem]"
-                                aria-hidden
-                            >
-                                <span>Κωδικός</span>
-                                <span>Περιγραφή</span>
-                                <span className="text-right">Κωδικός 2</span>
-                            </div>
-                            {searchResults.map((item) => (
-                                <div
-                                    key={item.MTRL}
-                                    onClick={() => handleItemSelect(item)}
-                                    onKeyDown={(event) => {
-                                        if (event.key === "Enter" || event.key === " ") {
-                                            event.preventDefault();
-                                            handleItemSelect(item);
-                                        }
-                                    }}
-                                    role="button"
-                                    tabIndex={0}
-                                    className="grid w-full gap-2 rounded-xl border border-gray-200 p-4 text-left transition hover:border-brand-300 hover:bg-brand-50/40 dark:border-gray-800 dark:hover:border-brand-800 dark:hover:bg-brand-950/20 sm:grid-cols-[11rem_minmax(0,1fr)_11rem] sm:items-start sm:gap-4"
-                                >
-                                    <div className="min-w-0">
-                                        <p className="text-xs text-gray-500 sm:hidden">Κωδικός</p>
-                                        <div className="flex min-w-0 items-center gap-1.5">
-                                            <ItemCodeBadge code={item.ITEM_CODE} wrap />
-                                            <CopyCodeButton code={item.ITEM_CODE} className="h-6 w-6" />
-                                        </div>
-                                    </div>
-                                    <div className="min-w-0">
-                                        <p className="text-xs text-gray-500 sm:hidden">Περιγραφή</p>
-                                        <p className="font-medium text-gray-800 dark:text-gray-100">
-                                            {item.ITEM_DESCR || "—"}
-                                        </p>
-                                    </div>
-                                    <div className="min-w-0 sm:text-right">
-                                        <p className="text-xs text-gray-500 sm:hidden">Κωδικός 2</p>
-                                        <ItemCodeBadge code={item.ITEM_CODE2} wrap />
-                                    </div>
-                                </div>
-                            ))}
-                        </div>
-                    )}
+                    <EditItemSearchResults
+                        items={searchResults}
+                        busy={searchingItems || loadingItem || saving || selectedItem !== null}
+                        onOpenItem={handleItemSelect}
+                        onSavingChange={setBulkSaving}
+                        onDescriptionSaved={(key, description) => {
+                            useEditItemsSearchStore.setState((state) => ({
+                                searchResults: state.searchResults.map((item) =>
+                                    String(item.MTRL ?? "").trim() === key ? { ...item, ITEM_DESCR: description } : item
+                                ),
+                            }));
+                        }}
+                    />
 
                     {searchingItems ? (
                         <div className="flex min-h-72 flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-gray-200 px-6 text-center text-sm text-gray-500 dark:border-gray-800">

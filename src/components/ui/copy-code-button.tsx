@@ -10,6 +10,8 @@ interface CopyCodeButtonProps {
   variant?: "icon" | "text";
   showConfirmation?: boolean;
   wrap?: boolean;
+  copyLabel?: string;
+  copiedLabel?: string;
 }
 
 async function copyText(value: string, trigger: HTMLButtonElement) {
@@ -45,6 +47,8 @@ export default function CopyCodeButton({
   variant = "icon",
   showConfirmation = false,
   wrap = false,
+  copyLabel,
+  copiedLabel,
 }: CopyCodeButtonProps) {
   const value = String(code ?? "").trim();
   const [copied, setCopied] = useState(false);
@@ -70,9 +74,8 @@ export default function CopyCodeButton({
     }
   };
 
-  const label = copied
-    ? `Ο κωδικός ${value} αντιγράφηκε`
-    : `Αντιγραφή κωδικού ${value}`;
+  const label = copied ? copiedLabel ?? `Ο κωδικός ${value} αντιγράφηκε`
+    : copyLabel ?? `Αντιγραφή κωδικού ${value}`;
   const isText = variant === "text";
   const withTextConfirmation = isText && showConfirmation && !!value;
 
