@@ -1,6 +1,7 @@
 import type { IStockRequestListRow } from "@/lib/interface";
 import { formatDateTimeEl } from "@/lib/utils/date";
 import { parseSoftOneNumber } from "@/lib/utils/number";
+import { ANATROF_SUPPLYING_BRANCH } from "@/lib/orders/anatrof/anatrof-constants";
 
 export type StockBranchCode = "1000" | "1006" | "1007";
 export type StockBranchStockKey = "YP1000" | "YP1006" | "YP1007";
@@ -10,6 +11,11 @@ export const STOCK_REQUEST_BRANCH_OPTIONS: Array<{ code: StockBranchCode; label:
     { code: "1006", label: "Λ. Αθηνών" },
     { code: "1007", label: "Λ. Μεσογείων" },
 ];
+
+/** Branches that send replenishment requests: every branch except the supplying one. */
+export const STOCK_REQUESTING_BRANCH_OPTIONS = STOCK_REQUEST_BRANCH_OPTIONS.filter(
+    (branch) => branch.code !== String(ANATROF_SUPPLYING_BRANCH)
+);
 
 export const STOCK_BRANCH_COLUMNS: Array<{
     code: StockBranchCode;
@@ -114,4 +120,8 @@ export function getActionQty(row: IStockRequestListRow) {
 
 export function isStockRequestBranchCode(value: string): value is StockBranchCode {
     return STOCK_REQUEST_BRANCH_OPTIONS.some((branch) => branch.code === value);
+}
+
+export function isStockRequestingBranchCode(value: string): value is StockBranchCode {
+    return STOCK_REQUESTING_BRANCH_OPTIONS.some((branch) => branch.code === value);
 }

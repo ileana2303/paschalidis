@@ -39,13 +39,13 @@ import { useAuthStore } from "@/stores/authStore";
 import { normalizeBranchCode, resolveBranchName } from "@/lib/auth/branches";
 import { getBranchColor } from "@/lib/branch-colors";
 import { STOCK_REQUESTS_PATH } from "@/lib/notifications";
-import { ANATROF_SUPPLYING_BRANCH } from "@/lib/orders/anatrof/anatrof-constants";
 import toast from "react-hot-toast";
 import { useSessionState } from "@/hooks/useSessionState";
 import { useLoadOnChange } from "@/hooks/useLoadOnChange";
 import {
     STOCK_BRANCH_COLUMNS,
     STOCK_REQUEST_BRANCH_OPTIONS,
+    STOCK_REQUESTING_BRANCH_OPTIONS,
     canSubmitAnatrofRow,
     canUpdate,
     formatDateTime,
@@ -124,24 +124,19 @@ export default function StockRequestsClient({
     );
     const [notes, setNotes] = useSessionState("stock-requests-notes", "");
     const rowsLoadRequestId = useRef(0);
+    // The stock list shows any branch's stock; requests are filtered by the branch
+    // that sent them, so the supplying branch is not an option there.
+    const branchOptions = isStockList
+        ? STOCK_REQUEST_BRANCH_OPTIONS
+        : STOCK_REQUESTING_BRANCH_OPTIONS;
     const [selectedBranchCode, setSelectedBranchCode] = useState<StockBranchCode>(() => {
         if (initialBranchCode) return initialBranchCode;
 
-        // The stock list shows a branch's own stock: start on the current branch.
-        // Requests are filtered by the requesting branch, and the supplying branch
-        // (the current one on this page) never requests from itself, so start on
-        // the first branch that can send requests.
-        const supplyingBranchCode = String(ANATROF_SUPPLYING_BRANCH);
-        const candidates = isStockList
-            ? STOCK_REQUEST_BRANCH_OPTIONS
-            : STOCK_REQUEST_BRANCH_OPTIONS.filter(
-                (branch) => branch.code !== supplyingBranchCode
-            );
-
+        // Start on the current branch when it is one of the options. On the
+        // requests page it never is: the supplying branch does not request from itself.
         return (
-            candidates.find((branch) => branch.code === currentBranchCode)?.code ??
-            candidates[0]?.code ??
-            STOCK_REQUEST_BRANCH_OPTIONS[0].code
+            branchOptions.find((branch) => branch.code === currentBranchCode)?.code ??
+            branchOptions[0].code
         );
     });
 
@@ -713,7 +708,10 @@ export default function StockRequestsClient({
                                         onChange={(event) => {
                                             const nextBranchCode = normalizeBranchCode(event.target.value);
 
-                                            if (!isStockRequestBranchCode(nextBranchCode)) {
+                                            if (
+                                                !isStockRequestBranchCode(nextBranchCode) ||
+                                                !branchOptions.some((branch) => branch.code === nextBranchCode)
+                                            ) {
                                                 return;
                                             }
 
@@ -731,7 +729,7 @@ export default function StockRequestsClient({
                                         }
                                         className="min-w-0 flex-1 border-0 bg-transparent text-xs font-semibold text-gray-700 outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 lg:min-w-[140px] lg:flex-none dark:text-gray-200"
                                     >
-                                        {STOCK_REQUEST_BRANCH_OPTIONS.map((branch) => (
+                                        {branchOptions.map((branch) => (
                                             <option key={branch.code} value={branch.code}>
                                                 {branch.label}
                                             </option>

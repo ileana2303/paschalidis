@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import StockRequestsClient from "./stock-requests-client";
-import { isStockRequestBranchCode } from "@/lib/utils/stock-requests";
+import { isStockRequestingBranchCode } from "@/lib/utils/stock-requests";
 
 const title = "Αιτήματα Ανατροφοδοσίας";
 
@@ -14,7 +14,7 @@ export default async function StockRequestsPage({
     searchParams: Promise<{ branch?: string | string[] }>;
 }) {
     const { branch } = await searchParams;
-    const initialBranchCode = typeof branch === "string" && isStockRequestBranchCode(branch)
+    const initialBranchCode = typeof branch === "string" && isStockRequestingBranchCode(branch)
         ? branch
         : undefined;
 
