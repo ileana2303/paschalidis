@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
-import { verifySessionToken } from "@/lib/auth/session-token";
+import { requireSession } from "@/lib/auth/require-session";
 import { BASKET_LOG_LABEL } from "@/lib/orders/customer-basket/basket-constants";
 import {
     calculateBasketInvoiceTotal,
@@ -9,21 +8,13 @@ import {
 
 export async function POST(req: NextRequest) {
     try {
-        const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-
-        if (!sessionCookie?.trim()) {
-            return NextResponse.json(
-                { success: false, message: "Απαιτείται σύνδεση." },
-                { status: 401 }
-            );
-        }
+        const session = await requireSession(req);
+        if (session instanceof NextResponse) return session;
 
         const body = (await req.json()) as BasketOrderRequestBody;
-        const session = await verifySessionToken(sessionCookie);
-
         const result = await calculateBasketInvoiceTotal({
             ...body,
-            username: session?.username ?? body.username,
+            username: session.username,
         });
 
         return NextResponse.json(result);

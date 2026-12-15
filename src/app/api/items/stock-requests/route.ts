@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
+import { requireSession } from "@/lib/auth/require-session";
 import {
     getSoftOneClientID,
     parseJsonWithEncodingFallback,
@@ -57,16 +57,6 @@ function normalizeListOrigin(value: unknown): StockRequestListOrigin | null {
     return value === "STORE" || value === "PASCHALIDIS" ? value : null;
 }
 
-function unauthorizedResponse() {
-    return NextResponse.json(
-        {
-            success: false,
-            message: 'Απαιτείται σύνδεση.',
-        },
-        { status: 401 }
-    );
-}
-
 function missingClientResponse() {
     return NextResponse.json(
         {
@@ -77,15 +67,10 @@ function missingClientResponse() {
     );
 }
 
-function hasSession(req: NextRequest) {
-    return Boolean(req.cookies.get(SESSION_COOKIE_NAME)?.value?.trim());
-}
-
 export async function POST(req: NextRequest) {
     try {
-        if (!hasSession(req)) {
-            return unauthorizedResponse();
-        }
+        const session = await requireSession(req);
+        if (session instanceof NextResponse) return session;
 
         const body = (await req.json().catch(() => ({}))) as StockRequestListRoutePayload;
         const branch = typeof body.branch === "string" ? body.branch.trim() : "";
@@ -146,9 +131,8 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
     try {
-        if (!hasSession(req)) {
-            return unauthorizedResponse();
-        }
+        const session = await requireSession(req);
+        if (session instanceof NextResponse) return session;
 
         const body = (await req.json().catch(() => ({}))) as StockRequestUpdateRoutePayload;
 

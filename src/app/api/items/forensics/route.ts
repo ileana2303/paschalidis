@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
+import { requireSession } from "@/lib/auth/require-session";
 import type {
     ItemForensicsPayload,
     ItemForensicsResponse,
@@ -20,11 +20,8 @@ function errorResponse(message: string, status: number) {
 
 export async function POST(req: NextRequest) {
     try {
-        const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-
-        if (!sessionCookie?.trim()) {
-            return errorResponse("Απαιτείται σύνδεση.", 401);
-        }
+        const session = await requireSession(req, { errorBody: { totalcount: 0, rows: [] } });
+        if (session instanceof NextResponse) return session;
 
         const body = (await req.json().catch(() => ({}))) as Partial<ItemForensicsRoutePayload>;
         const mtrl = String(body.mtrl ?? "").trim();

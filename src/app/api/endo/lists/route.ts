@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
+import { requireSession } from "@/lib/auth/require-session";
 import {
     getSoftOneClientID,
     parseJsonWithEncodingFallback,
@@ -126,13 +126,8 @@ async function fetchSection(
 
 export async function POST(req: NextRequest) {
     try {
-        const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-        if (!sessionCookie?.trim()) {
-            return NextResponse.json(
-                { success: false, message: 'Απαιτείται σύνδεση.' },
-                { status: 401 }
-            );
-        }
+        const session = await requireSession(req);
+        if (session instanceof NextResponse) return session;
 
         const body = (await req.json()) as EndoListRoutePayload;
         const normalizedBranch =
@@ -230,13 +225,8 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
     try {
-        const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-        if (!sessionCookie?.trim()) {
-            return NextResponse.json(
-                { success: false, message: 'Απαιτείται σύνδεση.' },
-                { status: 401 }
-            );
-        }
+        const session = await requireSession(req);
+        if (session instanceof NextResponse) return session;
 
         const body = (await req.json()) as EndoListUpdateQtyRoutePayload;
         const normalizedBasketId = String(body.basketId ?? "").trim();

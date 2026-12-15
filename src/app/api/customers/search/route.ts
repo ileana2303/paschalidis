@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireSession } from "@/lib/auth/require-session";
 import {
     getSoftOneClientID,
     parseJsonWithEncodingFallback,
@@ -7,6 +8,9 @@ import {
 
 export async function POST(req: NextRequest) {
     try {
+        const session = await requireSession(req, { errorBody: { totalcount: 0, rows: [] } });
+        if (session instanceof NextResponse) return session;
+
         const { search } = await req.json();
         const normalizedSearch = typeof search === "string" ? search.trim() : "";
         const clientID = getSoftOneClientID();

@@ -1,22 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
-import { verifySessionToken } from "@/lib/auth/session-token";
+import { NextResponse } from "next/server";
 
 export const S1_APP_ID = "1305";
-
-export function hasSession(req: NextRequest) {
-    return Boolean(req.cookies.get(SESSION_COOKIE_NAME)?.value?.trim());
-}
-
-export function unauthorizedResponse() {
-    return NextResponse.json(
-        {
-            success: false,
-            message: "Απαιτείται σύνδεση.",
-        },
-        { status: 401 }
-    );
-}
 
 export function missingClientResponse() {
     return NextResponse.json(
@@ -28,14 +12,6 @@ export function missingClientResponse() {
         },
         { status: 500 }
     );
-}
-
-export async function getSessionUsername(req: NextRequest) {
-    const token = req.cookies.get(SESSION_COOKIE_NAME)?.value?.trim();
-    if (!token) return null;
-
-    const session = await verifySessionToken(token);
-    return session?.username?.trim() || null;
 }
 
 export function getUpstreamMessage(data: unknown, fallback: string) {

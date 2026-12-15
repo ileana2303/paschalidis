@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
+import { requireSession } from "@/lib/auth/require-session";
 import { getRequiredBranchSoftOneClientID } from "@/lib/softone";
 import { insertEndoBasketRow } from "@/lib/orders/endo/insert-endo-basket-row";
 import type {
@@ -9,13 +9,8 @@ import type {
 
 export async function POST(req: NextRequest) {
     try {
-        const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-        if (!sessionCookie?.trim()) {
-            return NextResponse.json(
-                { success: false, message: 'Απαιτείται σύνδεση.' },
-                { status: 401 }
-            );
-        }
+        const session = await requireSession(req);
+        if (session instanceof NextResponse) return session;
 
         const body = await req.json() as EndoBasketAddRoutePayload;
         const normalizedMtrl = Number(body.MTRL);

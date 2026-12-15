@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireSession } from "@/lib/auth/require-session";
 import type {
     BasePricePurItemsResponse,
     IBasePricePurItemRow,
@@ -10,18 +11,17 @@ import {
 } from "@/lib/softone";
 import {
     getUpstreamMessage,
-    hasSession,
     isRecord,
     missingClientResponse,
     normalizePositiveFindoc,
     normalizeRow,
     S1_APP_ID,
-    unauthorizedResponse,
 } from "../_lib/shared";
 
 export async function POST(req: NextRequest) {
     try {
-        if (!hasSession(req)) return unauthorizedResponse();
+        const session = await requireSession(req);
+        if (session instanceof NextResponse) return session;
 
         const body = (await req.json().catch(() => ({}))) as { findoc?: unknown };
         const findoc = normalizePositiveFindoc(body.findoc);

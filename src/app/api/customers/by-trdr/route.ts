@@ -1,19 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
+import { requireSession } from "@/lib/auth/require-session";
 import { findCustomerByTrdr, normalizeCustomerLookupText } from "@/lib/customers/find-customer-by-trdr";
 import { getSoftOneClientID } from "@/lib/softone";
 import type { CustomerByTrdrResponse } from "@/lib/interface";
 
 export async function POST(req: NextRequest) {
     try {
-        const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-
-        if (!sessionCookie?.trim()) {
-            return NextResponse.json(
-                { success: false, message: 'Απαιτείται σύνδεση.', customer: null },
-                { status: 401 }
-            );
-        }
+        const session = await requireSession(req, { errorBody: { customer: null } });
+        if (session instanceof NextResponse) return session;
 
         const body = (await req.json().catch(() => ({}))) as {
             trdr?: unknown;

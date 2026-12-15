@@ -11,6 +11,7 @@ export async function POST(req: NextRequest) {
         req,
         logLabel: ENDO_PRIORITY_LOG_LABEL,
         successMessage: "Η Priority ενδοδιακίνηση δημιουργήθηκε επιτυχώς.",
-        submit: submitEndoPriorityOrder,
+        submit: (body, session) =>
+            submitEndoPriorityOrder({ ...body, appUserId: session.username }),
     });
 }

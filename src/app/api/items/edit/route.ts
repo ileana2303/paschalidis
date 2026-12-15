@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
 import { canAccessPath, hasPermission, MASS_EDIT_DESCRIPTIONS_PERMISSION } from "@/lib/auth/permissions";
-import { verifySessionToken } from "@/lib/auth/session-token";
+import { requireSession } from "@/lib/auth/require-session";
 import { isItemComputedPriceField, isItemSalePriceField } from "@/lib/utils/edit-items";
 import {
     getSoftOneClientID,
@@ -47,10 +46,6 @@ function normalizeKey(value: unknown): string {
     return typeof value === "string" || typeof value === "number"
         ? String(value).trim()
         : "";
-}
-
-function isAuthenticated(req: NextRequest): boolean {
-    return Boolean(req.cookies.get(SESSION_COOKIE_NAME)?.value?.trim());
 }
 
 function isEditableValue(value: unknown): value is EditableValue {
@@ -128,12 +123,8 @@ function pickItemExtra(value: unknown): ItemFields {
 
 export async function POST(req: NextRequest) {
     try {
-        if (!isAuthenticated(req)) {
-            return NextResponse.json(
-                { success: false, message: "Απαιτείται σύνδεση." },
-                { status: 401 }
-            );
-        }
+        const session = await requireSession(req);
+        if (session instanceof NextResponse) return session;
 
         const { key: rawKey } = (await req.json()) as { key?: unknown };
         const key = normalizeKey(rawKey);
@@ -212,12 +203,8 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
     try {
-        if (!isAuthenticated(req)) {
-            return NextResponse.json(
-                { success: false, message: "Απαιτείται σύνδεση." },
-                { status: 401 }
-            );
-        }
+        const session = await requireSession(req);
+        if (session instanceof NextResponse) return session;
 
         const body = (await req.json()) as {
             key?: unknown;
@@ -226,10 +213,6 @@ export async function PATCH(req: NextRequest) {
             bulkDescriptionEdit?: unknown;
         };
         if (body.bulkDescriptionEdit === true) {
-            const session = await verifySessionToken(req.cookies.get(SESSION_COOKIE_NAME)?.value);
-            if (!session) {
-                return NextResponse.json({ success: false, message: "Απαιτείται σύνδεση." }, { status: 401 });
-            }
             if (!canAccessPath(session, "/edit-items") || !hasPermission(session, MASS_EDIT_DESCRIPTIONS_PERMISSION)) {
                 return NextResponse.json(
                     { success: false, message: "Δεν έχετε δικαίωμα μαζικής αλλαγής περιγραφών." },

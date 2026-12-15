@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
+import { requireSession } from "@/lib/auth/require-session";
 import type {
     PartInsightsResponse,
     PartInsightsRoutePayload,
@@ -30,11 +30,8 @@ export async function handlePartInsightsRequest(
     { sqlName, logLabel }: PartInsightsRouteOptions
 ) {
     try {
-        const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-
-        if (!sessionCookie?.trim()) {
-            return errorResponse("Απαιτείται σύνδεση.", 401);
-        }
+        const session = await requireSession(req, { errorBody: { totalcount: 0, rows: [] } });
+        if (session instanceof NextResponse) return session;
 
         const body = (await req.json().catch(() => ({}))) as Partial<PartInsightsRoutePayload>;
         const trdr = String(body.trdr ?? "").trim();

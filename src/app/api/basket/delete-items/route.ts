@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
+import { requireSession } from "@/lib/auth/require-session";
 import { getSoftOneClientID } from "@/lib/softone";
 import type { BasketActionResponse, BasketMassDeleteRoutePayload } from "@/lib/interface";
 import { callMassDelete, MassDeleteError } from "@/app/api/mass-delete/mass-delete";
@@ -11,13 +11,8 @@ const DEFAULT_DELETE_APPUSER_ID = "00000001-0001-0001-0001-000000000001";
 
 export async function DELETE(req: NextRequest) {
     try {
-        const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-        if (!sessionCookie?.trim()) {
-            return NextResponse.json(
-                { success: false, message: 'Απαιτείται σύνδεση.' },
-                { status: 401 }
-            );
-        }
+        const session = await requireSession(req);
+        if (session instanceof NextResponse) return session;
 
         const body = await req.json() as BasketMassDeleteRoutePayload;
         const clientID = getSoftOneClientID();

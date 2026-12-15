@@ -11,6 +11,7 @@ export async function POST(req: NextRequest) {
         req,
         logLabel: ANATROF_LOG_LABEL,
         successMessage: 'Η ανατροφοδοσία υποβλήθηκε επιτυχώς.',
-        submit: submitAnatrofOrder,
+        submit: (body, session) =>
+            submitAnatrofOrder({ ...body, appUserId: session.username }),
     });
 }

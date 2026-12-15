@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
+import { requireSession } from "@/lib/auth/require-session";
+import type { SessionUser } from "@/lib/auth/session-token";
 
 type OrderSubmitResult = {
     id?: string;
@@ -11,7 +12,8 @@ type HandleOrderSubmitParams<TBody> = {
     req: NextRequest;
     logLabel: string;
     successMessage: string;
-    submit: (body: TBody) => Promise<OrderSubmitResult>;
+    /** Receives the verified session: take the user from it, never from the body. */
+    submit: (body: TBody, session: SessionUser) => Promise<OrderSubmitResult>;
 };
 
 function jsonError(message: string, status: number) {
@@ -25,14 +27,11 @@ export async function handleOrderSubmit<TBody>({
     submit,
 }: HandleOrderSubmitParams<TBody>) {
     try {
-        const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-
-        if (!sessionCookie?.trim()) {
-            return jsonError('Απαιτείται σύνδεση.', 401);
-        }
+        const session = await requireSession(req);
+        if (session instanceof NextResponse) return session;
 
         const body = (await req.json()) as TBody;
-        const result = await submit(body);
+        const result = await submit(body, session);
 
         return NextResponse.json({
             success: true,

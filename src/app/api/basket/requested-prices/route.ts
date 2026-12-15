@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
+import { requireSession } from "@/lib/auth/require-session";
 import {
     getSoftOneClientID,
     parseJsonWithEncodingFallback,
@@ -25,20 +25,6 @@ const DEFAULT_DELETE_TABLE_ACTION = "USRCUST";
 const DEFAULT_DELETE_METHOD = "DELETE";
 const DEFAULT_DELETE_S1_KEY = "1305";
 const DEFAULT_DELETE_APPUSER_ID = "00000001-0001-0001-0001-000000000001";
-
-function hasSession(req: NextRequest) {
-    return Boolean(req.cookies.get(SESSION_COOKIE_NAME)?.value?.trim());
-}
-
-function unauthorizedResponse() {
-    return NextResponse.json(
-        {
-            success: false,
-            message: 'Απαιτείται σύνδεση.',
-        },
-        { status: 401 }
-    );
-}
 
 function missingClientResponse() {
     return NextResponse.json(
@@ -99,9 +85,8 @@ async function callSoftOne(payload: unknown, logLabel: string) {
 
 export async function POST(req: NextRequest) {
     try {
-        if (!hasSession(req)) {
-            return unauthorizedResponse();
-        }
+        const session = await requireSession(req);
+        if (session instanceof NextResponse) return session;
 
         const clientID = getSoftOneClientID();
 
@@ -151,9 +136,8 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
     try {
-        if (!hasSession(req)) {
-            return unauthorizedResponse();
-        }
+        const session = await requireSession(req);
+        if (session instanceof NextResponse) return session;
 
         const body = (await req.json().catch(() => ({}))) as RequestedPriceUpdateRoutePayload;
         const action =
@@ -247,9 +231,8 @@ export async function PATCH(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
     try {
-        if (!hasSession(req)) {
-            return unauthorizedResponse();
-        }
+        const session = await requireSession(req);
+        if (session instanceof NextResponse) return session;
 
         const body = (await req.json().catch(() => ({}))) as BasketMassDeleteRoutePayload;
         const clientID = getSoftOneClientID();

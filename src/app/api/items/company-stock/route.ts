@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
+import { requireSession } from "@/lib/auth/require-session";
 import {
     getSoftOneClientID,
     parseJsonWithEncodingFallback,
@@ -10,10 +10,6 @@ import type {
     CompanyStockResponse,
     CompanyStockRoutePayload,
 } from "@/lib/interface";
-
-function hasSession(req: NextRequest) {
-    return Boolean(req.cookies.get(SESSION_COOKIE_NAME)?.value?.trim());
-}
 
 function normalizeDays(value: unknown) {
     const parsed = Number(value);
@@ -27,17 +23,8 @@ function normalizeDays(value: unknown) {
 
 export async function POST(req: NextRequest) {
     try {
-        if (!hasSession(req)) {
-            return NextResponse.json(
-                {
-                    success: false,
-                    message: "Απαιτείται σύνδεση.",
-                    totalcount: 0,
-                    rows: [],
-                },
-                { status: 401 }
-            );
-        }
+        const session = await requireSession(req, { errorBody: { totalcount: 0, rows: [] } });
+        if (session instanceof NextResponse) return session;
 
         const body = (await req.json().catch(() => ({}))) as CompanyStockRoutePayload;
         const days = normalizeDays(body.days);
