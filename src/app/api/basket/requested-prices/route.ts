@@ -21,10 +21,11 @@ import type {
 } from "@/lib/interface";
 
 const S1_APP_ID = "1305";
-const DEFAULT_DELETE_TABLE_ACTION = "USRCUST";
-const DEFAULT_DELETE_METHOD = "DELETE";
-const DEFAULT_DELETE_S1_KEY = "1305";
-const DEFAULT_DELETE_APPUSER_ID = "00000001-0001-0001-0001-000000000001";
+// Price request lines are customer basket lines; every delete value is fixed here.
+const DELETE_TABLE_ACTION = "USRCUST";
+const DELETE_METHOD = "DELETE";
+const DELETE_S1_KEY = "1305";
+const DELETE_APPUSER_ID = "00000001-0001-0001-0001-000000000001";
 
 function missingClientResponse() {
     return NextResponse.json(
@@ -229,9 +230,10 @@ export async function PATCH(req: NextRequest) {
     }
 }
 
+/** No page calls this today; only price approvers may remove request lines. */
 export async function DELETE(req: NextRequest) {
     try {
-        const session = await requireSession(req);
+        const session = await requireSession(req, { path: "/price-requests" });
         if (session instanceof NextResponse) return session;
 
         const body = (await req.json().catch(() => ({}))) as BasketMassDeleteRoutePayload;
@@ -257,10 +259,10 @@ export async function DELETE(req: NextRequest) {
         const result = await callMassDelete({
             clientID,
             basketIds,
-            tableAction: body.tableAction?.trim() || DEFAULT_DELETE_TABLE_ACTION,
-            method: body.method?.trim() || DEFAULT_DELETE_METHOD,
-            s1Key: String(body.s1Key ?? DEFAULT_DELETE_S1_KEY).trim() || DEFAULT_DELETE_S1_KEY,
-            appUserId: body.appUserId?.trim() || DEFAULT_DELETE_APPUSER_ID,
+            tableAction: DELETE_TABLE_ACTION,
+            method: DELETE_METHOD,
+            s1Key: DELETE_S1_KEY,
+            appUserId: DELETE_APPUSER_ID,
             logLabel: "[basket/requested-prices:delete]",
         });
 

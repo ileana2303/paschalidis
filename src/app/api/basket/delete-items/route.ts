@@ -1,13 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireSession } from "@/lib/auth/require-session";
+import { canAccessAnyPath, requireSession } from "@/lib/auth/require-session";
 import { getSoftOneClientID } from "@/lib/softone";
 import type { BasketActionResponse, BasketMassDeleteRoutePayload } from "@/lib/interface";
 import { callMassDelete, MassDeleteError } from "@/app/api/mass-delete/mass-delete";
 
-const DEFAULT_DELETE_TABLE_ACTION = "USRCUST";
-const DEFAULT_DELETE_METHOD = "DELETE";
-const DEFAULT_DELETE_S1_KEY = "1305";
-const DEFAULT_DELETE_APPUSER_ID = "00000001-0001-0001-0001-000000000001";
+// Fixed on the server: the client only chooses which kind of basket line it removes.
+const DELETE_METHOD = "DELETE";
+const DELETE_S1_KEY = "1305";
+const DELETE_APPUSER_ID = "00000001-0001-0001-0001-000000000001";
+
+/** Basket line kinds this route may remove, and the pages that remove them. */
+const DELETE_PATHS_BY_TABLE_ACTION: Record<string, readonly string[]> = {
+    USRCUST: ["/basket", "/all-baskets", "/search-parts"],
+    ENDO: ["/endo/endo-parts", "/endo/endo-lists"],
+};
 
 export async function DELETE(req: NextRequest) {
     try {
@@ -37,13 +43,35 @@ export async function DELETE(req: NextRequest) {
             );
         }
 
+        const tableAction =
+            typeof body.tableAction === "string" && body.tableAction.trim()
+                ? body.tableAction.trim()
+                : "USRCUST";
+        const allowedPaths = Object.hasOwn(DELETE_PATHS_BY_TABLE_ACTION, tableAction)
+            ? DELETE_PATHS_BY_TABLE_ACTION[tableAction]
+            : null;
+
+        if (!allowedPaths) {
+            return NextResponse.json(
+                { success: false, message: 'Μη έγκυρη ενέργεια πίνακα για διαγραφή.' },
+                { status: 400 }
+            );
+        }
+
+        if (!canAccessAnyPath(session, allowedPaths)) {
+            return NextResponse.json(
+                { success: false, message: 'Δεν έχετε δικαίωμα πρόσβασης.' },
+                { status: 403 }
+            );
+        }
+
         const result = await callMassDelete({
             clientID,
             basketIds,
-            tableAction: body.tableAction?.trim() || DEFAULT_DELETE_TABLE_ACTION,
-            method: body.method?.trim() || DEFAULT_DELETE_METHOD,
-            s1Key: String(body.s1Key ?? DEFAULT_DELETE_S1_KEY).trim() || DEFAULT_DELETE_S1_KEY,
-            appUserId: body.appUserId?.trim() || DEFAULT_DELETE_APPUSER_ID,
+            tableAction,
+            method: DELETE_METHOD,
+            s1Key: DELETE_S1_KEY,
+            appUserId: DELETE_APPUSER_ID,
             logLabel: "[basket/delete-items]",
         });
 

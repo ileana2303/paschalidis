@@ -34,6 +34,9 @@ interface MassDeleteResponseData {
     rows?: Array<{ MESSAGE_TO_CALLER?: string } | Record<string, unknown>>;
 }
 
+const MASS_DELETE_METHODS = new Set(["DELETE", "LINK_S1"]);
+const POSITIVE_INTEGER = /^[1-9]\d*$/;
+
 export function getMassDeleteMessage(data: MassDeleteResponseData) {
     if (data.message) {
         return data.message;
@@ -62,21 +65,35 @@ export async function callMassDelete({
     logLabel,
     submitType,
 }: CallMassDeleteParams) {
-    const normalizedIds = basketIds
-        .map((id) => String(id).trim())
-        .filter(Boolean);
+    const normalizedIds = [
+        ...new Set(basketIds.map((id) => String(id).trim()).filter(Boolean)),
+    ];
 
     if (normalizedIds.length === 0) {
         throw new MassDeleteError('Δεν δόθηκαν αναγνωριστικά γραμμών καλαθιού.', 400);
     }
 
+    // BASKET_IDS reaches SQL as one comma-separated string: only plain ids may pass.
+    const invalidId = normalizedIds.find((id) => !POSITIVE_INTEGER.test(id));
+    if (invalidId) {
+        throw new MassDeleteError(`Μη έγκυρο αναγνωριστικό γραμμής καλαθιού: ${invalidId.slice(0, 40)}`, 400);
+    }
+
+    if (!isMassDeleteTableAction(tableAction)) {
+        throw new MassDeleteError('Μη έγκυρη ενέργεια πίνακα για μαζική διαγραφή.', 400);
+    }
+
+    if (!MASS_DELETE_METHODS.has(method)) {
+        throw new MassDeleteError('Μη έγκυρη μέθοδος μαζικής διαγραφής.', 400);
+    }
+
+    if (!POSITIVE_INTEGER.test(String(s1Key).trim())) {
+        throw new MassDeleteError('Μη έγκυρο S1_KEY για μαζική διαγραφή.', 400);
+    }
+
     let payload: BasketMassDeletePayload;
 
     if (submitType) {
-        if (!isMassDeleteTableAction(tableAction)) {
-            throw new MassDeleteError('Μη έγκυρη ενέργεια πίνακα για μαζική διαγραφή.', 400);
-        }
-
         if (method !== "LINK_S1") {
             throw new MassDeleteError('Μη έγκυρη μέθοδος μαζικής διαγραφής.', 400);
         }
@@ -84,7 +101,7 @@ export async function callMassDelete({
         payload = buildMassDeletePayload({
             clientID,
             basketIds: normalizedIds,
-            tableAction: tableAction as MassDeleteTableAction,
+            tableAction,
             method,
             s1Key: String(s1Key),
             appUserId,
