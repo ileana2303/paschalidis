@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { canAccessPath, hasPermission, MASS_EDIT_DESCRIPTIONS_PERMISSION } from "@/lib/auth/permissions";
+import { hasPermission, MASS_EDIT_DESCRIPTIONS_PERMISSION } from "@/lib/auth/permissions";
 import { requireSession } from "@/lib/auth/require-session";
 import { isItemComputedPriceField, isItemSalePriceField } from "@/lib/utils/edit-items";
 import {
@@ -7,6 +7,9 @@ import {
     parseJsonWithEncodingFallback,
     postSoftOne,
 } from "@/lib/softone";
+
+/** Only the edit-items page reads and saves items here; every call needs its module. */
+const EDIT_ITEMS_PATH = "/edit-items";
 
 type EditableValue = string | number | boolean | null;
 type ItemFields = Record<string, EditableValue>;
@@ -123,7 +126,7 @@ function pickItemExtra(value: unknown): ItemFields {
 
 export async function POST(req: NextRequest) {
     try {
-        const session = await requireSession(req);
+        const session = await requireSession(req, { path: EDIT_ITEMS_PATH });
         if (session instanceof NextResponse) return session;
 
         const { key: rawKey } = (await req.json()) as { key?: unknown };
@@ -203,7 +206,7 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
     try {
-        const session = await requireSession(req);
+        const session = await requireSession(req, { path: EDIT_ITEMS_PATH });
         if (session instanceof NextResponse) return session;
 
         const body = (await req.json()) as {
@@ -212,8 +215,9 @@ export async function PATCH(req: NextRequest) {
             itemExtra?: unknown;
             bulkDescriptionEdit?: unknown;
         };
+        // Mass description edit is an extra feature on top of the edit-items module.
         if (body.bulkDescriptionEdit === true) {
-            if (!canAccessPath(session, "/edit-items") || !hasPermission(session, MASS_EDIT_DESCRIPTIONS_PERMISSION)) {
+            if (!hasPermission(session, MASS_EDIT_DESCRIPTIONS_PERMISSION)) {
                 return NextResponse.json(
                     { success: false, message: "Δεν έχετε δικαίωμα μαζικής αλλαγής περιγραφών." },
                     { status: 403 }

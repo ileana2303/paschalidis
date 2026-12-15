@@ -9,6 +9,8 @@ import type {
     SaveUserPermissions,
     SaveUserResponse,
     SaveUserRoutePayload,
+    UserPermissions,
+    UserWithPermissions,
 } from "@/lib/users/types";
 import { callUserService, getSession, jsonError, sessionCan } from "./_lib/shared";
 
@@ -95,13 +97,77 @@ async function lookupUsers(clientID: string, username = "") {
     return callUserService<GetUserResponse>(payload, "getUser");
 }
 
-async function userExists(clientID: string, username: string) {
+/** The ERP's current record for exactly this username, or null. */
+async function findUser(
+    clientID: string,
+    username: string
+): Promise<UserWithPermissions | null> {
     const data = await lookupUsers(clientID, username);
     const normalized = username.toLocaleLowerCase();
 
-    return (data.users ?? []).some(
-        (entry) => entry.user.username.toLocaleLowerCase() === normalized
+    return (
+        (data.users ?? []).find(
+            (entry) => entry.user.username.toLocaleLowerCase() === normalized
+        ) ?? null
     );
+}
+
+const PERMISSION_TYPES = ["modules", "features", "branches"] as const;
+
+function activeCodes(permissions: UserPermissions | undefined, type: keyof UserPermissions) {
+    return new Set(
+        (permissions?.[type] ?? [])
+            .filter((entry) => entry.isActive === 1)
+            .map((entry) => entry.code.trim())
+    );
+}
+
+/**
+ * Why a caller who is not a super admin may not save this user, or null.
+ * Such a caller may not touch super admins, make one, or grant a code
+ * (module, feature, branch, main branch) that they do not hold themselves.
+ * Codes the target already holds may be kept as they are.
+ */
+function getEscalationError(
+    caller: UserWithPermissions,
+    target: UserWithPermissions | null,
+    user: SaveUserRoutePayload["user"],
+    permissions: SaveUserPermissions | undefined
+): string | null {
+    if (caller.user.isSuperAdmin === 1) return null;
+
+    if (target?.user.isSuperAdmin === 1) {
+        return "Μόνο super admin μπορεί να επεξεργαστεί super admin.";
+    }
+    if (user.isSuperAdmin === 1) {
+        return "Μόνο super admin μπορεί να ορίσει super admin.";
+    }
+
+    for (const type of PERMISSION_TYPES) {
+        const callerCodes = activeCodes(caller.permissions, type);
+        if (type === "branches") callerCodes.add(String(caller.user.mainBranch ?? "").trim());
+        const targetCodes = activeCodes(target?.permissions, type);
+
+        const granted = (permissions?.[type] ?? [])
+            .filter((item): item is string => typeof item === "string")
+            .map((code) => code.trim());
+        const notAllowed = granted.find(
+            (code) => !targetCodes.has(code) && !callerCodes.has(code)
+        );
+        if (notAllowed) {
+            return `Δεν μπορείτε να δώσετε δικαίωμα που δεν έχετε: ${notAllowed}.`;
+        }
+    }
+
+    const mainBranch = String(user.mainBranch ?? "").trim();
+    const targetMainBranch = String(target?.user.mainBranch ?? "").trim();
+    const callerBranches = activeCodes(caller.permissions, "branches");
+    callerBranches.add(String(caller.user.mainBranch ?? "").trim());
+    if (mainBranch && mainBranch !== targetMainBranch && !callerBranches.has(mainBranch)) {
+        return `Δεν μπορείτε να ορίσετε κατάστημα που δεν έχετε: ${mainBranch}.`;
+    }
+
+    return null;
 }
 
 async function getUsers(req: NextRequest, username = "") {
@@ -194,8 +260,28 @@ export async function PATCH(req: NextRequest) {
             return jsonError("Το σύνολο δικαιωμάτων δεν είναι έγκυρο.", 400);
         }
 
-        if (!canEdit && (await userExists(clientID, username))) {
+        // Read both accounts from the ERP: the session's codes may be up to 7 days old.
+        const [caller, target] = await Promise.all([
+            findUser(clientID, session.username),
+            findUser(clientID, username),
+        ]);
+
+        if (!caller || caller.user.isActive !== 1) {
+            return jsonError("Δεν ήταν δυνατή η επιβεβαίωση του λογαριασμού σας.", 403);
+        }
+
+        if (!canEdit && target) {
             return jsonError("Δεν έχετε δικαίωμα επεξεργασίας χρηστών.", 403);
+        }
+
+        const escalationError = getEscalationError(
+            caller,
+            target,
+            body.user,
+            body.permissions
+        );
+        if (escalationError) {
+            return jsonError(escalationError, 403);
         }
 
         const payload: SaveUserPayload = {
