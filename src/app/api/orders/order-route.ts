@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireSession } from "@/lib/auth/require-session";
+import { BranchAccessError, requireSession } from "@/lib/auth/require-session";
 import type { SessionUser } from "@/lib/auth/session-token";
 
 type OrderSubmitResult = {
@@ -41,6 +41,10 @@ export async function handleOrderSubmit<TBody>({
             message: successMessage,
         });
     } catch (error) {
+        if (error instanceof BranchAccessError) {
+            return jsonError(error.message, error.status);
+        }
+
         console.error(`${logLabel} Server error`, error);
 
         const message =

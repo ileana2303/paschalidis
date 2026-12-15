@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireSession } from "@/lib/auth/require-session";
+import { branchForbiddenResponse, canUseBranch, requireSession } from "@/lib/auth/require-session";
 import {
     getSoftOneClientID,
     parseJsonWithEncodingFallback,
@@ -59,6 +59,10 @@ export async function POST(req: NextRequest) {
                 { success: false, message: 'Απαιτείται υποκατάστημα.' },
                 { status: 400 }
             );
+        }
+
+        if (!canUseBranch(session, normalizedBranch)) {
+            return branchForbiddenResponse(normalizedBranch);
         }
 
         if (!normalizedOrigin) {

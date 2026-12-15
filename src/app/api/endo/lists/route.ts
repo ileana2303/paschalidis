@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireSession } from "@/lib/auth/require-session";
+import { branchForbiddenResponse, canUseBranch, requireSession } from "@/lib/auth/require-session";
 import {
     getSoftOneClientID,
     parseJsonWithEncodingFallback,
@@ -145,6 +145,11 @@ export async function POST(req: NextRequest) {
             );
         }
 
+        // The lists are the requests sent and received by this branch: the user's own.
+        if (!canUseBranch(session, normalizedBranch)) {
+            return branchForbiddenResponse(normalizedBranch);
+        }
+
         const clientID = getSoftOneClientID(normalizedBranch);
 
         if (!clientID) {
@@ -250,6 +255,14 @@ export async function PATCH(req: NextRequest) {
                 { success: false, message: 'Μη έγκυρα δεδομένα ενημέρωσης.' },
                 { status: 400 }
             );
+        }
+
+        // The user must be one side of the transfer (requesting or supplying branch).
+        if (
+            !canUseBranch(session, normalizedBranch) &&
+            !canUseBranch(session, normalizedToBranch)
+        ) {
+            return branchForbiddenResponse(normalizedBranch || normalizedToBranch);
         }
 
         const clientIdBranch = normalizedBranch || normalizedToBranch;

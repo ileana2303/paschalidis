@@ -39,6 +39,7 @@ import { useAuthStore } from "@/stores/authStore";
 import { normalizeBranchCode, resolveBranchName } from "@/lib/auth/branches";
 import { getBranchColor } from "@/lib/branch-colors";
 import { STOCK_REQUESTS_PATH } from "@/lib/notifications";
+import { ANATROF_SUPPLYING_BRANCH } from "@/lib/orders/anatrof/anatrof-constants";
 import toast from "react-hot-toast";
 import { useSessionState } from "@/hooks/useSessionState";
 import { useLoadOnChange } from "@/hooks/useLoadOnChange";
@@ -124,9 +125,24 @@ export default function StockRequestsClient({
     const [notes, setNotes] = useSessionState("stock-requests-notes", "");
     const rowsLoadRequestId = useRef(0);
     const [selectedBranchCode, setSelectedBranchCode] = useState<StockBranchCode>(() => {
-        return initialBranchCode ?? (isStockRequestBranchCode(currentBranchCode)
-            ? currentBranchCode
-            : STOCK_REQUEST_BRANCH_OPTIONS[0].code);
+        if (initialBranchCode) return initialBranchCode;
+
+        // The stock list shows a branch's own stock: start on the current branch.
+        // Requests are filtered by the requesting branch, and the supplying branch
+        // (the current one on this page) never requests from itself, so start on
+        // the first branch that can send requests.
+        const supplyingBranchCode = String(ANATROF_SUPPLYING_BRANCH);
+        const candidates = isStockList
+            ? STOCK_REQUEST_BRANCH_OPTIONS
+            : STOCK_REQUEST_BRANCH_OPTIONS.filter(
+                (branch) => branch.code !== supplyingBranchCode
+            );
+
+        return (
+            candidates.find((branch) => branch.code === currentBranchCode)?.code ??
+            candidates[0]?.code ??
+            STOCK_REQUEST_BRANCH_OPTIONS[0].code
+        );
     });
 
     const selectedBranchLabel = useMemo(() => {

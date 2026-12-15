@@ -132,6 +132,16 @@ async function validateBasketAvailability(
     }
 }
 
+/** The submitting branch: it owns the document and decides SERIES and the setData clientID. */
+export function resolveBasketBranch(body: Pick<BasketOrderRequestBody, "branch" | "items">) {
+    const rawItems = Array.isArray(body.items) ? body.items : [];
+
+    return (
+        jsonSafeNumber(body.branch) ??
+        firstItemNumber(rawItems, ["branch", "BRANCH"])
+    );
+}
+
 /**
  * Καλάθι Πελάτη: one setData document for the whole basket, then a single
  * MASS_DELETE / LINK_S1 for every basket row it contained.
@@ -158,9 +168,7 @@ export async function submitBasketOrder(body: BasketOrderRequestBody) {
 
     // The branch that submits the order owns the Picking List document and
     // decides both SERIES and the setData clientID.
-    const branch =
-        jsonSafeNumber(body.branch) ??
-        firstItemNumber(rawItems, ["branch", "BRANCH"]);
+    const branch = resolveBasketBranch({ branch: body.branch, items: rawItems });
 
     if (!branch) {
         throw new Error('Λείπει το υποκατάστημα υποβολής της παραγγελίας.');

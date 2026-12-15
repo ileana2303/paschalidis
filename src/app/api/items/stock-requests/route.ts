@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireSession } from "@/lib/auth/require-session";
+import { branchForbiddenResponse, canUseBranch, requireSession } from "@/lib/auth/require-session";
+import { ANATROF_SUPPLYING_BRANCH } from "@/lib/orders/anatrof/anatrof-constants";
 import {
     getSoftOneClientID,
     parseJsonWithEncodingFallback,
@@ -133,6 +134,11 @@ export async function PATCH(req: NextRequest) {
     try {
         const session = await requireSession(req);
         if (session instanceof NextResponse) return session;
+
+        // Requests are approved or rejected by the supplying branch (stock-requests page).
+        if (!canUseBranch(session, ANATROF_SUPPLYING_BRANCH)) {
+            return branchForbiddenResponse(ANATROF_SUPPLYING_BRANCH);
+        }
 
         const body = (await req.json().catch(() => ({}))) as StockRequestUpdateRoutePayload;
 

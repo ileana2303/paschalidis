@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireSession } from "@/lib/auth/require-session";
+import { branchForbiddenResponse, canUseBranch, requireSession } from "@/lib/auth/require-session";
 import { getRequiredBranchSoftOneClientID } from "@/lib/softone";
 import { insertEndoBasketRow } from "@/lib/orders/endo/insert-endo-basket-row";
 import type {
@@ -68,6 +68,11 @@ export async function POST(req: NextRequest) {
                 { success: false, message: 'Το υποκατάστημα προέλευσης και προορισμού πρέπει να διαφέρουν.' },
                 { status: 400 }
             );
+        }
+
+        // TO_BRANCH is the requesting branch: the user's own.
+        if (!canUseBranch(session, normalizedToBranch)) {
+            return branchForbiddenResponse(normalizedToBranch);
         }
 
         const inserted = await insertEndoBasketRow({

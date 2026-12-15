@@ -5,6 +5,8 @@ export type SessionUser = {
     username: string;
     modules: string[];
     features: string[];
+    /** Branch codes the user may act as: permitted branches plus the main branch. */
+    branches: string[];
 };
 
 function toCodeList(value: unknown): string[] | null {
@@ -36,6 +38,7 @@ export async function createSessionToken(
         username: user.username,
         modules: user.modules,
         features: user.features,
+        branches: user.branches,
     })
         .setProtectedHeader({ alg: "HS256" })
         .setIssuer(SESSION_ISSUER)
@@ -61,13 +64,14 @@ export async function verifySessionToken(
             typeof payload.username === "string" ? payload.username.trim() : "";
         const modules = toCodeList(payload.modules);
         const features = toCodeList(payload.features);
+        const branches = toCodeList(payload.branches);
 
-        // Tokens issued before permissions were signed in are treated as expired.
-        if (!username || !modules || !features) {
+        // Tokens issued before permissions and branches were signed in are treated as expired.
+        if (!username || !modules || !features || !branches) {
             return null;
         }
 
-        return { username, modules, features };
+        return { username, modules, features, branches };
     } catch {
         return null;
     }

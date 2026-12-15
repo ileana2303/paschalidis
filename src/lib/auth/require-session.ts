@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
+import { normalizeBranchCode } from "@/lib/auth/branches";
 import { canAccessPath, hasPermission } from "@/lib/auth/permissions";
 import { verifySessionToken, type SessionUser } from "@/lib/auth/session-token";
 
@@ -28,6 +29,41 @@ export function canAccessAnyPath(
     return (typeof paths === "string" ? [paths] : paths).some((path) =>
         canAccessPath(session, path)
     );
+}
+
+/** True when the session may act as this branch (one of its signed branches). */
+export function canUseBranch(session: SessionUser, branch: unknown): boolean {
+    const code = normalizeBranchCode(branch as string | number | null | undefined);
+    return code !== "" && session.branches.includes(code);
+}
+
+function branchMessage(branch: unknown) {
+    const code = normalizeBranchCode(branch as string | number | null | undefined);
+    return `Δεν έχετε πρόσβαση στο κατάστημα ${code || "(κενό)"}.`;
+}
+
+/** 403 response for a branch the session may not act as. */
+export function branchForbiddenResponse(branch: unknown) {
+    return NextResponse.json(
+        { success: false, message: branchMessage(branch) },
+        { status: 403 }
+    );
+}
+
+/** Thrown by assertBranchAccess; order routes turn it into a 403. */
+export class BranchAccessError extends Error {
+    readonly status = 403;
+
+    constructor(branch: unknown) {
+        super(branchMessage(branch));
+        this.name = "BranchAccessError";
+    }
+}
+
+/** Throws BranchAccessError unless the session may act as every given branch. */
+export function assertBranchAccess(session: SessionUser, ...branches: unknown[]) {
+    const denied = branches.find((branch) => !canUseBranch(session, branch));
+    if (denied !== undefined) throw new BranchAccessError(denied);
 }
 
 /**

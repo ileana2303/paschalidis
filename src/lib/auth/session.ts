@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import { SESSION_COOKIE_NAME } from "./constants";
 import type { AuthPermissions, AuthUser } from "./types";
 import { createSessionToken } from "./session-token";
+import { normalizeBranchCode } from "./branches";
 const REMEMBER_ME_EXPIRATION_DAYS = 7;
 
 /**
@@ -20,6 +21,13 @@ export async function setSessionCookie(
             username: user.username,
             modules: permissions.modules,
             features: permissions.features,
+            branches: Array.from(
+                new Set(
+                    [...permissions.branches, user.mainBranch]
+                        .map(normalizeBranchCode)
+                        .filter(Boolean)
+                )
+            ),
         },
         rememberMe
     );
