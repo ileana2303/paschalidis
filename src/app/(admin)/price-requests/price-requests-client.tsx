@@ -5,7 +5,7 @@ import CopyCodeButton from "@/components/ui/copy-code-button";
 import ItemForensicsDrawer from "@/components/stock/item-forensics-drawer";
 import { useCallback, useMemo, useState } from "react";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
-import { ChartColumn, Check, Loader2 } from "@/lib/icons/lucide";
+import { ArrowDown, ArrowUp, ChartColumn, Check, Loader2 } from "@/lib/icons/lucide";
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableActions, {
     RowActionGroup,
@@ -26,6 +26,8 @@ import { useLoadOnChange } from "@/hooks/useLoadOnChange";
 import { normalizeBranchCode, resolveBranchName } from "@/lib/auth/branches";
 import { getBranchColor } from "@/lib/branch-colors";
 import {
+    calculateBasePriceDifference,
+    formatBasePriceDifference,
     formatPrice,
     normalizeBasketId,
     parsePositivePrice,
@@ -45,6 +47,32 @@ type PriceRequestRowProps = {
     onReject: (row: IRequestedPriceListRow) => void;
     onOpenForensics: (row: IRequestedPriceListRow) => void;
 };
+
+function BasePriceDifference({
+    price,
+    basePrice,
+}: {
+    price: string;
+    basePrice: string;
+}) {
+    const difference = calculateBasePriceDifference(price, basePrice);
+    const formatted = formatBasePriceDifference(difference);
+    const isPositive = formatted.startsWith("+");
+    const isNegative = formatted.startsWith("-");
+    const Arrow = isPositive ? ArrowUp : isNegative ? ArrowDown : null;
+    const color = isPositive
+        ? "text-green-700 dark:text-green-400"
+        : isNegative
+            ? "text-red-700 dark:text-red-400"
+            : "text-gray-700 dark:text-gray-200";
+
+    return (
+        <span className={`inline-flex items-center gap-1 font-semibold tabular-nums ${color}`}>
+            {Arrow && <Arrow className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+            {formatted}
+        </span>
+    );
+}
 
 function PriceRequestItemCode({
     row,
@@ -156,6 +184,25 @@ function PriceRequestMobileCard({
                             {formatPrice(row.PRICE_REQ)}
                         </p>
                     )}
+                </div>
+                <div className="rounded-xl border border-gray-200 px-3 py-2.5 dark:border-gray-700">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-gray-500">
+                        ERP / Τιμή βάσης
+                    </p>
+                    <p className="mt-1 text-sm">
+                        <BasePriceDifference price={row.PRICE_ERP} basePrice={row.CCCBASEPRICE} />
+                    </p>
+                </div>
+                <div className="rounded-xl border border-brand-200 bg-brand-50/50 px-3 py-2.5 dark:border-brand-500/30 dark:bg-brand-500/10">
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">
+                        Ζητούμενη / Τιμή βάσης
+                    </p>
+                    <p className="mt-1 text-sm">
+                        <BasePriceDifference
+                            price={rowIsEditing ? editedPrice : row.PRICE_REQ}
+                            basePrice={row.CCCBASEPRICE}
+                        />
+                    </p>
                 </div>
             </div>
 
@@ -291,6 +338,7 @@ export default function PriceRequestsClient() {
                 row.KATASTIMA,
                 row.PRICE_ERP,
                 row.PRICE_REQ,
+                row.CCCBASEPRICE,
             ]
                 .join(" ")
                 .toLowerCase()
@@ -461,13 +509,15 @@ export default function PriceRequestsClient() {
 
                         <table className="hidden w-full table-fixed divide-y divide-gray-100 text-sm lg:table dark:divide-gray-800">
                             <colgroup>
-                                <col className="w-[18%]" />
-                                <col className="w-[17%]" />
-                                <col className="w-[19%]" />
-                                <col className="w-[8%]" />
+                                <col className="w-[15%]" />
+                                <col className="w-[14%]" />
+                                <col className="w-[15%]" />
+                                <col className="w-[7%]" />
+                                <col className="w-[9%]" />
                                 <col className="w-[10%]" />
-                                <col className="w-[12%]" />
-                                <col className="w-[16%]" />
+                                <col className="w-[9%]" />
+                                <col className="w-[10%]" />
+                                <col className="w-[11%]" />
                             </colgroup>
 
                             <thead className="sticky top-0 z-10 bg-gray-50 dark:bg-gray-950">
@@ -478,6 +528,18 @@ export default function PriceRequestsClient() {
                                     <th className="px-2 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Κατάστημα</th>
                                     <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Τιμή ERP</th>
                                     <th className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Ζητούμενη Τιμή</th>
+                                    <th
+                                        className="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
+                                        title="(PRICE_ERP - CCCBASEPRICE) / CCCBASEPRICE"
+                                    >
+                                        ERP / Βάση
+                                    </th>
+                                    <th
+                                        className="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400"
+                                        title="(PRICE_REQ - CCCBASEPRICE) / CCCBASEPRICE"
+                                    >
+                                        Ζητούμενη / Βάση
+                                    </th>
                                     <th className="px-3 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">Ενέργειες</th>
                                 </tr>
                             </thead>
@@ -499,11 +561,11 @@ export default function PriceRequestsClient() {
                                                     : "",
                                             ].join(" ")}
                                         >
-                                            <td className="truncate px-4 py-3 text-sm text-gray-700 dark:text-gray-200" title={row.CUSTOMER_NAME}>{row.CUSTOMER_NAME}</td>
+                                            <td className="px-4 py-3 text-sm wrap-anywhere text-gray-700 dark:text-gray-200">{row.CUSTOMER_NAME}</td>
                                             <td className="px-3 py-3">
                                                 <PriceRequestItemCode row={row} onOpenForensics={setSelectedForensicsItem} />
                                             </td>
-                                            <td className="truncate px-4 py-3 text-sm text-gray-700 dark:text-gray-200" title={row.ITEM_DESCR}>{row.ITEM_DESCR}</td>
+                                            <td className="px-4 py-3 text-sm wrap-anywhere text-gray-700 dark:text-gray-200">{row.ITEM_DESCR}</td>
                                             <td className="px-2 py-3 text-center text-sm">
                                                 <span
                                                     className={`inline-flex rounded-full px-2 py-1 text-xs font-semibold ${getBranchColor(row.KATASTIMA)}`}
@@ -545,6 +607,15 @@ export default function PriceRequestsClient() {
                                                         className="min-w-[84px]"
                                                     />
                                                 )}
+                                            </td>
+                                            <td className="whitespace-nowrap px-3 py-3 text-right">
+                                                <BasePriceDifference price={row.PRICE_ERP} basePrice={row.CCCBASEPRICE} />
+                                            </td>
+                                            <td className="whitespace-nowrap px-3 py-3 text-right">
+                                                <BasePriceDifference
+                                                    price={rowIsEditing ? editedPrice : row.PRICE_REQ}
+                                                    basePrice={row.CCCBASEPRICE}
+                                                />
                                             </td>
                                             <td className="whitespace-nowrap px-3 py-3 text-right">
                                                 {rowIsEditing ? (

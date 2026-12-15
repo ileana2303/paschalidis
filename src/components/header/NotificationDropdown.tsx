@@ -49,9 +49,8 @@ export default function NotificationDropdown({ items, hasLoaded }: {
                 isOpen={isOpen}
                 onClose={close}
                 mobileViewportPanel
-                className="w-[min(28rem,calc(100vw-1.5rem))] sm:w-[min(28rem,calc(100vw-4.5rem))]"
             >
-                <div id={panelId} className="min-w-0 overflow-hidden">
+                <div id={panelId} className="min-w-0 overflow-hidden sm:w-md md:w-xl lg:w-md">
                     <p className="border-b border-gray-100 px-4 py-3 text-sm font-semibold text-gray-900 dark:border-gray-800 dark:text-gray-100">
                         Ειδοποιήσεις
                     </p>

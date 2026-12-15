@@ -387,6 +387,7 @@ export interface IRequestedPriceListRow {
     ITEM_DESCR: string;
     PRICE_ERP: string;
     PRICE_REQ: string;
+    CCCBASEPRICE: string;
     KATASTIMA: string;
     APPUSER_ID: string;
     INS_DATE?: string;
