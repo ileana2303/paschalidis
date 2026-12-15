@@ -4,6 +4,7 @@ import { ANATROF_SUPPLYING_BRANCH } from "@/lib/orders/anatrof/anatrof-constants
 
 export const NO_ACCESS_PATH = "/no-access";
 export const PICKING_LIST_STATUS_PATH = "/picking-list-status";
+export const MASS_EDIT_DESCRIPTIONS_PERMISSION = "mass-edit-descriptions";
 
 const MODULE_ROUTES: ReadonlyArray<{ path: string; modules: string[] }> = [
   { path: "/search-customer", modules: ["search-customer"] },
@@ -85,6 +86,7 @@ export const MODULE_SIDEBAR_ORDER = [
 ] as const;
 
 const FEATURE_PARENTS: Record<string, string> = {
+  [MASS_EDIT_DESCRIPTIONS_PERMISSION]: "edit-items",
   "picked-it-up": "picking-list",
   "anatrof-card": "search-parts",
   "expand-details": "search-parts",

@@ -178,6 +178,7 @@ export interface ItemEditUpdatePayload {
     key: string;
     fields?: ItemEditFields;
     itemExtra?: ItemEditFields;
+    bulkDescriptionEdit?: true;
 }
 
 export interface ItemEditSaveResponse {

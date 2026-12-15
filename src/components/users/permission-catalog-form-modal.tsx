@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import { Modal } from "@/components/ui/modal";
 import Checkbox from "@/components/template-components/form/input/Checkbox";
 import Label from "@/components/template-components/form/Label";
+import PermissionParentCombobox from "./permission-parent-combobox";
 import { Check, Loader2 } from "@/lib/icons/lucide";
 import { MODULE_GROUP_LABELS } from "@/lib/auth/permissions";
 import { useSavePermissionCatalogMutation } from "@/hooks/queries/useUserQueries";
@@ -185,22 +186,17 @@ export default function PermissionCatalogFormModal({
                     </div>
                     <div>
                         <Label htmlFor="perm-parent">Γονέας *</Label>
-                        <select
-                            id="perm-parent"
-                            value={parent}
-                            onChange={(event) => setParent(event.target.value)}
-                            disabled={type === "BRANCH"}
-                            className={INPUT_CLASS_NAME}
-                        >
-                            <option value="">Επιλέξτε γονέα</option>
-                            {parentOptions.map((option) => (
-                                <option key={option.code} value={option.code}>
-                                    {option.label === option.code
-                                        ? option.code
-                                        : `${option.label} (${option.code})`}
-                                </option>
-                            ))}
-                        </select>
+                        {type === "BRANCH" ? (
+                            <input id="perm-parent" value={parent} disabled className={INPUT_CLASS_NAME} />
+                        ) : (
+                            <PermissionParentCombobox
+                                key={type}
+                                id="perm-parent"
+                                options={parentOptions}
+                                value={parent}
+                                onChange={setParent}
+                            />
+                        )}
                     </div>
                     <div>
                         <Label htmlFor="perm-descr">Περιγραφή</Label>

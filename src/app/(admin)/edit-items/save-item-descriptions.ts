@@ -19,7 +19,7 @@ export async function saveItemDescriptions(
         for (const item of remaining) {
             let outcome: DescriptionUpdateOutcome;
             try {
-                await updateEditableItem({ key: item.key, fields: { NAME: description } });
+                await updateEditableItem({ key: item.key, fields: { NAME: description }, bulkDescriptionEdit: true });
                 outcome = { ...item, success: true };
             } catch (error) {
                 const message = isAxiosError<{ message?: string }>(error)

@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
+import { canAccessPath, hasPermission, MASS_EDIT_DESCRIPTIONS_PERMISSION } from "@/lib/auth/permissions";
+import { verifySessionToken } from "@/lib/auth/session-token";
 import { isItemComputedPriceField, isItemSalePriceField } from "@/lib/utils/edit-items";
 import {
     getSoftOneClientID,
@@ -221,7 +223,20 @@ export async function PATCH(req: NextRequest) {
             key?: unknown;
             fields?: unknown;
             itemExtra?: unknown;
+            bulkDescriptionEdit?: unknown;
         };
+        if (body.bulkDescriptionEdit === true) {
+            const session = await verifySessionToken(req.cookies.get(SESSION_COOKIE_NAME)?.value);
+            if (!session) {
+                return NextResponse.json({ success: false, message: "Απαιτείται σύνδεση." }, { status: 401 });
+            }
+            if (!canAccessPath(session, "/edit-items") || !hasPermission(session, MASS_EDIT_DESCRIPTIONS_PERMISSION)) {
+                return NextResponse.json(
+                    { success: false, message: "Δεν έχετε δικαίωμα μαζικής αλλαγής περιγραφών." },
+                    { status: 403 }
+                );
+            }
+        }
         const key = normalizeKey(body.key);
         const fields = body.fields
             ? normalizeFields(body.fields, (name) =>

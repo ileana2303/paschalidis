@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import CopyCodeButton from "@/components/ui/copy-code-button";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
+import { useCan } from "@/hooks/usePermissions";
 import { Loader2, Pencil, X } from "@/lib/icons/lucide";
+import { MASS_EDIT_DESCRIPTIONS_PERMISSION } from "@/lib/auth/permissions";
 import type { IItem } from "@/lib/interface";
 import { saveItemDescriptions, type DescriptionUpdateOutcome } from "./save-item-descriptions";
 
@@ -30,6 +32,7 @@ function itemKey(item: IItem) {
 export default function EditItemSearchResults({
     items, busy, onOpenItem, onSavingChange, onDescriptionSaved,
 }: EditItemSearchResultsProps) {
+    const canEditDescriptionsInBulk = useCan()(MASS_EDIT_DESCRIPTIONS_PERMISSION);
     const [selected, setSelected] = useState(() => new Map<string, string>());
     const [editing, setEditing] = useState(false);
     const [draft, setDraft] = useState("");
@@ -69,7 +72,7 @@ export default function EditItemSearchResults({
     }
 
     async function saveDescriptions() {
-        if (locked || savingRef.current || !description || selected.size === 0) return;
+        if (!canEditDescriptionsInBulk || locked || savingRef.current || !description || selected.size === 0) return;
 
         const queue = Array.from(selected, ([key, code]) => ({ key, code }));
         const succeeded = new Set<string>();
@@ -104,7 +107,7 @@ export default function EditItemSearchResults({
 
     return (
         <div className="space-y-3">
-            {selected.size > 0 && (
+            {canEditDescriptionsInBulk && selected.size > 0 && (
                 <div role="group" aria-label="Ενέργειες επιλεγμένων ειδών" className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-xl border border-brand-200 bg-brand-50/45 px-3 py-2 text-gray-600 dark:border-brand-500/25 dark:bg-brand-500/5 dark:text-gray-300">
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                         <span className="rounded-full bg-brand-100 px-2.5 py-1 text-xs font-semibold text-brand-700 dark:bg-brand-500/15 dark:text-brand-300">
@@ -136,7 +139,7 @@ export default function EditItemSearchResults({
                 </div>
             )}
 
-            {editing && selected.size > 0 && (
+            {canEditDescriptionsInBulk && editing && selected.size > 0 && (
                 <form
                     id="bulk-description-editor"
                     onSubmit={(event) => {
@@ -197,7 +200,7 @@ export default function EditItemSearchResults({
                 </form>
             )}
 
-            {outcome && (
+            {canEditDescriptionsInBulk && outcome && (
                 <section
                     aria-label="Αποτέλεσμα μαζικής αλλαγής"
                     className={`rounded-xl border px-4 py-3 text-sm ${outcome.failed.length
@@ -218,15 +221,19 @@ export default function EditItemSearchResults({
             )}
 
             {items.length > 0 && (
-                <div className="flex items-center gap-3 rounded-xl bg-gray-50 px-3 py-2.5 text-xs font-semibold text-gray-600 dark:bg-gray-800/45 dark:text-gray-300">
-                    <DataTableSelectionCheckbox
-                        checked={allVisibleSelected}
-                        indeterminate={selectedVisible > 0 && !allVisibleSelected}
-                        onCheckedChange={(checked) => changeSelection(visible, checked)}
-                        ariaLabel="Επιλογή όλων των εμφανιζόμενων ειδών"
-                        disabled={locked || visible.size === 0}
-                    />
-                    <span className="sm:sr-only">Όλα</span>
+                <div className={`items-center gap-3 rounded-xl bg-gray-50 px-3 py-2.5 text-xs font-semibold text-gray-600 dark:bg-gray-800/45 dark:text-gray-300 ${canEditDescriptionsInBulk ? "flex" : "hidden sm:flex"}`}>
+                    {canEditDescriptionsInBulk && (
+                        <>
+                            <DataTableSelectionCheckbox
+                                checked={allVisibleSelected}
+                                indeterminate={selectedVisible > 0 && !allVisibleSelected}
+                                onCheckedChange={(checked) => changeSelection(visible, checked)}
+                                ariaLabel="Επιλογή όλων των εμφανιζόμενων ειδών"
+                                disabled={locked || visible.size === 0}
+                            />
+                            <span className="sm:sr-only">Όλα</span>
+                        </>
+                    )}
                     <div className={`hidden min-w-0 flex-1 items-center gap-4 sm:grid ${GRID_COLUMNS}`}>
                         <span>Κωδικός</span>
                         <span>Περιγραφή</span>
@@ -237,7 +244,7 @@ export default function EditItemSearchResults({
 
             {items.map((item) => {
                 const key = itemKey(item);
-                const checked = Boolean(key && selected.has(key));
+                const checked = canEditDescriptionsInBulk && Boolean(key && selected.has(key));
                 return (
                     <div
                         key={item.MTRL}
@@ -245,14 +252,16 @@ export default function EditItemSearchResults({
                             ? "border-brand-200 bg-brand-50/35 dark:border-brand-500/30 dark:bg-brand-500/5"
                             : "border-gray-200 dark:border-gray-800"}`}
                     >
-                        <div className="pl-3 pt-4">
-                            <DataTableSelectionCheckbox
-                                checked={checked}
-                                onCheckedChange={(next) => changeSelection([[key, item.ITEM_CODE || key]], next)}
-                                ariaLabel={`Επιλογή είδους ${item.ITEM_CODE || key}`}
-                                disabled={locked || !key}
-                            />
-                        </div>
+                        {canEditDescriptionsInBulk && (
+                            <div className="pl-3 pt-4">
+                                <DataTableSelectionCheckbox
+                                    checked={checked}
+                                    onCheckedChange={(next) => changeSelection([[key, item.ITEM_CODE || key]], next)}
+                                    ariaLabel={`Επιλογή είδους ${item.ITEM_CODE || key}`}
+                                    disabled={locked || !key}
+                                />
+                            </div>
+                        )}
                         <div
                             onClick={() => { if (!locked) onOpenItem(item); }}
                             onKeyDown={(event) => {
@@ -264,7 +273,7 @@ export default function EditItemSearchResults({
                             role="button"
                             aria-disabled={locked}
                             tabIndex={locked ? -1 : 0}
-                            className={`grid min-w-0 flex-1 gap-2 rounded-r-xl py-3 pr-3 text-left transition hover:bg-brand-50/40 dark:hover:bg-brand-950/20 ${GRID_COLUMNS} sm:items-start sm:gap-4`}
+                            className={`grid min-w-0 flex-1 gap-2 py-3 pr-3 text-left transition hover:bg-brand-50/40 dark:hover:bg-brand-950/20 ${canEditDescriptionsInBulk ? "rounded-r-xl" : "rounded-xl pl-3"} ${GRID_COLUMNS} sm:items-start sm:gap-4`}
                         >
                             <div className="min-w-0">
                                 <p className="text-xs text-gray-500 sm:hidden">Κωδικός</p>
