@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireSession } from "@/lib/auth/require-session";
 import type { PriceTierGroupsResponse } from "@/lib/price-tiers/types";
-import { callTierSql, field, getSessionUsername, jsonFailure } from "../_lib/shared";
+import { callTierSql, field, jsonFailure } from "../_lib/shared";
 
 /** Active customer groups (TIER_TRDPGROUP) for the assignment dropdown. */
 export async function POST(req: NextRequest) {
     try {
-        if (!(await getSessionUsername(req))) {
-            return jsonFailure("Απαιτείται σύνδεση.", 401);
-        }
+        const session = await requireSession(req, { path: "/price-tiers" });
+        if (session instanceof NextResponse) return session;
 
         const result = await callTierSql(
             "TIER_TRDPGROUP",

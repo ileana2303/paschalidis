@@ -1,17 +1,17 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireSession } from "@/lib/auth/require-session";
 import {
     callTierSql,
     getFirstRowOutcome,
-    getSessionUsername,
     jsonFailure,
 } from "../_lib/shared";
 
 /** Recalculates the automatic customer tiers without loading the management grid. */
 export async function POST(req: NextRequest) {
     try {
-        if (!(await getSessionUsername(req))) {
-            return jsonFailure("Απαιτείται σύνδεση.", 401);
-        }
+        // The basket page refreshes the automatic tiers before an order.
+        const session = await requireSession(req, { path: ["/price-tiers", "/basket"] });
+        if (session instanceof NextResponse) return session;
 
         const prepared = await callTierSql(
             "TIER_AUTO_EXEC",

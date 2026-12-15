@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
-import { verifySessionToken } from "@/lib/auth/session-token";
+import { canAccessAnyPath, getRequestSession } from "@/lib/auth/require-session";
 import {
   getEnvString,
   getSoftOneClientID,
@@ -44,6 +43,23 @@ function getSuffixEndpoint(action: typeof GET_LIST_ACTION | typeof SAVE_SUFFIX_A
 function jsonError(error: string, status: number) {
   return NextResponse.json({ success: false, error }, { status });
 }
+
+const FORBIDDEN_MESSAGE = "Δεν έχετε δικαίωμα πρόσβασης.";
+
+/** Pages that read the suffix/group/B2B lists. */
+const LIST_PATHS = [
+  "/suffix-management",
+  "/group-management",
+  "/b2b-management",
+  "/supplier-price-catalog-upload",
+] as const;
+
+/** Pages that may save each kind; company stock assigns suffix suppliers. */
+const SAVE_PATHS: Record<SuffixSaveKind, readonly string[]> = {
+  SUFIX: ["/suffix-management", "/company-stock"],
+  GROUP: ["/group-management"],
+  B2B: ["/b2b-management"],
+};
 
 function optionalText(value: unknown) {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
@@ -151,11 +167,13 @@ function pickSaveFields(value: unknown, fields: readonly string[]) {
 
 export async function POST(req: NextRequest) {
   try {
-    const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-    const session = await verifySessionToken(token);
+    const session = await getRequestSession(req);
 
     if (!session) {
       return jsonError("Απαιτείται σύνδεση.", 401);
+    }
+    if (!canAccessAnyPath(session, LIST_PATHS)) {
+      return jsonError(FORBIDDEN_MESSAGE, 403);
     }
 
     const clientID = getSoftOneClientID();
@@ -195,8 +213,7 @@ export async function POST(req: NextRequest) {
 
 export async function PATCH(req: NextRequest) {
   try {
-    const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-    const session = await verifySessionToken(token);
+    const session = await getRequestSession(req);
 
     if (!session) {
       return jsonError("Απαιτείται σύνδεση.", 401);
@@ -219,6 +236,9 @@ export async function PATCH(req: NextRequest) {
     const kind = body.kind ?? "SUFIX";
     if (!isSaveKind(kind)) {
       return jsonError("Το kind πρέπει να είναι SUFIX, GROUP ή B2B.", 400);
+    }
+    if (!canAccessAnyPath(session, SAVE_PATHS[kind])) {
+      return jsonError(FORBIDDEN_MESSAGE, 403);
     }
 
     const payload: SuffixSaveRequest = {

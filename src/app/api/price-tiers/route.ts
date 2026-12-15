@@ -1,11 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireSession } from "@/lib/auth/require-session";
 import { normalizeTierValue } from "@/lib/price-tiers/grid";
 import type { PriceTierCell, PriceTierGridResponse } from "@/lib/price-tiers/types";
 import {
     callTierSql,
     field,
     getFirstRowOutcome,
-    getSessionUsername,
     jsonFailure,
     type SoftOneRow,
 } from "./_lib/shared";
@@ -30,9 +30,8 @@ function toCell(row: SoftOneRow): PriceTierCell {
 /** Loads the grid: TIER_AUTO_EXEC fills in missing cells, then TIER_LIST_ALL. */
 export async function POST(req: NextRequest) {
     try {
-        if (!(await getSessionUsername(req))) {
-            return jsonFailure("Απαιτείται σύνδεση.", 401);
-        }
+        const session = await requireSession(req, { path: "/price-tiers" });
+        if (session instanceof NextResponse) return session;
 
         const prepared = await callTierSql(
             "TIER_AUTO_EXEC",

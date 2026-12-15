@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SESSION_COOKIE_NAME } from "@/lib/auth/constants";
-import { verifySessionToken } from "@/lib/auth/session-token";
+import { requireSession } from "@/lib/auth/require-session";
 import { uploadSupplierPriceCatalogToSoftOne } from "@/lib/supplier-price-catalog/softone-batch";
 import {
   isValidSupplierPriceCatalogCode,
@@ -11,16 +10,6 @@ import type {
   UploadSupplierPriceCatalogRequest,
   UploadSupplierPriceCatalogResponse,
 } from "@/lib/supplier-price-catalog/types";
-
-function unauthorizedResponse() {
-  return NextResponse.json(
-    {
-      success: false,
-      message: "Απαιτείται σύνδεση.",
-    },
-    { status: 401 }
-  );
-}
 
 function isSupplierPriceRow(value: unknown): value is SupplierPriceRow {
   if (!value || typeof value !== "object") return false;
@@ -67,12 +56,8 @@ function parseRequest(body: unknown): UploadSupplierPriceCatalogRequest | null {
 
 export async function POST(req: NextRequest) {
   try {
-    const sessionCookie = req.cookies.get(SESSION_COOKIE_NAME)?.value;
-    const session = await verifySessionToken(sessionCookie);
-
-    if (!session) {
-      return unauthorizedResponse();
-    }
+    const session = await requireSession(req, { path: "/supplier-price-catalog-upload" });
+    if (session instanceof NextResponse) return session;
 
     const payload = parseRequest(await req.json().catch(() => null));
 

@@ -1,17 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { requireSupplierPriceCatalogSession } from "@/app/api/supplier-price-catalog/_lib/session";
+import { requireSession } from "@/lib/auth/require-session";
 import { closeSupplierPriceBatch } from "@/lib/supplier-price-catalog/softone-batch";
 
 export async function POST(req: NextRequest) {
   try {
-    const session = await requireSupplierPriceCatalogSession(req);
-
-    if (!session) {
-      return NextResponse.json(
-        { success: false, message: "Απαιτείται σύνδεση." },
-        { status: 401 }
-      );
-    }
+    const session = await requireSession(req, { path: "/supplier-price-catalog-upload" });
+    if (session instanceof NextResponse) return session;
 
     const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
     const batchId = Number(body.batchId);

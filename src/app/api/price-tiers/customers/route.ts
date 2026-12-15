@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireSession } from "@/lib/auth/require-session";
 import type {
     PriceTierGroupCustomer,
     PriceTierGroupCustomersResponse,
@@ -6,7 +7,6 @@ import type {
 import {
     callTierSql,
     field,
-    getSessionUsername,
     jsonFailure,
     type SoftOneRow,
 } from "../_lib/shared";
@@ -33,9 +33,8 @@ function toCustomer(row: SoftOneRow): PriceTierGroupCustomer {
 /** Lists the customers currently assigned to the requested customer group. */
 export async function POST(req: NextRequest) {
     try {
-        if (!(await getSessionUsername(req))) {
-            return jsonFailure("Απαιτείται σύνδεση.", 401);
-        }
+        const session = await requireSession(req, { path: "/price-tiers" });
+        if (session instanceof NextResponse) return session;
 
         const body = (await req.json().catch(() => ({}))) as {
             trdpGroup?: unknown;

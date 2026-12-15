@@ -7,8 +7,8 @@ const UNAUTHORIZED_MESSAGE = "Απαιτείται σύνδεση.";
 const FORBIDDEN_MESSAGE = "Δεν έχετε δικαίωμα πρόσβασης.";
 
 type RequireSessionOptions = {
-    /** The caller must be allowed to open this page (its module). */
-    path?: string;
+    /** The caller must be allowed to open this page (its module), or any one of these pages. */
+    path?: string | readonly string[];
     /** The caller must hold this module or feature code. */
     permission?: string;
     /** Extra fields for the error body, so list routes keep their response shape. */
@@ -18,6 +18,16 @@ type RequireSessionOptions = {
 /** The verified session from the request cookie, or null. Presence alone is never enough. */
 export function getRequestSession(req: NextRequest): Promise<SessionUser | null> {
     return verifySessionToken(req.cookies.get(SESSION_COOKIE_NAME)?.value);
+}
+
+/** True when the session may open at least one of the given pages. */
+export function canAccessAnyPath(
+    session: SessionUser,
+    paths: string | readonly string[]
+): boolean {
+    return (typeof paths === "string" ? [paths] : paths).some((path) =>
+        canAccessPath(session, path)
+    );
 }
 
 /**
@@ -41,7 +51,7 @@ export async function requireSession(
     }
 
     if (
-        (path && !canAccessPath(session, path)) ||
+        (path && !canAccessAnyPath(session, path)) ||
         (permission && !hasPermission(session, permission))
     ) {
         return NextResponse.json(

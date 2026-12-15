@@ -20,7 +20,7 @@ import {
 
 export async function POST(req: NextRequest) {
     try {
-        const session = await requireSession(req);
+        const session = await requireSession(req, { path: "/base-price-pur" });
         if (session instanceof NextResponse) return session;
 
         const body = (await req.json().catch(() => ({}))) as { findoc?: unknown };

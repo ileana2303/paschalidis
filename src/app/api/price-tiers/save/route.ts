@@ -1,19 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireSession } from "@/lib/auth/require-session";
 import { isPriceTierValue, normalizeTierValue } from "@/lib/price-tiers/grid";
 import type { PriceTierSaveResponse } from "@/lib/price-tiers/types";
 import {
     callTierSql,
     field,
     getFirstRowOutcome,
-    getSessionUsername,
     jsonFailure,
 } from "../_lib/shared";
 
 /** Saves the tier of a single cell through TIER_SAVE. */
 export async function POST(req: NextRequest) {
     try {
-        const username = await getSessionUsername(req);
-        if (!username) return jsonFailure("Απαιτείται σύνδεση.", 401);
+        const session = await requireSession(req, { path: "/price-tiers" });
+        if (session instanceof NextResponse) return session;
+        const username = session.username;
 
         const body = (await req.json().catch(() => ({}))) as {
             autoId?: unknown;
