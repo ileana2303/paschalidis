@@ -57,6 +57,8 @@ import {
     type StockBranchCode,
 } from "@/lib/utils/stock-requests";
 
+const requestBadgeGrid = "grid w-max grid-flow-col auto-cols-[var(--request-badge-width)] gap-1.5";
+
 function TableSkeleton() {
     return (
         <div className="divide-y divide-gray-100 dark:divide-gray-800">
@@ -824,7 +826,7 @@ export default function StockRequestsClient({
                         />
                     ) : (
                         <div className="@container min-h-0 min-w-0 w-full max-w-full flex-1 overflow-auto overscroll-contain">
-                            <table className={`w-full min-w-[1280px] table-fixed divide-y divide-gray-100 text-sm dark:divide-gray-800 ${isStockList ? stockTableLayout.table : ""}`}>
+                            <table className={`w-full min-w-[1280px] divide-y divide-gray-100 text-sm dark:divide-gray-800 ${isStockList ? `table-fixed ${stockTableLayout.table}` : "table-auto [--request-badge-width:4.25rem]"}`}>
                                 <thead className="bg-gray-50 shadow-sm dark:bg-gray-900 [&_th]:sticky [&_th]:top-0 [&_th]:z-20 [&_th]:bg-gray-50 dark:[&_th]:bg-gray-900">
                                     <tr>
                                         <th className="sticky top-0 z-30 left-auto xl:left-0 w-11 px-3 py-3 text-left">
@@ -836,7 +838,7 @@ export default function StockRequestsClient({
                                                 disabled={deletingSelectedRows}
                                             />
                                         </th>
-                                        <th className={`sticky top-0 z-30 left-auto xl:left-11 px-2 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 @md:px-3 xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:xl:border-gray-700 dark:text-gray-400 ${isStockList ? stockTableLayout.code : "w-32 @md:w-48"}`}>
+                                        <th className={`sticky top-0 z-30 left-auto xl:left-11 px-2 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:xl:border-gray-700 dark:text-gray-400 ${isStockList ? `@md:px-3 ${stockTableLayout.code}` : "w-px whitespace-nowrap"}`}>
                                             <div className="flex items-center gap-2">
                                                 <button
                                                     type="button"
@@ -856,15 +858,15 @@ export default function StockRequestsClient({
                                             </div>
                                         </th>
 
-                                        <th className={`py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 ${isStockList ? `px-3 ${stockTableLayout.item}` : "w-60 px-5"}`}>
+                                        <th className={`py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 ${isStockList ? `px-3 ${stockTableLayout.item}` : "px-5"}`}>
                                             Είδος
                                         </th>
 
-                                        <th className={`py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 ${isStockList ? `px-3 ${stockTableLayout.availability}` : "px-4"}`}>
+                                        <th className={`px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 ${isStockList ? stockTableLayout.availability : "w-[calc(4*var(--request-badge-width)+2.625rem)]"}`}>
                                             Διαθεσιμότητα
                                         </th>
 
-                                        <th className={`px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 ${isStockList ? "" : "w-42"}`}>
+                                        <th className={`px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 ${isStockList ? "" : "w-[calc(2*var(--request-badge-width)+1.875rem)]"}`}>
                                             Δεσμεύσεις
                                         </th>
 
@@ -908,8 +910,8 @@ export default function StockRequestsClient({
                                                             }
                                                         />
                                                     </td>
-                                                    <td className="bg-white px-2 py-2 align-middle transition group-hover:bg-gray-50 @md:px-3 xl:sticky xl:left-11 xl:z-10 xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-950 dark:group-hover:bg-gray-900 dark:xl:border-gray-700">
-                                                        <div className="flex min-w-0 items-center gap-2">
+                                                    <td className={`bg-white px-2 py-2 align-middle transition group-hover:bg-gray-50 xl:sticky xl:left-11 xl:z-10 xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-950 dark:group-hover:bg-gray-900 dark:xl:border-gray-700 ${isStockList ? "@md:px-3" : ""}`}>
+                                                        <div className={`flex items-center ${isStockList ? "min-w-0 gap-2" : "w-max gap-1"}`}>
                                                             <button
                                                                 type="button"
                                                                 onClick={() => toggleRowExpanded(row.BASKETID)}
@@ -937,14 +939,14 @@ export default function StockRequestsClient({
                                                         </div>
                                                     </td>
 
-                                                    <td className={`py-4 align-middle ${isStockList ? "px-3 [overflow-wrap:anywhere]" : "px-5"}`}>
+                                                    <td className={`py-4 align-middle [overflow-wrap:anywhere] ${isStockList ? "px-3" : "px-5"}`}>
                                                         <p className="break-words font-medium leading-5 text-gray-900 dark:text-white">
                                                             {row.ITEM_NAME || "—"}
                                                         </p>
                                                     </td>
 
-                                                    <td className={`py-4 align-middle ${isStockList ? "px-3" : "px-4"}`}>
-                                                        <div className={stockTableLayout.availabilityGrid}>
+                                                    <td className="px-3 py-4 align-middle">
+                                                        <div className={isStockList ? stockTableLayout.availabilityGrid : requestBadgeGrid}>
                                                             {orderedStockBranchColumns.map((branchColumn) => {
                                                                 const isSelectedBranch = branchColumn.code === selectedBranchCode;
                                                                 const branchName = resolveBranchName(branchColumn.code);
@@ -997,7 +999,7 @@ export default function StockRequestsClient({
                                                     </td>
 
                                                     <td className="px-3 py-4 align-middle">
-                                                        <div className="grid grid-cols-2 gap-1.5">
+                                                        <div className={isStockList ? "grid grid-cols-2 gap-1.5" : requestBadgeGrid}>
                                                             <div className="min-w-0 rounded-lg bg-gray-50 px-1.5 py-1.5 text-center dark:bg-gray-800/70">
                                                                 <p className="truncate text-[10px] font-medium text-gray-400 dark:text-gray-500">
                                                                     Σε καλάθια
