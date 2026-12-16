@@ -17,6 +17,10 @@ import { useIncrementalVisibleCount } from "@/hooks/use-incremental-visible-coun
 import { useCan } from "@/hooks/usePermissions";
 import { useCallback, useMemo, useState, type RefObject, type UIEvent } from "react";
 
+function normalizeSecondaryCodeFilter(value: unknown) {
+    return String(value ?? "").normalize("NFKC").toLowerCase().replace(/[\s./\p{Pd}]/gu, "");
+}
+
 interface PartsResultsLayoutProps {
     hasCustomer: boolean;
     customer: ICustomerInfo | null;
@@ -198,6 +202,7 @@ export default function PartsResultsContainer({
         statusFilterSelection.size < availableStatusLabels.length;
 
     const filteredItems = useMemo(() => {
+        const secondaryCodeFilter = normalizeSecondaryCodeFilter(normalizedTextFilter);
         const matches = items.filter((item) => {
             const statusLabel = String(item.STATUS_LABEL ?? "").trim();
 
@@ -213,8 +218,14 @@ export default function PartsResultsContainer({
                 return true;
             }
 
+            if (
+                secondaryCodeFilter &&
+                normalizeSecondaryCodeFilter(item.ITEM_CODE2).includes(secondaryCodeFilter)
+            ) {
+                return true;
+            }
+
             return [
-                item.ITEM_CODE,
                 item.ITEM_CODE2,
                 item.ITEM_DESCR,
                 item.MNF_DESCR,
@@ -444,6 +455,7 @@ export default function PartsResultsContainer({
                                     <ResultsFilterInput
                                         value={textFilter}
                                         onChange={onTextFilterChange}
+                                        placeholder="Κωδικός 2, περιγραφή, ομάδα…"
                                     />
 
                                     {availableStatusLabels.length > 0 && (

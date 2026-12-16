@@ -10,7 +10,11 @@ function readRowField(
     }
 
     const match = Object.keys(row).find(
-        (candidate) => candidate.toUpperCase() === key.toUpperCase()
+        (candidate) =>
+            candidate !== key &&
+            candidate.toUpperCase() === key.toUpperCase() &&
+            row[candidate] != null &&
+            String(row[candidate]).trim() !== ""
     );
     if (match) {
         const value = row[match];
@@ -39,6 +43,11 @@ const ITEM_PRICE_FIELDS = [
 export function normalizeSearchItem(row: IItem | Record<string, unknown>): IItem {
     const source = row as Record<string, unknown>;
     const normalized = { ...source } as unknown as IItem;
+
+    const secondaryCode = readRowField(source, "ITEM_CODE2") || readRowField(source, "CODE2");
+    if (secondaryCode) {
+        normalized.ITEM_CODE2 = secondaryCode;
+    }
 
     for (const key of ITEM_PRICE_FIELDS) {
         const value = readRowField(source, key);
