@@ -166,7 +166,8 @@ export default function PartResults({
     } = availability;
     const showRequestCards =
         showRequestCardsBase && !showReducedDetails;
-    const showStockFeedback = showRequestCards && currentBranchCode !== "1006";
+    const showStockRequest = showRequestCards;
+    const isCompanyStockRequest = currentBranchCode === "1006";
     const showBranchStockInHeader =
         canSeeBranchStock && !showReducedDetails;
     const stockSummaryId = useId();
@@ -325,7 +326,7 @@ export default function PartResults({
                 ? "inline-flex max-w-full"
                 : inline
                     ? "hidden @xl:flex"
-                    : `${showStockFeedback ? "px-2.5 pb-1.5 pt-0.5" : "px-2.5 pb-1 @xl:hidden"}`
+                    : `${showStockRequest ? "px-2.5 pb-1.5 pt-0.5" : "px-2.5 pb-1 @xl:hidden"}`
                 }`}
             role={inline ? undefined : "group"}
             aria-label={inline ? undefined : "Απόθεμα ανά κατάστημα"}
@@ -351,7 +352,7 @@ export default function PartResults({
 
     const itemCodeClassName = "min-w-0 max-w-[65%] shrink-0";
     const PartHeader = readOnly && !canExpandDetails ? "div" : "button";
-    const requestCardColumns = showStockFeedback
+    const requestCardColumns = showStockRequest
         ? "xl:grid-cols-[minmax(0,1fr)_26rem] min-[1800px]:grid-cols-[minmax(0,1fr)_32rem]"
         : "xl:grid-cols-[minmax(0,1fr)_16.5rem] min-[1800px]:grid-cols-[minmax(0,1fr)_20.5rem]";
 
@@ -404,7 +405,7 @@ export default function PartResults({
                                 disabled: !canExpandDetails,
                                 "aria-expanded": canExpandDetails ? isExpanded : undefined,
                                 "aria-label": isExpanded ? "Απόκρυψη λεπτομερειών" : "Προβολή λεπτομερειών",
-                                "aria-describedby": !readOnly && !showStockFeedback && showBranchStockInHeader
+                                "aria-describedby": !readOnly && !showStockRequest && showBranchStockInHeader
                                     ? stockSummaryId : undefined,
                             })}
                             className={`group flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-left focus-visible:rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-default ${readOnly ? "flex-[1_1_16rem]" : "min-w-0 flex-1"}`}
@@ -439,7 +440,7 @@ export default function PartResults({
                                         />
                                     )}
 
-                                    {!readOnly && !showStockFeedback && (
+                                    {!readOnly && !showStockRequest && (
                                         <span className="w-full min-w-0 @[44rem]:w-auto @[44rem]:max-w-full">
                                             {renderStockSummary(true)}
                                         </span>
@@ -657,7 +658,8 @@ export default function PartResults({
             {showRequestCards && (
                 <PartStockQuantityContainer
                     mtrl={item.MTRL}
-                    showStockFeedback={showStockFeedback}
+                    showStockRequest={showStockRequest}
+                    isCompanyStockRequest={isCompanyStockRequest}
                     branchCode={currentBranchCode}
                     branchLabel={resolveBranchName(currentBranchCode)}
                     stock={storeStock}

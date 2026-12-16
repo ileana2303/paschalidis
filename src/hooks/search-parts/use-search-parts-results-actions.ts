@@ -310,6 +310,7 @@ export function useSearchPartsResultsActions({
     const handleSubmitStockRequest = useCallback(async (item: IItem) => {
         const mtrlKey = String(item.MTRL);
         const qty = getStoreOrderQuantity(mtrlKey);
+        const isCompanyStockRequest = currentBranchCode === "1006";
 
         if (!hasValidBranch) {
             setStockRequestErrors((prev) => ({
@@ -335,14 +336,21 @@ export function useSearchPartsResultsActions({
                 mtrl: Number(item.MTRL),
                 qty,
                 branch: currentBranchCode,
-                origin: "STORE",
+                origin: isCompanyStockRequest ? "PASCHALIDIS" : "STORE",
+                ...(isCompanyStockRequest && item.SUGGESTED_TRDR
+                    ? { trdr: item.SUGGESTED_TRDR }
+                    : {}),
             });
 
             setStockRequestStatuses((prev) => ({
                 ...prev,
                 [mtrlKey]: "pending",
             }));
-            toast.success("Το αίτημα αποθέματος καταχωρήθηκε.");
+            toast.success(
+                isCompanyStockRequest
+                    ? "Το αίτημα κεντρικού εφοδιασμού καταχωρήθηκε."
+                    : "Το αίτημα αποθέματος καταχωρήθηκε."
+            );
         } catch (error) {
             const message =
                 error instanceof Error

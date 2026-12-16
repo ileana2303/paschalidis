@@ -12,7 +12,8 @@ type EndoRequestCardProps = RequestEndoCardProps;
 
 interface StockRequestProps {
     mtrl: string;
-    showStockFeedback: boolean;
+    showStockRequest: boolean;
+    isCompanyStockRequest?: boolean;
     branchCode: string;
     branchLabel: string;
     stock: number;
@@ -26,7 +27,8 @@ interface StockRequestProps {
 }
 
 export default function StockRequest({
-    showStockFeedback,
+    showStockRequest,
+    isCompanyStockRequest = false,
     branchCode,
     branchLabel,
     stock,
@@ -38,6 +40,24 @@ export default function StockRequest({
     requestError,
     endoRequest,
 }: StockRequestProps) {
+    const requestCardClassName = isCompanyStockRequest
+        ? "border-sky-200 border-t-sky-500 bg-white dark:border-sky-500/30 dark:border-t-sky-400 dark:bg-white/[0.03]"
+        : "border-amber-200 border-t-amber-500 bg-white dark:border-amber-500/30 dark:border-t-amber-400 dark:bg-white/[0.03]";
+    const requestHeaderClassName = isCompanyStockRequest
+        ? "border-sky-100 bg-sky-50/80 dark:border-sky-500/20 dark:bg-sky-500/10"
+        : "border-amber-100 bg-amber-50/80 dark:border-amber-500/20 dark:bg-amber-500/10";
+    const requestTitleClassName = isCompanyStockRequest
+        ? "text-sky-900 dark:text-sky-200"
+        : "text-amber-900 dark:text-amber-200";
+    const requestBodyClassName = isCompanyStockRequest
+        ? "border-sky-100 bg-sky-50/60 dark:border-sky-500/20 dark:bg-sky-500/[0.08]"
+        : "border-amber-100 bg-amber-50/60 dark:border-amber-500/20 dark:bg-amber-500/[0.08]";
+    const requestButtonClassName = isCompanyStockRequest
+        ? "bg-sky-600 hover:bg-sky-700 focus-visible:ring-sky-500/40"
+        : "bg-amber-500 hover:bg-amber-600 focus-visible:ring-amber-500/40";
+    const requestTitle = isCompanyStockRequest
+        ? "Κεντρικός Εφοδιασμός"
+        : "Ανατροφοδοσία";
     const statusClassName =
         requestStatus === "approved"
             ? "bg-green-100 text-green-700 dark:bg-green-500/10 dark:text-green-400"
@@ -57,20 +77,20 @@ export default function StockRequest({
     );
 
     return (
-        <div className={`grid min-w-0 items-stretch gap-2 ${showStockFeedback
+        <div className={`grid min-w-0 items-stretch gap-2 ${showStockRequest
             ? "grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] sm:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)] xl:grid-cols-[9rem_minmax(0,1fr)] min-[1800px]:grid-cols-[11rem_minmax(0,1fr)]"
             : "grid-cols-1"
             }`}>
-            {showStockFeedback && (
-                <section className="flex min-w-0 flex-col overflow-hidden rounded-xl border border-amber-200 border-t-[3px] border-t-amber-500 bg-white shadow-sm dark:border-amber-500/30 dark:border-t-amber-400 dark:bg-white/[0.03]">
-                    <div className="border-b border-amber-100 bg-amber-50/80 px-2 py-1 text-center dark:border-amber-500/20 dark:bg-amber-500/10">
-                        <h3 className="text-[9px] font-bold uppercase tracking-[0.04em] text-amber-900 dark:text-amber-200">
-                            Ανατροφοδοσία
+            {showStockRequest && (
+                <section className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-t-[3px] shadow-sm ${requestCardClassName}`}>
+                    <div className={`border-b px-2 py-1 text-center ${requestHeaderClassName}`}>
+                        <h3 className={`text-[9px] font-bold uppercase tracking-[0.04em] ${requestTitleClassName}`}>
+                            {requestTitle}
                         </h3>
                     </div>
 
                     <div className="flex flex-1 flex-col p-1.5">
-                        <div className="rounded-md border border-amber-100 bg-amber-50/60 p-1 dark:border-amber-500/20 dark:bg-amber-500/[0.08]">
+                        <div className={`rounded-md border p-1 ${requestBodyClassName}`}>
                             <div className="flex min-w-0 items-baseline gap-1.5">
                                 <span
                                     className={`min-w-0 truncate rounded-full px-2 py-0.5 text-[10.5px] font-semibold ${getBranchColor(branchCode)}`}
@@ -98,16 +118,16 @@ export default function StockRequest({
                                     className="flex-1"
                                     placeholder="Ποσ."
                                     compact
-                                    ariaLabel="Ποσότητα αιτήματος ανατροφοδοσίας"
+                                    ariaLabel={`Ποσότητα αιτήματος ${requestTitle.toLocaleLowerCase("el-GR")}`}
                                 />
 
                                 <button
                                     type="button"
                                     onClick={onSubmitRequest}
                                     disabled={isSubmittingRequest || quantity <= 0}
-                                    title="Καταχώρηση αιτήματος ανατροφοδοσίας"
-                                    aria-label="Καταχώρηση αιτήματος ανατροφοδοσίας"
-                                    className="inline-flex size-7 shrink-0 items-center justify-center rounded-md bg-amber-500 text-white shadow-xs transition hover:bg-amber-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500/40 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-300 dark:disabled:bg-gray-800 dark:disabled:text-gray-600"
+                                    title={`Καταχώρηση αιτήματος ${requestTitle.toLocaleLowerCase("el-GR")}`}
+                                    aria-label={`Καταχώρηση αιτήματος ${requestTitle.toLocaleLowerCase("el-GR")}`}
+                                    className={`inline-flex size-7 shrink-0 items-center justify-center rounded-md text-white shadow-xs transition focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-300 dark:disabled:bg-gray-800 dark:disabled:text-gray-600 ${requestButtonClassName}`}
                                 >
                                     {isSubmittingRequest ? (
                                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
