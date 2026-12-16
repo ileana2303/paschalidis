@@ -5,12 +5,14 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { ApexOptions } from "apexcharts";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
 import { useFetchItemForensicsMutation } from "@/hooks/queries/useApiMutations";
+import { formatBranchLabel } from "@/lib/auth/branches";
 import type { IItemForensicsRow } from "@/lib/interface";
 import {
   AlertCircle,
   ChartColumn,
   ChevronDown,
   Loader2,
+  Minus,
   PackageSearch,
   RefreshCw,
   X,
@@ -24,6 +26,7 @@ import { getAthensMonthName } from "@/lib/utils/athens-date";
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
 
 const DAY_OPTIONS = [1, 3, 7, 10] as const;
+const CHART_HEIGHT = 200;
 
 const SALES_HISTORY_FIELDS = [
   { sales: "Y0", monthlyRate: "M0" },
@@ -106,7 +109,7 @@ function ChartCard({
 }) {
   return (
     <section className="overflow-hidden rounded-2xl border border-gray-200 bg-white dark:border-gray-800 dark:bg-white/[0.02]">
-      <header className="flex flex-col gap-3 border-b border-gray-100 px-4 py-3 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <header className="flex flex-col gap-3 border-b border-gray-100 px-4 py-2 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div>
           <h3 className="font-semibold text-gray-900 dark:text-white">{title}</h3>
           <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
@@ -133,7 +136,7 @@ function ItemForensicsContent({
 }) {
   const currentYear = new Date().getFullYear();
   const currentMonth = getAthensMonthName();
-  const branchLabel = branch === "ALL" ? "Εταιρεία" : `Κατάστημα ${branch}`;
+  const branchLabel = branch === "ALL" ? "Εταιρεία" : formatBranchLabel(branch);
 
   const annualOptions = useMemo<ApexOptions>(() => ({
     chart: { fontFamily: "Google Sans, sans-serif", toolbar: { show: false } },
@@ -185,7 +188,7 @@ function ItemForensicsContent({
                 data: [selected.Y4, selected.Y3, selected.Y2, selected.Y1, selected.Y0].map(numberValue),
               }]}
               type="bar"
-              height={270}
+              height={CHART_HEIGHT}
             />
           </div>
         </ChartCard>
@@ -208,41 +211,36 @@ function ItemForensicsContent({
                 },
               ]}
               type="bar"
-              height={270}
+              height={CHART_HEIGHT}
             />
           </div>
         </ChartCard>
       </div>
 
-      <section className="rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.02] sm:p-5">
-        <div className="mb-3">
-          <h3 className="font-semibold text-gray-900 dark:text-white">Απόθεμα · {branchLabel}</h3>
-          <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400">
-            Διαθεσιμότητα, δεσμεύσεις και αναμενόμενες ποσότητες για το επιλεγμένο εύρος.
-          </p>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <div className="rounded-xl bg-gray-50 p-3 dark:bg-gray-900/70">
+      <section className="rounded-2xl border border-gray-200 bg-white px-3 py-2.5 dark:border-gray-800 dark:bg-white/[0.02] sm:px-4">
+        <h3 className="mb-2 text-sm font-semibold text-gray-900 dark:text-white">Απόθεμα · {branchLabel}</h3>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-gray-900/70">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Υπόλοιπο</p>
-            <p className="mt-1 text-lg font-semibold text-gray-800 dark:text-gray-100">
+            <p className="text-base font-semibold tabular-nums text-gray-800 dark:text-gray-100">
               {formatElNumber(selected.YP_BRANCH)}
             </p>
           </div>
-          <div className="rounded-xl bg-gray-50 p-3 dark:bg-gray-900/70">
+          <div className="rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-gray-900/70">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Δεσμευμένα</p>
-            <p className="mt-1 text-lg font-semibold text-gray-800 dark:text-gray-100">
+            <p className="text-base font-semibold tabular-nums text-gray-800 dark:text-gray-100">
               {formatElNumber(selected.RES_BRANCH)}
             </p>
           </div>
-          <div className="rounded-xl bg-gray-50 p-3 dark:bg-gray-900/70">
+          <div className="rounded-lg bg-gray-50 px-2.5 py-1.5 dark:bg-gray-900/70">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-gray-400">Αναμενόμενα</p>
-            <p className="mt-1 text-lg font-semibold text-gray-800 dark:text-gray-100">
+            <p className="text-base font-semibold tabular-nums text-gray-800 dark:text-gray-100">
               {formatElNumber(selected.END_BRANCH)}
             </p>
           </div>
-          <div className="rounded-xl bg-brand-50 p-3 dark:bg-brand-500/10">
+          <div className="rounded-lg bg-brand-50 px-2.5 py-1.5 dark:bg-brand-500/10">
             <p className="text-[10px] font-semibold uppercase tracking-wide text-brand-500 dark:text-brand-300">Ελεύθερα</p>
-            <p className="mt-1 text-lg font-semibold text-brand-700 dark:text-brand-200">
+            <p className="text-base font-semibold tabular-nums text-brand-700 dark:text-brand-200">
               {formatElNumber(selected.FREE_AVAIL)}
             </p>
           </div>
@@ -403,7 +401,15 @@ export default function ItemForensicsDrawer({
   onClose,
 }: ItemForensicsDrawerProps) {
   const [days, setDays] = useState(initialDays);
+  const [minimizedMtrl, setMinimizedMtrl] = useState<string | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreButtonRef = useRef<HTMLButtonElement>(null);
+  const isMinimized = minimizedMtrl === item.MTRL;
+
+  if (minimizedMtrl !== null && !isMinimized) {
+    setMinimizedMtrl(null);
+  }
+
   const {
     data,
     error,
@@ -422,6 +428,8 @@ export default function ItemForensicsDrawer({
   }, [branch, days, item.MTRL, mutate]);
 
   useEffect(() => {
+    if (isMinimized) return;
+
     const previousOverflow = document.body.style.overflow;
     const handleEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
@@ -429,13 +437,17 @@ export default function ItemForensicsDrawer({
 
     document.body.style.overflow = "hidden";
     document.addEventListener("keydown", handleEscape);
-    closeButtonRef.current?.focus();
 
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener("keydown", handleEscape);
     };
-  }, [onClose]);
+  }, [isMinimized, onClose]);
+
+  useEffect(() => {
+    const focusTarget = isMinimized ? restoreButtonRef : closeButtonRef;
+    focusTarget.current?.focus();
+  }, [isMinimized]);
 
   const rows = useMemo(
     () =>
@@ -450,15 +462,45 @@ export default function ItemForensicsDrawer({
   const errorMessage = error instanceof Error ? error.message : "Αποτυχία φόρτωσης ιστορικού πωλήσεων.";
 
   return (
-    <div className="fixed inset-0 z-99999" role="dialog" aria-modal="true" aria-labelledby="forensics-title">
-      <button
-        type="button"
-        className="absolute inset-0 h-full w-full bg-gray-950/35 backdrop-blur-[2px]"
-        onClick={onClose}
-        aria-label="Κλείσιμο ιστορικού πωλήσεων"
-      />
-      <aside className="absolute inset-y-0 right-0 flex w-full flex-col bg-gray-50 shadow-2xl dark:bg-gray-950 sm:w-[96vw] sm:max-w-[1500px]">
-        <header className="shrink-0 border-b border-gray-200 bg-white px-4 py-4 pr-16 dark:border-gray-800 dark:bg-gray-900 sm:px-6 sm:py-5 sm:pr-20">
+    <div
+      className={`fixed inset-0 z-99999 ${isMinimized ? "pointer-events-none" : ""}`}
+      role={isMinimized ? undefined : "dialog"}
+      aria-modal={isMinimized ? undefined : true}
+      aria-labelledby={isMinimized ? undefined : "forensics-title"}
+    >
+      {isMinimized ? (
+        <div className="pointer-events-auto absolute right-4 bottom-4 left-4 flex items-center rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-gray-700 dark:bg-gray-900 sm:left-auto sm:max-w-sm">
+          <button
+            ref={restoreButtonRef}
+            type="button"
+            className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-gray-900 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-white dark:hover:bg-gray-800"
+            onClick={() => setMinimizedMtrl(null)}
+          >
+            <ChartColumn aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-500" />
+            <span className="truncate">Επαναφορά Insights{item.CODE ? ` · ${item.CODE}` : ""}</span>
+          </button>
+          <button
+            type="button"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-400 dark:hover:bg-gray-800"
+            onClick={onClose}
+            aria-label="Κλείσιμο ιστορικού πωλήσεων"
+          >
+            <X aria-hidden="true" className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+        <button
+          type="button"
+          className="absolute inset-0 h-full w-full bg-gray-950/35 backdrop-blur-[2px]"
+          onClick={onClose}
+          aria-label="Κλείσιμο ιστορικού πωλήσεων"
+        />
+      )}
+      <aside
+        inert={isMinimized}
+        className={`absolute inset-y-0 right-0 flex w-full flex-col bg-gray-50 shadow-2xl dark:bg-gray-950 sm:w-[96vw] sm:max-w-[1500px] ${isMinimized ? "invisible" : ""}`}
+      >
+        <header className="shrink-0 border-b border-gray-200 bg-white px-4 py-4 pr-28 dark:border-gray-800 dark:bg-gray-900 sm:px-6 sm:py-5 sm:pr-32">
           <div className="flex items-start gap-3">
             <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 dark:bg-brand-500/15 dark:text-brand-300">
               <ChartColumn className="h-5 w-5" />
@@ -477,6 +519,15 @@ export default function ItemForensicsDrawer({
               </div>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => setMinimizedMtrl(item.MTRL)}
+            className="absolute right-16 top-4 flex h-10 w-10 items-center justify-center rounded-full bg-gray-100 text-gray-500 transition hover:bg-gray-200 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-brand-500 dark:bg-gray-800 dark:text-gray-400 dark:hover:text-white sm:right-18 sm:top-5"
+            aria-label="Ελαχιστοποίηση ιστορικού πωλήσεων"
+            title="Ελαχιστοποίηση"
+          >
+            <Minus aria-hidden="true" className="h-5 w-5" />
+          </button>
           <button
             ref={closeButtonRef}
             type="button"

@@ -27,7 +27,7 @@ import {
     WIDE_SUMMARY_COLUMN_CLASSES,
 } from "@/components/search/search-layout";
 import PartsResultsContainer from "@/components/parts/parts-results-container";
-import type { InsightSectionState } from "@/components/parts/part-insights-modal";
+import type { InsightSectionState } from "@/components/parts/part-insights-drawer";
 import CustomerOrderSummary from "@/components/order-summary/customer-order-summary";
 import { SUMMARY_PANEL_XL_WIDTH_CLASS_NAME } from "@/components/ui/summary-panel/summary-panel";
 import {

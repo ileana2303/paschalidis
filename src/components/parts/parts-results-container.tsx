@@ -9,7 +9,7 @@ import { getBasketItemQty } from "@/lib/utils/basket-helpers";
 import type { IBasketItem, ICustomerInfo, IItem, StockRequestStatus } from "@/lib/interface";
 import type { EndoBranchOption } from "@/components/endo/request-endo-card";
 import PartResults from "@/components/parts/part-card";
-import PartInsightsModal, { type PartInsightsModalProps } from "@/components/parts/part-insights-modal";
+import PartInsightsDrawer, { type PartInsightsDrawerProps } from "@/components/parts/part-insights-drawer";
 import Checkbox from "@/components/template-components/form/input/Checkbox";
 import ResultsFilterInput from "@/components/search/results-filter-input";
 import SearchResultsScrollArea from "@/components/search/search-results-scroll-area";
@@ -96,7 +96,7 @@ interface PartsResultsContainerProps {
     results: PartsResultsStateProps;
     endo: PartsResultsEndoProps;
     basket: PartsResultsBasketProps;
-    insights: Pick<PartInsightsModalProps, "onClose" | "lastOrders" | "competition"> & { item: IItem | null };
+    insights: Pick<PartInsightsDrawerProps, "onClose" | "lastOrders" | "competition"> & { item: IItem | null };
 }
 
 export default function PartsResultsContainer({
@@ -533,14 +533,16 @@ export default function PartsResultsContainer({
     return (
         <>
             {resultsArea}
-            <PartInsightsModal
-                isOpen={insights.item != null && can("statistics")}
-                onClose={insights.onClose}
-                customer={customer}
-                partCard={insights.item ? renderPart(insights.item, true) : null}
-                lastOrders={insights.lastOrders}
-                competition={insights.competition}
-            />
+            {insights.item && can("statistics") && (
+                <PartInsightsDrawer
+                    key={insights.item.MTRL}
+                    onClose={insights.onClose}
+                    customer={customer}
+                    partCard={renderPart(insights.item, true)}
+                    lastOrders={insights.lastOrders}
+                    competition={insights.competition}
+                />
+            )}
         </>
     );
 }

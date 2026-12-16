@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import CustomerGroupBadge from "@/components/customer/customer-group-badge";
 import CopyCodeButton from "@/components/ui/copy-code-button";
 import Badge from "@/components/ui/badge/Badge";
@@ -17,6 +17,7 @@ import {
     ChartColumn,
     ClipboardList,
     Loader2,
+    Minus,
     PackageSearch,
     X,
 } from "@/lib/icons/lucide";
@@ -36,8 +37,7 @@ export interface InsightSectionState<TData> {
     data: TData | null;
 }
 
-export interface PartInsightsModalProps {
-    isOpen: boolean;
+export interface PartInsightsDrawerProps {
     onClose: () => void;
     partCard: ReactNode;
     customer: ICustomerInfo | null;
@@ -345,34 +345,50 @@ function CompetitionTable({ rows }: { rows: CompetitionSaleRow[] }) {
     );
 }
 
-export default function PartInsightsModal({
-    isOpen,
+export default function PartInsightsDrawer({
     onClose,
     partCard,
     customer,
     lastOrders,
     competition,
-}: PartInsightsModalProps) {
+}: PartInsightsDrawerProps) {
+    const [isMinimized, setIsMinimized] = useState(false);
     const drawerRef = useRef<HTMLDialogElement>(null);
+    const contentRef = useRef<HTMLDivElement>(null);
+    const restoreButtonRef = useRef<HTMLButtonElement>(null);
+    const scrollTopRef = useRef(0);
     const titleId = useId();
     const lastOrderRows = sortInsightRows(lastOrders.data?.rows ?? []);
     const competitionRows = sortInsightRows(competition.data?.rows ?? []);
 
     useEffect(() => {
+        if (isMinimized) {
+            restoreButtonRef.current?.focus();
+            return;
+        }
+
         const drawer = drawerRef.current;
-        if (!isOpen || !drawer) return;
+        if (!drawer) return;
 
         const previousOverflow = document.body.style.overflow;
         drawer.showModal();
         document.body.style.overflow = "hidden";
+        if (contentRef.current) {
+            contentRef.current.scrollTop = scrollTopRef.current;
+        }
 
         return () => {
             drawer.close();
             document.body.style.overflow = previousOverflow;
         };
-    }, [isOpen]);
+    }, [isMinimized]);
 
-    return (
+    const minimize = () => {
+        scrollTopRef.current = contentRef.current?.scrollTop ?? 0;
+        setIsMinimized(true);
+    };
+
+    const drawer = (
         <dialog
             ref={drawerRef}
             aria-labelledby={titleId}
@@ -400,17 +416,28 @@ export default function PartInsightsModal({
                         {customer && <CustomerGroupBadge customer={customer} className="max-w-full" />}
                     </div>
                 </div>
-                <button
-                    type="button"
-                    onClick={onClose}
-                    aria-label="Κλείσιμο ιστορικού και ανταγωνισμού"
-                    className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-brand-500 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
-                >
-                    <X className="h-5 w-5" aria-hidden="true" />
-                </button>
+                <div className="flex shrink-0 gap-2">
+                    <button
+                        type="button"
+                        onClick={minimize}
+                        aria-label="Ελαχιστοποίηση ιστορικού και ανταγωνισμού"
+                        title="Ελαχιστοποίηση"
+                        className="grid h-9 w-9 place-items-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-brand-500 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                    >
+                        <Minus className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        aria-label="Κλείσιμο ιστορικού και ανταγωνισμού"
+                        className="grid h-9 w-9 place-items-center rounded-full bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-800 focus-visible:outline-2 focus-visible:outline-brand-500 dark:bg-gray-800 dark:text-gray-300 dark:hover:bg-gray-700"
+                    >
+                        <X className="h-5 w-5" aria-hidden="true" />
+                    </button>
+                </div>
             </header>
 
-            <div className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
+            <div ref={contentRef} className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6">
                 {partCard}
 
                 <div className="mt-6 grid min-w-0 items-start gap-6 @min-[81rem]:grid-cols-2">
@@ -450,5 +477,32 @@ export default function PartInsightsModal({
                 </div>
             </div>
         </dialog>
+    );
+
+    return (
+        <>
+            {drawer}
+            {isMinimized && (
+                <div className="fixed right-4 bottom-4 left-4 z-99999 flex items-center rounded-xl border border-gray-200 bg-white p-1 shadow-xl dark:border-gray-700 dark:bg-gray-900 sm:left-auto sm:max-w-sm">
+                    <button
+                        ref={restoreButtonRef}
+                        type="button"
+                        className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-semibold text-gray-900 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-white dark:hover:bg-gray-800"
+                        onClick={() => setIsMinimized(false)}
+                    >
+                        <ChartColumn aria-hidden="true" className="h-4 w-4 shrink-0 text-brand-500" />
+                        <span>Επαναφορά · Ιστορικό &amp; Ανταγωνισμός</span>
+                    </button>
+                    <button
+                        type="button"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-gray-500 hover:bg-gray-100 focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-gray-400 dark:hover:bg-gray-800"
+                        onClick={onClose}
+                        aria-label="Κλείσιμο ιστορικού και ανταγωνισμού"
+                    >
+                        <X aria-hidden="true" className="h-4 w-4" />
+                    </button>
+                </div>
+            )}
+        </>
     );
 }
