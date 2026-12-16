@@ -10,11 +10,13 @@ import type { IBasketItem, ICustomerInfo, IItem, StockRequestStatus } from "@/li
 import type { EndoBranchOption } from "@/components/endo/request-endo-card";
 import PartResults from "@/components/parts/part-card";
 import PartInsightsDrawer, { type PartInsightsDrawerProps } from "@/components/parts/part-insights-drawer";
+import ItemForensicsDrawer from "@/components/stock/item-forensics-drawer";
 import Checkbox from "@/components/template-components/form/input/Checkbox";
 import ResultsFilterInput from "@/components/search/results-filter-input";
 import SearchResultsScrollArea from "@/components/search/search-results-scroll-area";
 import { useIncrementalVisibleCount } from "@/hooks/use-incremental-visible-count";
 import { useCan } from "@/hooks/usePermissions";
+import { ANATROF_SUPPLYING_BRANCH } from "@/lib/orders/anatrof/anatrof-constants";
 import { useCallback, useMemo, useState, type RefObject, type UIEvent } from "react";
 
 function normalizeSecondaryCodeFilter(value: unknown) {
@@ -168,6 +170,11 @@ export default function PartsResultsContainer({
     } = basket;
 
     const [statusFilterSelection, setStatusFilterSelection] = useState<Set<string> | null>(null);
+    const [forensicsItem, setForensicsItem] = useState<IItem | null>(null);
+    const closeForensicsDrawer = useCallback(() => setForensicsItem(null), []);
+    const forensicsBranch = currentBranchCode === String(ANATROF_SUPPLYING_BRANCH)
+        ? "ALL"
+        : currentBranchCode;
 
     const availableStatusLabels = useMemo(() => {
         const labels = new Set<string>();
@@ -381,6 +388,7 @@ export default function PartsResultsContainer({
                 }
                 onSubmitStockRequest={() => onSubmitStockRequest(item)}
                 onOpenInsights={() => onOpenPartInsights(item)}
+                onOpenForensics={() => setForensicsItem(item)}
                 formatPrice={formatPrice}
                 endoRequest={{
                     branches: endoBranches,
@@ -533,6 +541,19 @@ export default function PartsResultsContainer({
     return (
         <>
             {resultsArea}
+            {forensicsItem && forensicsBranch && can("statistics") && (
+                <ItemForensicsDrawer
+                    key={`${forensicsItem.MTRL}-${forensicsBranch}`}
+                    item={{
+                        MTRL: forensicsItem.MTRL,
+                        CODE: forensicsItem.ITEM_CODE,
+                        NAME: forensicsItem.ITEM_DESCR,
+                    }}
+                    days={1}
+                    branch={forensicsBranch}
+                    onClose={closeForensicsDrawer}
+                />
+            )}
             {insights.item && can("statistics") && (
                 <PartInsightsDrawer
                     key={insights.item.MTRL}

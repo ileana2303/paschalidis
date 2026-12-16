@@ -107,6 +107,7 @@ interface PartResultsProps {
     onStoreOrderQuantityChange: (nextQuantity: number) => void;
     onSubmitStockRequest: () => void;
     onOpenInsights: () => void;
+    onOpenForensics: () => void;
     formatPrice: (price: number | string | null | undefined) => string;
     endoRequest: PartEndoRequestProps;
 }
@@ -141,6 +142,7 @@ export default function PartResults({
     onStoreOrderQuantityChange,
     onSubmitStockRequest,
     onOpenInsights,
+    onOpenForensics,
     formatPrice,
     endoRequest,
 }: PartResultsProps) {
@@ -666,6 +668,7 @@ export default function PartResults({
                     quantity={storeOrderQty}
                     onQuantityChange={onStoreOrderQuantityChange}
                     onSubmitRequest={onSubmitStockRequest}
+                    onOpenForensics={canSeeStatistics && currentBranchCode ? onOpenForensics : undefined}
                     requestStatus={stockRequestStatus}
                     isSubmittingRequest={isSubmittingStockRequest}
                     requestError={stockRequestError}

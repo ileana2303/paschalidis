@@ -2,6 +2,7 @@ import QuantitySelect from "@/components/ui/quantity-select";
 import RequestEndoCard from "@/components/endo/request-endo-card";
 import type { RequestEndoCardProps } from "@/components/endo/request-endo-card";
 import {
+    ChartColumn,
     Loader2,
     Send,
 } from "@/lib/icons/lucide";
@@ -20,6 +21,7 @@ interface StockRequestProps {
     quantity: number;
     onQuantityChange: (nextQuantity: number) => void;
     onSubmitRequest: () => void;
+    onOpenForensics?: () => void;
     requestStatus: StockRequestStatus | null;
     isSubmittingRequest: boolean;
     requestError: string;
@@ -35,6 +37,7 @@ export default function StockRequest({
     quantity,
     onQuantityChange,
     onSubmitRequest,
+    onOpenForensics,
     requestStatus,
     isSubmittingRequest,
     requestError,
@@ -101,6 +104,17 @@ export default function StockRequest({
                                 <span className="shrink-0 text-sm font-bold tabular-nums text-gray-800 dark:text-white/90">
                                     {stock}
                                 </span>
+                                {onOpenForensics && (
+                                    <button
+                                        type="button"
+                                        onClick={onOpenForensics}
+                                        aria-label="Προβολή ιστορικού πωλήσεων"
+                                        title="Προβολή ιστορικού πωλήσεων"
+                                        className={`ml-auto inline-flex size-5 shrink-0 items-center justify-center self-center rounded transition hover:bg-black/5 focus-visible:outline-2 focus-visible:outline-current dark:hover:bg-white/10 ${requestTitleClassName}`}
+                                    >
+                                        <ChartColumn aria-hidden="true" className="size-3.5" />
+                                    </button>
+                                )}
                             </div>
 
                             {requestStatus && (
