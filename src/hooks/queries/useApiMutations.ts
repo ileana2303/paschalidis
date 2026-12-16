@@ -74,7 +74,7 @@ import {
 import type { PartInsightsRoutePayload } from "@/lib/part-insights";
 export const useSearchCustomersMutation = () =>
     useMutation({
-        mutationFn: (search: string) => searchCustomers(search),
+        mutationFn: searchCustomers,
     });
 
 export const useCreateRetailCustomerMutation = () =>

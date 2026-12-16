@@ -1,6 +1,6 @@
 "use client";
 
-import type { KeyboardEvent, RefObject } from "react";
+import type { ComponentProps, KeyboardEvent, ReactNode, RefObject } from "react";
 import { Search, X } from "@/lib/icons/lucide";
 
 interface SearchBarProps {
@@ -11,6 +11,9 @@ interface SearchBarProps {
     onClear: () => void;
     loading?: boolean;
     inputRef?: RefObject<HTMLInputElement | null>;
+    inputMode?: ComponentProps<"input">["inputMode"];
+    inputAriaLabel?: string;
+    leadingControl?: ReactNode;
     containerClassName?: string;
     inputClassName?: string;
     searchButtonClassName?: string;
@@ -33,6 +36,9 @@ export default function SearchBar({
     onClear,
     loading = false,
     inputRef,
+    inputMode,
+    inputAriaLabel,
+    leadingControl,
     containerClassName = "",
     inputClassName = "",
     searchButtonClassName = "",
@@ -68,10 +74,13 @@ export default function SearchBar({
 
     return (
         <div className={containerClasses}>
+            {leadingControl}
             <div className="relative min-w-0 flex-1">
                 <input
                     ref={inputRef}
                     type="text"
+                    inputMode={inputMode}
+                    aria-label={inputAriaLabel}
                     value={value}
                     onChange={(event) => onChange(event.target.value)}
                     onFocus={() => {

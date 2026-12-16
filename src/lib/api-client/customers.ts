@@ -4,6 +4,7 @@ import {
     ApiResponse,
     CustomerByTrdrResponse,
     CustomerByTrdrRoutePayload,
+    CustomerSearchPayload,
     CreateRetailCustomerPayload,
     CreateRetailCustomerResponse,
 } from "@/lib/interface";
@@ -14,11 +15,11 @@ import {
 import { httpClient } from "@/lib/http/client";
 
 export async function searchCustomers(
-    search: string
+    search: string | CustomerSearchPayload
 ): Promise<ApiResponse<ICustomerInfo>> {
     const { data } = await httpClient.post<ApiResponse<ICustomerInfo>>(
         "/api/customers/search",
-        { search }
+        typeof search === "string" ? { search } : search
     );
 
     if (!data?.success) {

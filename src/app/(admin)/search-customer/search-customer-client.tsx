@@ -10,11 +10,18 @@ import { SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS } from "@/components/search/sear
 import CustomerResults from "@/components/customer/customer-results";
 import { useSearchCustomersMutation } from "@/hooks/queries/useApiMutations";
 import CreateRetailCustomerModal from "@/components/customer/create-retail-customer-modal";
-import { ArrowRight, Plus } from "@/lib/icons/lucide";
-import type { ICustomerInfo } from "@/lib/interface";
+import { ArrowRight, ChevronDown, Plus } from "@/lib/icons/lucide";
+import type { CustomerSearchMode, ICustomerInfo } from "@/lib/interface";
 import { getSearchPartsHref } from "@/lib/utils/search-parts-navigation";
 
+const SEARCH_MODES = {
+    general: { label: "Γενική αναζήτηση", placeholder: "Όνομα πελάτη, τηλέφωνο, email, ΑΦΜ…" },
+    code: { label: "Κωδικός πελάτη", placeholder: "Π.χ. 004218" },
+    afm: { label: "ΑΦΜ", placeholder: "Π.χ. 012345678" },
+} satisfies Record<CustomerSearchMode, { label: string; placeholder: string }>;
+
 export default function SearchCustomerClient() {
+    const [mode, setMode] = useState<CustomerSearchMode>("general");
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
     const [isCreateRetailOpen, setIsCreateRetailOpen] = useState(false);
@@ -29,6 +36,7 @@ export default function SearchCustomerClient() {
     const router = useRouter();
     const part = useSearchParams().get("part") ?? "";
     const searchInputRef = useRef<HTMLInputElement>(null);
+    const latestRequest = useRef(0);
     const searchCustomersMutation = useSearchCustomersMutation();
 
     const handleSelectCustomer = (customer: ICustomerInfo) => {
@@ -38,32 +46,47 @@ export default function SearchCustomerClient() {
 
     useLayoutEffect(() => {
         clearSearchState();
-        return clearSearchState;
+        return () => {
+            latestRequest.current += 1;
+            clearSearchState();
+        };
     }, [clearSearchState]);
 
     useEffect(() => {
         searchInputRef.current?.focus();
     }, []);
 
+    const resetResults = () => {
+        latestRequest.current += 1;
+        setCustomerResults([]);
+        setSearchAttempted(false);
+        setErrorMessage("");
+        setLoading(false);
+    };
+
     const handleSearch = async () => {
         const trimmedSearch = search.trim();
 
         if (!trimmedSearch) return;
 
+        const request = ++latestRequest.current;
         setErrorMessage("");
+        setCustomerResults([]);
         setSearchValue(trimmedSearch);
         setSearchAttempted(true);
         setLoading(true);
 
         try {
-            const data = await searchCustomersMutation.mutateAsync(trimmedSearch);
+            const data = await searchCustomersMutation.mutateAsync({ search: trimmedSearch, mode });
 
+            if (request !== latestRequest.current) return;
             if (data.success) {
                 setCustomerResults(data.rows);
             } else {
                 setCustomerResults([]);
             }
         } catch (error) {
+            if (request !== latestRequest.current) return;
             setCustomerResults([]);
             setErrorMessage(
                 error instanceof Error
@@ -72,7 +95,7 @@ export default function SearchCustomerClient() {
             );
             console.error(error);
         } finally {
-            setLoading(false);
+            if (request === latestRequest.current) setLoading(false);
         }
     };
 
@@ -92,10 +115,37 @@ export default function SearchCustomerClient() {
                             value={search}
                             onChange={setSearchValue}
                             onSearch={handleSearch}
-                            onClear={clearSearchState}
-                            placeholder="Όνομα, ΑΦΜ, email..."
+                            onClear={() => {
+                                resetResults();
+                                setSearchValue("");
+                                searchInputRef.current?.focus();
+                            }}
+                            placeholder={SEARCH_MODES[mode].placeholder}
+                            inputAriaLabel={SEARCH_MODES[mode].label}
+                            inputMode={mode === "afm" ? "numeric" : "search"}
+                            clearOnFocus={false}
                             loading={loading}
-                            containerClassName="mt-6"
+                            containerClassName="mt-6 flex-wrap sm:flex-nowrap"
+                            leadingControl={
+                                <div className="flex w-full shrink-0 sm:w-auto">
+                                    <div className="relative">
+                                        <select
+                                            aria-label="Τύπος αναζήτησης πελάτη"
+                                            value={mode}
+                                            onChange={(event) => {
+                                                setMode(event.target.value as CustomerSearchMode);
+                                                resetResults();
+                                            }}
+                                            className="h-11 appearance-none rounded-full border border-gray-300 bg-gray-50 py-2 pl-4 pr-9 text-sm text-gray-800 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-200/40 dark:border-brand-500/20 dark:bg-gray-900 dark:text-white"
+                                        >
+                                            {Object.entries(SEARCH_MODES).map(([value, option]) => (
+                                                <option key={value} value={value}>{option.label}</option>
+                                            ))}
+                                        </select>
+                                        <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-gray-500 dark:text-gray-400" />
+                                    </div>
+                                </div>
+                            }
                         />
                         <button
                             type="button"
@@ -135,9 +185,11 @@ export default function SearchCustomerClient() {
                             onSelectCustomer={handleSelectCustomer}
                         />
 
-                        {hasSearched && !loading && customers.length === 0 && (
-                            <p className="mt-6 text-center text-sm text-gray-400">
-                                Δεν βρέθηκαν πελάτες
+                        {hasSearched && !loading && !errorMessage && customers.length === 0 && (
+                            <p role="status" className="mt-6 text-center text-sm text-gray-400">
+                                {mode === "general"
+                                    ? "Δεν βρέθηκαν πελάτες"
+                                    : `Δεν βρέθηκε ακριβής αντιστοίχιση στο πεδίο «${SEARCH_MODES[mode].label}».`}
                             </p>
                         )}
                     </div>

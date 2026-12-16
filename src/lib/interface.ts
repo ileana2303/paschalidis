@@ -39,6 +39,13 @@ export interface ICustomerInfo {
     IS_RETAIL_CUSTOMER?: boolean;
 }
 
+export type CustomerSearchMode = "general" | "code" | "afm";
+
+export interface CustomerSearchPayload {
+    search: string;
+    mode?: CustomerSearchMode;
+}
+
 export interface CreateRetailCustomerPayload {
     branch: string;
     name: string;

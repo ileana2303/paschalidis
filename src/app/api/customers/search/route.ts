@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/lib/auth/require-session";
+import { normalizeCustomerRow } from "@/lib/customers/normalize-customer-row";
+import type { ApiResponse, ICustomerInfo } from "@/lib/interface";
 import {
     getSoftOneClientID,
     parseJsonWithEncodingFallback,
@@ -11,13 +13,20 @@ export async function POST(req: NextRequest) {
         const session = await requireSession(req, { errorBody: { totalcount: 0, rows: [] } });
         if (session instanceof NextResponse) return session;
 
-        const { search } = await req.json();
+        const { search, mode = "general" } = await req.json();
         const normalizedSearch = typeof search === "string" ? search.trim() : "";
         const clientID = getSoftOneClientID();
 
         if (!normalizedSearch) {
             return NextResponse.json(
                 { success: false, message: 'Απαιτείται όρος αναζήτησης.', totalcount: 0, rows: [] },
+                { status: 400 }
+            );
+        }
+
+        if (mode !== "general" && mode !== "code" && mode !== "afm") {
+            return NextResponse.json(
+                { success: false, message: "Μη έγκυρος τύπος αναζήτησης.", totalcount: 0, rows: [] },
                 { status: 400 }
             );
         }
@@ -61,7 +70,20 @@ export async function POST(req: NextRequest) {
             return NextResponse.json(data, { status: 502 });
         }
 
-        return NextResponse.json(data);
+        if (mode === "general") {
+            return NextResponse.json(data);
+        }
+
+        // BCUSTOMERS provides candidates through SEA. The selected field alone
+        // decides which rows qualify for an exact search.
+        const result = data as ApiResponse<ICustomerInfo>;
+        const field = mode === "code" ? "CODE" : "AFM";
+        const term = normalizedSearch.toUpperCase();
+        const rows = (Array.isArray(result?.rows) ? result.rows : [])
+            .map(normalizeCustomerRow)
+            .filter((row) => row[field].toUpperCase() === term);
+
+        return NextResponse.json({ ...result, rows, totalcount: rows.length });
     } catch (error) {
         console.error("[customers/search] Server error", error);
 
