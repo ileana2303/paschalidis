@@ -213,14 +213,18 @@ export default function PartsResultsContainer({
                 return true;
             }
 
-            const itemCode = String(item.ITEM_CODE ?? "").toLowerCase();
-            const itemDescr = String(item.ITEM_DESCR ?? "").toLowerCase();
-            const manufacturerDescr = String(item.MNF_DESCR ?? "").toLowerCase();
-
-            return (
-                itemCode.includes(normalizedTextFilter) ||
-                itemDescr.includes(normalizedTextFilter) ||
-                manufacturerDescr.includes(normalizedTextFilter)
+            return [
+                item.ITEM_CODE,
+                item.ITEM_CODE2,
+                item.ITEM_DESCR,
+                item.MNF_DESCR,
+                item.GROUP_NAME,
+                item.SUFIX_NAME,
+                item.ZGROUP_CODE,
+                item.ZB2B_CODE,
+                item.SUFIX_SUPPLIER,
+            ].some((value) =>
+                String(value ?? "").toLowerCase().includes(normalizedTextFilter)
             );
         });
         if (currentBranchCode) {
