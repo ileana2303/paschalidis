@@ -184,7 +184,7 @@ export function useSearchPartsBasketController({
                 setBasket(nextBasket);
                 const eligibleIds = getOrderableBasketItems(nextBasket.items, currentBranchCode).map(getBasketItemId);
                 setSelectedItems((previous) => new Set(
-                    preserveSelection ? eligibleIds.filter((id) => previous.has(id)) : eligibleIds
+                    preserveSelection ? eligibleIds.filter((id) => previous.has(id)) : []
                 ));
                 return nextBasket;
             } catch (error) {

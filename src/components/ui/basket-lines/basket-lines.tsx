@@ -93,7 +93,7 @@ export default function BasketLines({
     const orderableItems = getOrderableBasketItems(items);
     const selectedBasketItems = selectedItems != null
         ? orderableItems.filter((item) => selectedItems.has(getBasketItemId(item)))
-        : orderableItems;
+        : [];
 
     const canToggleAllBasketItems =
         selectedItems != null && onToggleItem != null && orderableItems.length > 0;
@@ -198,7 +198,7 @@ export default function BasketLines({
                     {items.map((item) => {
                         const itemId = getBasketItemId(item);
                         const orderIssue = getBasketItemOrderIssue(item);
-                        const selected = !orderIssue && (selectedItems?.has(itemId) ?? true);
+                        const selected = !orderIssue && (selectedItems?.has(itemId) ?? false);
                         const isRemoving = removingItems?.has(itemId) ?? false;
                         const showRowConfirmation = pendingRemoval != null &&
                             "itemId" in pendingRemoval && pendingRemoval.itemId === itemId &&

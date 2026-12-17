@@ -190,9 +190,7 @@ export default function EndoPartsClient() {
             );
 
             setBasketItems(nextBasketItems);
-            setSelectedBasketItemIds(
-                new Set(nextBasketItems.map((item) => item.uid))
-            );
+            setSelectedBasketItemIds(new Set());
 
             if (String(data.message ?? "").trim()) {
                 setBasketError(String(data.message).trim());
@@ -665,9 +663,6 @@ export default function EndoPartsClient() {
             };
 
             setBasketItems((prev) => [...prev, nextBasketItem]);
-            setSelectedBasketItemIds((prev) =>
-                new Set(prev).add(nextBasketItem.uid)
-            );
             setRequestedQty(item.MTRL, sourceBranchCode, 0);
             showBasketSuccess(
                 response.message ?? "Η γραμμή προστέθηκε στο καλάθι ενδοδιακίνησης"

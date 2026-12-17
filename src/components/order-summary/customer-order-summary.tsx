@@ -166,7 +166,7 @@ export default function CustomerOrderSummary({
     const basketItems = basket?.items ?? [];
     const sortedBasketItems = useMemo(() => sortBasketItemsByNewest(basket?.items), [basket?.items]);
     const selectedBasketItems = getOrderableBasketItems(basketItems)
-        .filter((item) => selectedItems == null || selectedItems.has(getBasketItemId(item)));
+        .filter((item) => selectedItems != null && selectedItems.has(getBasketItemId(item)));
     const summaryTotal =
         selectedItems == null && selectedTotal != null
             ? selectedTotal

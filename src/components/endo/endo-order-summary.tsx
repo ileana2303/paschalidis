@@ -94,11 +94,8 @@ export default function EndoOrderSummary({
     fitContentWhenStacked = false,
     wideLayoutBreakpoint = "xl",
 }: EndoOrderSummaryProps) {
-    const selectedSet = selectedItems ?? new Set(basketItems.map((item) => item.uid));
-    const selectedBasketItems =
-        selectedItems != null
-            ? basketItems.filter((item) => selectedSet.has(item.uid))
-            : basketItems;
+    const selectedSet = selectedItems ?? new Set<string>();
+    const selectedBasketItems = basketItems.filter((item) => selectedSet.has(item.uid));
     const totalQty = selectedBasketItems.reduce((sum, item) => sum + item.qty, 0);
     const sendDisabled = sendingOrder || selectedBasketItems.length === 0;
     const canToggleItems = selectedItems != null && onToggleItem != null;

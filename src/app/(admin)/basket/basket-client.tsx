@@ -187,7 +187,7 @@ export default function BasketClient() {
                     const nextItemIds = getOrderableBasketItems(nextBasket.items, stockBranch).map(getBasketItemId);
 
                     if (!preserveSelection) {
-                        return new Set(nextItemIds);
+                        return new Set();
                     }
 
                     const availableIds = new Set(nextItemIds);
