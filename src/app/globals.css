@@ -258,6 +258,50 @@
   @apply !stroke-gray-100 dark:!stroke-gray-800;
 }
 
+.sales-period-day-picker.rdp-root {
+  --rdp-accent-color: var(--color-brand-500);
+  --rdp-accent-background-color: var(--color-brand-50);
+  --rdp-day-height: 2.25rem;
+  --rdp-day-width: 2.25rem;
+  --rdp-day_button-height: 2rem;
+  --rdp-day_button-width: 2rem;
+  --rdp-day_button-border-radius: 0.5rem;
+  --rdp-today-color: var(--color-brand-600);
+  --rdp-nav_button-height: 2rem;
+  --rdp-nav_button-width: 2rem;
+  width: 100%;
+  font-size: 0.875rem;
+}
+
+.dark .sales-period-day-picker.rdp-root {
+  --rdp-accent-background-color: color-mix(
+    in srgb,
+    var(--color-brand-500) 18%,
+    transparent
+  );
+}
+
+.sales-period-day-picker .rdp-dropdowns {
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.sales-period-day-picker .rdp-dropdown {
+  @apply rounded-lg border border-gray-200 bg-white px-2 py-1 text-gray-800 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-100;
+}
+
+.sales-period-day-picker .rdp-weekday {
+  @apply text-[11px] font-semibold uppercase tracking-wide text-gray-400;
+}
+
+.sales-period-day-picker .rdp-day_button:hover:not([disabled]) {
+  @apply bg-gray-100 dark:bg-gray-800;
+}
+
+.sales-period-day-picker .rdp-selected .rdp-day_button {
+  @apply bg-brand-500 font-semibold text-white hover:bg-brand-600;
+}
+
 .flatpickr-wrapper {
   @apply w-full;
 }

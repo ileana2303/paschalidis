@@ -12,6 +12,7 @@ import {
   Truck,
   X,
 } from "@/lib/icons/lucide";
+import HoverTooltip from "@/components/ui/hover-tooltip";
 import type { ISupplierRow } from "@/lib/interface";
 import { getSuffixSaveOutcome } from "@/lib/suffix-management/save-result";
 
@@ -79,6 +80,17 @@ export default function SuggestedSupplierCell({
     [persistedSupplier, value]
   );
   const trimmedQuery = query.trim();
+  const displayTooltip = useMemo(() => {
+    const name = normalize(value.name) || "—";
+    const trdr = normalize(value.trdr) || "—";
+    const code = normalize(value.code) || "—";
+
+    if (!normalize(value.name) && !normalize(value.trdr) && !normalize(value.code)) {
+      return undefined;
+    }
+
+    return `${name}\nTRDR ${trdr} · Κωδ. ${code}`;
+  }, [value.code, value.name, value.trdr]);
 
   useEffect(() => {
     if (!editing || trimmedQuery.length < 3) {
@@ -197,28 +209,30 @@ export default function SuggestedSupplierCell({
 
   return (
     <div className="relative min-w-0">
-      <div
-        className="min-w-0 rounded-lg border border-brand-100 bg-brand-50/60 px-2.5 py-2 dark:border-brand-500/20 dark:bg-brand-500/10"
-        title={value.name || undefined}
-      >
+      <div className="min-w-0 rounded-lg border border-brand-100 bg-brand-50/60 px-2.5 py-2 dark:border-brand-500/20 dark:bg-brand-500/10">
         <div className="flex min-w-0 items-start gap-2">
-          <Truck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500 dark:text-brand-300" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-xs font-semibold text-gray-900 dark:text-white">
-              {value.name || "—"}
-            </p>
-            <p className="mt-1 truncate text-[10px] tabular-nums text-gray-500 dark:text-gray-400">
-              TRDR{" "}
-              <strong className="font-semibold text-gray-700 dark:text-gray-200">
-                {value.trdr || "—"}
-              </strong>
-              <span className="px-1 text-brand-300 dark:text-brand-500">·</span>
-              Κωδ.{" "}
-              <strong className="font-semibold text-gray-700 dark:text-gray-200">
-                {value.code || "—"}
-              </strong>
-            </p>
-          </div>
+          <HoverTooltip
+            content={displayTooltip}
+            className="flex min-w-0 flex-1 items-start gap-2"
+          >
+            <Truck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-500 dark:text-brand-300" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-xs font-semibold text-gray-900 dark:text-white">
+                {value.name || "—"}
+              </p>
+              <p className="mt-1 truncate text-[10px] tabular-nums text-gray-500 dark:text-gray-400">
+                TRDR{" "}
+                <strong className="font-semibold text-gray-700 dark:text-gray-200">
+                  {value.trdr || "—"}
+                </strong>
+                <span className="px-1 text-brand-300 dark:text-brand-500">·</span>
+                Κωδ.{" "}
+                <strong className="font-semibold text-gray-700 dark:text-gray-200">
+                  {value.code || "—"}
+                </strong>
+              </p>
+            </div>
+          </HoverTooltip>
           <button
             type="button"
             onClick={handleToggleEditing}

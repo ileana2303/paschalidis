@@ -22,10 +22,10 @@ import {
   parseSoftOneNumber,
 } from "@/lib/utils/number";
 import { getAthensMonthName } from "@/lib/utils/athens-date";
+import { SALES_PERIOD_DAY_OPTIONS } from "@/lib/utils/stock-feedback";
 
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
 
-const DAY_OPTIONS = [1, 3, 7, 10] as const;
 const CHART_HEIGHT = 200;
 
 const SALES_HISTORY_FIELDS = [
@@ -549,7 +549,7 @@ export default function ItemForensicsDrawer({
                   onChange={(event) => setDays(Number(event.currentTarget.value))}
                   className="w-full cursor-pointer appearance-none rounded-md border border-brand-200 bg-white py-1.5 pl-2 pr-7 text-sm font-semibold outline-none focus-visible:border-brand-500 dark:border-brand-500/40 dark:bg-gray-900 dark:focus-visible:border-brand-400"
                 >
-                  {DAY_OPTIONS.map((option) => (
+                  {SALES_PERIOD_DAY_OPTIONS.map((option) => (
                     <option key={option} value={option}>
                       {option === 1 ? "1 ημέρα" : `${option} ημέρες`}
                     </option>

@@ -1,5 +1,6 @@
 import "./globals.css";
 import "flatpickr/dist/flatpickr.css";
+import "react-day-picker/style.css";
 import type { Metadata, Viewport } from "next";
 import { SidebarProvider } from "@/context/SidebarContext";
 import { ThemeProvider } from "@/context/ThemeContext";

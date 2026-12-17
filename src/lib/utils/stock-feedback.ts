@@ -1,6 +1,9 @@
 import type { IStockRequestListRow, StockRequestStatus } from "@/lib/interface";
 import { formatElNumber, parseSoftOneNumber } from "@/lib/utils/number";
 
+/** Shared presets for sales lookback (stock-feedback, company-stock, forensics). */
+export const SALES_PERIOD_DAY_OPTIONS = [1, 3, 7, 10] as const;
+
 export function formatDaysLabel(days: number) {
     if (days === 0) return "Σήμερα";
     if (days === 1) return "1 ημέρα πριν";

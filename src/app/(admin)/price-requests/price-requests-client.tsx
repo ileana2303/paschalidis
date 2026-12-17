@@ -453,7 +453,7 @@ export default function PriceRequestsClient() {
                             onRefresh={() => void loadRows()}
                             isRefreshing={loading}
                             refreshDisabled={loading || Boolean(updatingId)}
-                            placeholder="Αναζήτηση με BASKETID, πελάτη..."
+                            placeholder="BASKETID, πελάτης..."
                         />
                     )}
                 />

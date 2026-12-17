@@ -1,6 +1,7 @@
 "use client";
 
 import type { ComponentProps } from "react";
+import DataTablePeriodPicker from "@/components/ui/data-table/data-table-period-picker";
 import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
 
 type SearchBarProps = ComponentProps<typeof DataTableSearchBar>;
@@ -13,6 +14,8 @@ type DataTablePeriodSearchToolbarProps = {
   formatDayLabel: (days: number) => string;
   onDaysChange: (days: number) => void;
   periodDisabled?: boolean;
+  /** When true, period control is a menu with presets plus an inline calendar. */
+  periodWithCalendar?: boolean;
   searchBarProps: SearchBarProps;
 };
 
@@ -29,28 +32,43 @@ export default function DataTablePeriodSearchToolbar({
   formatDayLabel,
   onDaysChange,
   periodDisabled = false,
+  periodWithCalendar = false,
   searchBarProps,
 }: DataTablePeriodSearchToolbarProps) {
+  const periodControl = periodWithCalendar ? (
+    <DataTablePeriodPicker
+      days={days}
+      dayOptions={dayOptions}
+      formatDayLabel={formatDayLabel}
+      onDaysChange={onDaysChange}
+      disabled={periodDisabled}
+      ariaLabel={periodAriaLabel}
+      selectClassName={periodSelectClass}
+    />
+  ) : (
+    <select
+      value={days}
+      onChange={(event) => onDaysChange(Number(event.target.value))}
+      disabled={periodDisabled}
+      aria-label={periodAriaLabel}
+      className={periodSelectClass}
+    >
+      {dayOptions.map((option) => (
+        <option key={option} value={option}>
+          {formatDayLabel(option)}
+        </option>
+      ))}
+    </select>
+  );
+
   const periodField = (
-    <label className={periodLabelClass}>
+    <div className={periodLabelClass}>
       <span className="shrink-0 max-lg:sr-only">{periodLabel}</span>
       <span className="hidden shrink-0 max-lg:inline" aria-hidden="true">
         Ημ.
       </span>
-      <select
-        value={days}
-        onChange={(event) => onDaysChange(Number(event.target.value))}
-        disabled={periodDisabled}
-        aria-label={periodAriaLabel}
-        className={periodSelectClass}
-      >
-        {dayOptions.map((option) => (
-          <option key={option} value={option}>
-            {formatDayLabel(option)}
-          </option>
-        ))}
-      </select>
-    </label>
+      {periodControl}
+    </div>
   );
 
   return (
@@ -63,19 +81,31 @@ export default function DataTablePeriodSearchToolbar({
       <div className="hidden w-full flex-col gap-2 lg:flex lg:w-auto lg:flex-row lg:items-center">
         <label className="flex h-10 items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 text-xs font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300">
           {periodLabel}:
-          <select
-            value={days}
-            onChange={(event) => onDaysChange(Number(event.target.value))}
-            disabled={periodDisabled}
-            aria-label={periodAriaLabel}
-            className="min-w-[110px] border-0 bg-transparent text-xs font-semibold text-gray-700 outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-200"
-          >
-            {dayOptions.map((option) => (
-              <option key={option} value={option}>
-                {formatDayLabel(option)}
-              </option>
-            ))}
-          </select>
+          {periodWithCalendar ? (
+            <DataTablePeriodPicker
+              days={days}
+              dayOptions={dayOptions}
+              formatDayLabel={formatDayLabel}
+              onDaysChange={onDaysChange}
+              disabled={periodDisabled}
+              ariaLabel={periodAriaLabel}
+              selectClassName="min-w-[110px] text-xs"
+            />
+          ) : (
+            <select
+              value={days}
+              onChange={(event) => onDaysChange(Number(event.target.value))}
+              disabled={periodDisabled}
+              aria-label={periodAriaLabel}
+              className="min-w-[110px] border-0 bg-transparent text-xs font-semibold text-gray-700 outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-200"
+            >
+              {dayOptions.map((option) => (
+                <option key={option} value={option}>
+                  {formatDayLabel(option)}
+                </option>
+              ))}
+            </select>
+          )}
         </label>
         <DataTableSearchBar {...searchBarProps} />
       </div>

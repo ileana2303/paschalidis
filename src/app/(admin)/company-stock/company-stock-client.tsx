@@ -12,7 +12,7 @@ import SuggestedSupplierCell, {
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
-import DataTablePeriodSearchToolbar from "@/components/ui/data-table/data-table-period-search-toolbar";
+import SalesPeriodSearchToolbar from "@/components/ui/data-table/sales-period-search-toolbar";
 import NumberBadge from "@/components/ui/data-table/number-badge";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
 import CopyCodeButton from "@/components/ui/copy-code-button";
@@ -44,6 +44,7 @@ import {
   resolveBranchName,
 } from "@/lib/auth/branches";
 import {
+  formatDaysLabel,
   formatNumber,
   toNumber,
 } from "@/lib/utils/stock-feedback";
@@ -51,7 +52,6 @@ import { itemSearchResultToSalesPaschaRow } from "@/lib/utils/sales-pascha";
 import { useAuthStore } from "@/stores/authStore";
 import toast from "react-hot-toast";
 
-const DAY_OPTIONS = [1, 3, 7, 10] as const;
 const SALES_HISTORY_FIELDS = [
   { sales: "Y0", monthlyRate: "M0" },
   { sales: "Y1", monthlyRate: "M1" },
@@ -64,10 +64,6 @@ const AVAILABILITY_FIELDS = [
   { key: "YP1006", branch: "1006" },
   { key: "YP1007", branch: "1007" },
 ] as const;
-
-function formatDaysLabel(days: number) {
-  return days === 1 ? "1 ημέρα" : `${days} ημέρες`;
-}
 
 function getSuggestedSupplier(
   row: ICompanyStockRow
@@ -757,13 +753,11 @@ export default function CompanyStockClient() {
           <DataTableHeader
             className="shrink-0"
             title="Πωλήσεις και Κεντρικό Απόθεμα"
-            description={`${filteredRows.length} από ${availableRows.length} είδη · Τελευταίες ${formatDaysLabel(days)}`}
+            description={`${filteredRows.length} από ${availableRows.length} είδη · ${formatDaysLabel(days)}`}
             collapseDescriptionOnMobile
             action={(
-              <DataTablePeriodSearchToolbar
+              <SalesPeriodSearchToolbar
                 days={days}
-                dayOptions={DAY_OPTIONS}
-                formatDayLabel={formatDaysLabel}
                 onDaysChange={handleDaysChange}
                 periodDisabled={loading}
                 searchBarProps={{
@@ -934,10 +928,10 @@ export default function CompanyStockClient() {
                                     <p className="mt-0.5 text-sm font-semibold tabular-nums leading-tight text-gray-800 dark:text-gray-100">
                                       {formatNumber(row[sales])}
                                     </p>
-                                    <p
-                                      className="mt-1 whitespace-nowrap text-[10px] font-medium leading-tight text-gray-400 dark:text-gray-500"
-                                    >
-                                      Ρυθμός/μήνα
+                                    <p className="mt-1 text-[10px] font-medium leading-tight text-gray-400 dark:text-gray-500">
+                                      ρυθμός/
+                                      <br />
+                                      μήνα
                                     </p>
                                     <p className="mt-0.5 text-xs font-medium tabular-nums leading-tight text-gray-600 dark:text-gray-300">
                                       {formatNumber(row[monthlyRate])}

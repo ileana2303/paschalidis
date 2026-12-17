@@ -20,6 +20,13 @@ import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-sta
 import DataTableBranchSearchToolbar from "@/components/ui/data-table/data-table-branch-search-toolbar";
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
+import {
+    TABLE_PIN_LEFT_HEADER,
+    TABLE_PIN_LEFT_HEADER_INNER,
+    TABLE_PIN_LEFT_SHADOW,
+    TABLE_PIN_RIGHT_HEADER,
+    TABLE_PIN_RIGHT_SHADOW,
+} from "@/components/ui/data-table/table-sticky";
 import NumberBadge from "@/components/ui/data-table/number-badge";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
 import { stockTableLayout } from "@/components/stock/stock-table-layout";
@@ -795,7 +802,7 @@ export default function StockRequestsClient({
                                         loading ||
                                         deletingSelectedRows ||
                                         Boolean(updatingId),
-                                    placeholder: "Αναζήτηση με ID, MTRL, κωδικό ή περιγραφή...",
+                                    placeholder: "ID, MTRL, κωδικός ή περιγραφή...",
                                 }}
                             />
                         )}
@@ -829,7 +836,9 @@ export default function StockRequestsClient({
                             <table className={`w-full min-w-[1280px] divide-y divide-gray-100 text-sm dark:divide-gray-800 ${isStockList ? `table-fixed ${stockTableLayout.table}` : "table-auto [--request-badge-width:4.25rem]"}`}>
                                 <thead className="bg-gray-50 shadow-sm dark:bg-gray-900 [&_th]:sticky [&_th]:top-0 [&_th]:z-20 [&_th]:bg-gray-50 dark:[&_th]:bg-gray-900">
                                     <tr>
-                                        <th className="sticky top-0 z-30 left-auto xl:left-0 w-11 px-3 py-3 text-left">
+                                        <th
+                                            className={`w-11 bg-gray-50 px-3 py-3 text-left dark:bg-gray-900 ${TABLE_PIN_LEFT_HEADER}`}
+                                        >
                                             <DataTableSelectionCheckbox
                                                 ariaLabel="Επιλογή όλων των ορατών γραμμών"
                                                 checked={allVisibleRowsSelected}
@@ -838,7 +847,9 @@ export default function StockRequestsClient({
                                                 disabled={deletingSelectedRows}
                                             />
                                         </th>
-                                        <th className={`sticky top-0 z-30 left-auto xl:left-11 px-2 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:xl:border-gray-700 dark:text-gray-400 ${isStockList ? `@md:px-3 ${stockTableLayout.code}` : "w-px whitespace-nowrap"}`}>
+                                        <th
+                                            className={`bg-gray-50 px-2 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:bg-gray-900 dark:text-gray-400 ${TABLE_PIN_LEFT_HEADER_INNER} xl:left-11 ${TABLE_PIN_LEFT_SHADOW} ${isStockList ? `@md:px-3 ${stockTableLayout.code}` : "w-px whitespace-nowrap"}`}
+                                        >
                                             <div className="flex items-center gap-2">
                                                 <button
                                                     type="button"
@@ -874,7 +885,9 @@ export default function StockRequestsClient({
                                             Ποσότητα
                                         </th>
 
-                                        <th className="sticky top-0 z-30 right-auto xl:right-0 w-22 whitespace-nowrap px-1.5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 @md:w-40 @md:px-4 xl:border-l xl:border-gray-200 xl:shadow-[-8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:xl:border-gray-700 dark:text-gray-400">
+                                        <th
+                                            className={`w-22 bg-gray-50 whitespace-nowrap px-1.5 py-3 text-right text-xs font-semibold uppercase tracking-wide text-gray-500 @md:w-40 @md:px-4 dark:bg-gray-900 dark:text-gray-400 ${TABLE_PIN_RIGHT_HEADER} ${TABLE_PIN_RIGHT_SHADOW}`}
+                                        >
                                             Ενέργειες
                                         </th>
                                     </tr>
@@ -893,7 +906,7 @@ export default function StockRequestsClient({
                                         return (
                                             <Fragment key={row.BASKETID}>
                                                 <tr className="group transition hover:bg-gray-50 dark:hover:bg-white/[0.04]">
-                                                    <td className="bg-white px-3 py-3 align-middle transition group-hover:bg-gray-50 xl:sticky xl:left-0 xl:z-10 dark:bg-gray-950 dark:group-hover:bg-gray-900">
+                                                    <td className="bg-white px-3 py-3 align-middle transition group-hover:bg-gray-50 xl:sticky xl:left-0 xl:!z-20 dark:bg-gray-950 dark:group-hover:bg-gray-900">
                                                         <DataTableSelectionCheckbox
                                                             ariaLabel={`Επιλογή αιτήματος ${row.BASKETID}`}
                                                             checked={selectedTableBasketIds.has(
@@ -910,7 +923,7 @@ export default function StockRequestsClient({
                                                             }
                                                         />
                                                     </td>
-                                                    <td className={`bg-white px-2 py-2 align-middle transition group-hover:bg-gray-50 xl:sticky xl:left-11 xl:z-10 xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-950 dark:group-hover:bg-gray-900 dark:xl:border-gray-700 ${isStockList ? "@md:px-3" : ""}`}>
+                                                    <td className={`bg-white px-2 py-2 align-middle transition group-hover:bg-gray-50 xl:sticky xl:left-11 xl:!z-[21] xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-950 dark:group-hover:bg-gray-900 dark:xl:border-gray-700 ${isStockList ? "@md:px-3" : ""}`}>
                                                         <div className={`flex items-center ${isStockList ? "min-w-0 gap-2" : "w-max gap-1"}`}>
                                                             <button
                                                                 type="button"
@@ -1044,7 +1057,7 @@ export default function StockRequestsClient({
                                                         </div>
                                                     </td>
 
-                                                    <td className="bg-white px-1.5 py-3 text-right align-middle transition group-hover:bg-gray-50 @md:px-4 xl:sticky xl:right-0 xl:z-10 xl:border-l xl:border-gray-200 xl:shadow-[-8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-950 dark:group-hover:bg-gray-900 dark:xl:border-gray-700">
+                                                    <td className="bg-white px-1.5 py-3 text-right align-middle transition group-hover:bg-gray-50 @md:px-4 xl:sticky xl:right-0 xl:!z-20 xl:border-l xl:border-gray-200 xl:shadow-[-8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-950 dark:group-hover:bg-gray-900 dark:xl:border-gray-700">
                                                         <RowActionGroup
                                                             loading={rowUpdating}
                                                             disabled={

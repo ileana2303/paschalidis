@@ -120,3 +120,34 @@ export function formatMinutesAgoEl(value: unknown, nowMs: number) {
         ? "1 λεπτό πριν"
         : `${elapsedMinutes} λ πριν`;
 }
+
+const athensDayKeyFormatter = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Athens",
+});
+
+/** Calendar-day difference (Europe/Athens) from `from` through `to` (default now). */
+export function getAthensCalendarDayDifference(
+    from: Date,
+    to: Date = new Date()
+) {
+    const fromKey = athensDayKeyFormatter.format(from);
+    const toKey = athensDayKeyFormatter.format(to);
+    const fromMs = new Date(`${fromKey}T12:00:00`).getTime();
+    const toMs = new Date(`${toKey}T12:00:00`).getTime();
+
+    return Math.max(0, Math.round((toMs - fromMs) / 86_400_000));
+}
+
+/** Sales window length (1–31 days) for a selected Athens calendar start date. */
+export function salesPeriodDaysFromAthensDate(selected: Date) {
+    const diff = getAthensCalendarDayDifference(selected);
+    return Math.max(1, Math.min(31, diff || 1));
+}
+
+/** Athens calendar date that is `daysAgo` full days before today (for pickers). */
+export function getAthensDateDaysAgo(daysAgo: number, from: Date = new Date()) {
+    const todayKey = athensDayKeyFormatter.format(from);
+    const anchor = new Date(`${todayKey}T12:00:00`);
+    anchor.setDate(anchor.getDate() - daysAgo);
+    return anchor;
+}

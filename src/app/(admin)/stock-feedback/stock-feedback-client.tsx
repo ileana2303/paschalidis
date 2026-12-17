@@ -19,7 +19,14 @@ import {
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
-import DataTablePeriodSearchToolbar from "@/components/ui/data-table/data-table-period-search-toolbar";
+import {
+  TABLE_PIN_LEFT_HEADER,
+  TABLE_PIN_LEFT_HEADER_INNER,
+  TABLE_PIN_LEFT_SHADOW,
+  TABLE_PIN_RIGHT_HEADER,
+  TABLE_PIN_RIGHT_SHADOW,
+} from "@/components/ui/data-table/table-sticky";
+import SalesPeriodSearchToolbar from "@/components/ui/data-table/sales-period-search-toolbar";
 import NumberBadge from "@/components/ui/data-table/number-badge";
 import type {
   IStockFeedbackRow,
@@ -55,7 +62,6 @@ import {
 } from "@/lib/utils/stock-requests";
 import { itemSearchResultToSalesPaschaRow } from "@/lib/utils/sales-pascha";
 
-const DAY_OPTIONS = [1, 3, 7, 10] as const;
 const SALES_HISTORY_FIELDS = [
   { sales: "Y0", monthlyRate: "M0" },
   { sales: "Y1", monthlyRate: "M1" },
@@ -594,10 +600,8 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
             description={`${filteredRows.length} από ${availableRows.length} είδη · ${formatDaysLabel(days)}`}
             collapseDescriptionOnMobile
             action={(
-              <DataTablePeriodSearchToolbar
+              <SalesPeriodSearchToolbar
                 days={days}
-                dayOptions={DAY_OPTIONS}
-                formatDayLabel={formatDaysLabel}
                 onDaysChange={setDays}
                 periodDisabled={loading}
                 searchBarProps={{
@@ -629,10 +633,14 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
               <table className="w-full min-w-[1500px] table-fixed divide-y divide-gray-100 text-sm [--stock-code-width:12rem] @xl:[--stock-code-width:13rem] dark:divide-gray-800">
                 <thead className="bg-gray-50 shadow-sm dark:bg-gray-900 [&_th]:sticky [&_th]:top-0 [&_th]:z-20 [&_th]:bg-gray-50 dark:[&_th]:bg-gray-900">
                   <tr>
-                    <th className={`sticky top-0 z-30 left-auto xl:left-0 bg-gray-50 px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:bg-gray-900 dark:text-gray-400 ${stockTableLayout.code}`}>
+                    <th
+                      className={`bg-gray-50 px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:bg-gray-900 dark:text-gray-400 ${TABLE_PIN_LEFT_HEADER} ${stockTableLayout.code}`}
+                    >
                       Κωδικός
                     </th>
-                    <th className="sticky top-0 z-30 left-auto xl:left-[var(--stock-code-width)] w-[52px] bg-gray-50 py-3 text-center text-[9px] font-semibold uppercase text-gray-500 @md:w-[90px] @md:text-xs xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-900 dark:xl:border-gray-700 dark:text-gray-400">
+                    <th
+                      className={`w-[52px] bg-gray-50 py-3 text-center text-[9px] font-semibold uppercase text-gray-500 @md:w-[90px] @md:text-xs dark:bg-gray-900 dark:text-gray-400 ${TABLE_PIN_LEFT_HEADER_INNER} xl:left-[var(--stock-code-width)] ${TABLE_PIN_LEFT_SHADOW}`}
+                    >
                       Πωλήσεις
                     </th>
                     <th className="w-56 px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 @xl:w-64 dark:text-gray-400">
@@ -647,7 +655,9 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
                     <th className={`px-3 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 ${stockTableLayout.availability}`}>
                       Διαθεσιμότητα
                     </th>
-                    <th className="sticky top-0 z-30 right-auto xl:right-0 w-[96px] bg-gray-50 px-1 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-500 @md:w-48 xl:border-l xl:border-gray-200 xl:shadow-[-8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-900 dark:xl:border-gray-700 dark:text-gray-400">
+                    <th
+                      className={`w-[96px] bg-gray-50 px-1 py-3 text-center text-xs font-semibold uppercase tracking-wide text-gray-500 @md:w-48 dark:bg-gray-900 dark:text-gray-400 ${TABLE_PIN_RIGHT_HEADER} ${TABLE_PIN_RIGHT_SHADOW}`}
+                    >
                       Ενέργειες
                     </th>
                   </tr>
@@ -669,7 +679,7 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
                         key={`${row.MTRL}-${row.CODE}-${index}`}
                         className="group transition hover:bg-gray-50 dark:hover:bg-white/[0.04]"
                       >
-                        <td className="bg-white px-3 py-2 align-middle transition group-hover:bg-gray-50 xl:sticky xl:left-0 xl:z-10 dark:bg-gray-950 dark:group-hover:bg-gray-900">
+                        <td className="bg-white px-3 py-2 align-middle transition group-hover:bg-gray-50 xl:sticky xl:left-0 xl:!z-20 dark:bg-gray-950 dark:group-hover:bg-gray-900">
                           <ItemForensicsButton
                             code={row.CODE}
                             wrapCode
@@ -684,7 +694,7 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
                           </ItemForensicsButton>
                         </td>
 
-                        <td className="bg-white px-1 py-4 text-center align-middle font-semibold whitespace-nowrap text-gray-900 tabular-nums transition group-hover:bg-gray-50 xl:sticky xl:left-[var(--stock-code-width)] xl:z-10 xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-950 dark:text-white dark:group-hover:bg-gray-900 dark:xl:border-gray-700">
+                        <td className="bg-white px-1 py-4 text-center align-middle font-semibold whitespace-nowrap text-gray-900 tabular-nums transition group-hover:bg-gray-50 xl:sticky xl:left-[var(--stock-code-width)] xl:!z-[21] xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-950 dark:text-white dark:group-hover:bg-gray-900 dark:xl:border-gray-700">
                           {formatNumber(qtySold)}
                         </td>
 
@@ -793,7 +803,7 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
                           </div>
                         </td>
 
-                        <td className="bg-white px-1 py-3 align-middle transition group-hover:bg-gray-50 @md:px-2 xl:sticky xl:right-0 xl:z-10 xl:border-l xl:border-gray-200 xl:shadow-[-8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-950 dark:group-hover:bg-gray-900 dark:xl:border-gray-700">
+                        <td className="bg-white px-1 py-3 align-middle transition group-hover:bg-gray-50 @md:px-2 xl:sticky xl:right-0 xl:!z-20 xl:border-l xl:border-gray-200 xl:shadow-[-8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-950 dark:group-hover:bg-gray-900 dark:xl:border-gray-700">
                           <div className="flex min-w-0 flex-col items-stretch justify-center gap-2">
                             <QuantityControl
                               value={requestQty}
