@@ -25,6 +25,7 @@ import {
 } from "@/hooks/queries/useApiMutations";
 import {
     applyCustomerDiscount,
+    getCustomerBasketAddPriceError,
     getCustomerBasketUnitPrice,
     parseCustomerDiscountPercentage,
     shouldAutoApprovePriceRequest,
@@ -277,6 +278,15 @@ export function useSearchPartsBasketController({
 
         const basketItem = findBasketItem(item);
         const baseBasketUnitPrice = getCustomerBasketUnitPrice(item, customer);
+
+        if (!basketItem) {
+            const addPriceError = getCustomerBasketAddPriceError(item, customer);
+
+            if (addPriceError) {
+                toast.error(addPriceError);
+                return;
+            }
+        }
         const hasDiscountOverride = Object.prototype.hasOwnProperty.call(
             discountPercentages,
             item.ITEM_CODE

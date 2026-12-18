@@ -65,9 +65,9 @@ export async function POST(req: NextRequest) {
             );
         }
 
-        if (!Number.isFinite(normalizedPriceErp) || normalizedPriceErp < 0) {
+        if (!Number.isFinite(normalizedPriceErp) || normalizedPriceErp <= 0) {
             return NextResponse.json(
-                { success: false, message: 'Απαιτείται τιμή ERP (PRICE_ERP).' },
+                { success: false, message: 'Απαιτείται έγκυρη τιμή πώλησης (PRICE_ERP > 0).' },
                 { status: 400 }
             );
         }

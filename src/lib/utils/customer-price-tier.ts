@@ -1,4 +1,5 @@
 import type { ICustomerInfo, IItem } from "@/lib/interface";
+import { EDIT_ITEM_CATALOG_PRICE_ROWS } from "@/lib/utils/edit-items";
 import { parseSoftOneNumber } from "@/lib/utils/number";
 
 const CATALOG_PRICE_KEYS = [
@@ -106,10 +107,217 @@ export function getItemCatalogPrice(
     return parseSoftOneNumber(item[priceKey]);
 }
 
+const COMPUTED_CATALOG_PRICE_BY_KEY = Object.fromEntries(
+    EDIT_ITEM_CATALOG_PRICE_ROWS.map(({ sale, computed }) => [sale, computed])
+) as Record<CatalogPriceKey, keyof Pick<IItem, "CCCPRICEW13" | "CCCPRICEW14" | "CCCPRICEW15" | "CCCPRICEW16" | "CCCPRICEW17">>;
+
+export type CustomerBasketPriceSource =
+    | "retail"
+    | "final_customer"
+    | "located_tier"
+    | "located_computed"
+    | "customer_tier"
+    | "customer_computed"
+    | "wholesale"
+    | null;
+
+export type ResolvedCustomerBasketPrice = {
+    price: number | null;
+    source: CustomerBasketPriceSource;
+};
+
+function positiveUnitPrice(value: unknown): number | null {
+    const parsed = parseSoftOneNumber(value);
+
+    return parsed != null && parsed > 0 ? parsed : null;
+}
+
+type LocatedTierPriceTarget =
+    | { kind: "catalog"; key: CatalogPriceKey }
+    | { kind: "wholesale" }
+    | { kind: "retail" };
+
+function parseLocatedTierPriceTarget(locatedTier: string): LocatedTierPriceTarget | null {
+    const raw = String(locatedTier ?? "").trim();
+
+    if (!raw || raw === "0") {
+        return null;
+    }
+
+    const upper = raw.toUpperCase();
+
+    if (upper === "WHOLE" || upper === "W" || upper === "ΧΟΝΔΡΙΚΗ") {
+        return { kind: "wholesale" };
+    }
+
+    if (upper === "RETAIL" || upper === "R" || upper === "ΛΙΑΝΙΚΗ") {
+        return { kind: "retail" };
+    }
+
+    const digitsOnly = raw.replace(/^0+/, "");
+    const tierDigits = isNamedPriceTier(digitsOnly)
+        ? digitsOnly
+        : /^0?[1-5]$/.test(raw)
+          ? String(Number(raw))
+          : null;
+
+    if (!tierDigits) {
+        return null;
+    }
+
+    const catalogKey = getCatalogPriceKeyForTier(tierDigits);
+
+    return catalogKey ? { kind: "catalog", key: catalogKey } : null;
+}
+
+function readCatalogUnitPrice(
+    item: IItem,
+    priceKey: CatalogPriceKey
+): { price: number; fromComputed: boolean } | null {
+    const salePrice = positiveUnitPrice(item[priceKey]);
+
+    if (salePrice != null) {
+        return { price: salePrice, fromComputed: false };
+    }
+
+    const computedKey = COMPUTED_CATALOG_PRICE_BY_KEY[priceKey];
+    const computedPrice = positiveUnitPrice(item[computedKey]);
+
+    if (computedPrice != null) {
+        return { price: computedPrice, fromComputed: true };
+    }
+
+    return null;
+}
+
+function readCustomerTierUnitPrice(
+    item: IItem,
+    customer: ICustomerInfo
+): { price: number; source: "customer_tier" | "customer_computed" } | null {
+    const tier = getCustomerPriceTier(customer);
+    const catalogKey =
+        tier === "-100"
+            ? ("PRICEW04" as const)
+            : getCatalogPriceKeyForTier(tier);
+
+    if (!catalogKey) {
+        return null;
+    }
+
+    const tierPrice = readCatalogUnitPrice(item, catalogKey);
+
+    if (!tierPrice) {
+        return null;
+    }
+
+    return {
+        price: tierPrice.price,
+        source: tierPrice.fromComputed ? "customer_computed" : "customer_tier",
+    };
+}
+
+/**
+ * Resolves the unit price used for basket add / display for a B2B customer.
+ * Wholesale is only used when it is the active price source — not when tier/cutter/computed prices apply.
+ */
+export function resolveCustomerBasketUnitPrice(
+    item: IItem,
+    customer: ICustomerInfo | null | undefined
+): ResolvedCustomerBasketPrice {
+    if (!customer || usesRetailOnlyPriceDisplay(customer)) {
+        const retail = positiveUnitPrice(item.PRICE_RETAIL);
+
+        return { price: retail, source: retail != null ? "retail" : null };
+    }
+
+    const finalCustomer = positiveUnitPrice(item.FINAL_CUSTOMER_PRICE_BASED_ON_TIER);
+
+    if (finalCustomer != null) {
+        return { price: finalCustomer, source: "final_customer" };
+    }
+
+    const locatedTarget = parseLocatedTierPriceTarget(String(item.LOCATED_TIER ?? ""));
+
+    if (locatedTarget?.kind === "retail") {
+        const retail = positiveUnitPrice(item.PRICE_RETAIL);
+
+        return { price: retail, source: retail != null ? "retail" : null };
+    }
+
+    if (locatedTarget?.kind === "catalog") {
+        const locatedTierPrice = readCatalogUnitPrice(item, locatedTarget.key);
+
+        if (locatedTierPrice) {
+            return {
+                price: locatedTierPrice.price,
+                source: locatedTierPrice.fromComputed ? "located_computed" : "located_tier",
+            };
+        }
+    }
+
+    if (locatedTarget?.kind === "wholesale") {
+        const wholesale = positiveUnitPrice(item.PRICE_WHOLE);
+
+        return { price: wholesale, source: wholesale != null ? "wholesale" : null };
+    }
+
+    const customerTierPrice = readCustomerTierUnitPrice(item, customer);
+
+    if (customerTierPrice) {
+        return {
+            price: customerTierPrice.price,
+            source: customerTierPrice.source,
+        };
+    }
+
+    const tier = getCustomerPriceTier(customer);
+    const wholesaleIsDefaultSource =
+        tier == null || tier === "0" || tier === "" || tier === "WHOLE" || tier === "W";
+
+    if (wholesaleIsDefaultSource) {
+        const wholesale = positiveUnitPrice(item.PRICE_WHOLE);
+
+        return { price: wholesale, source: wholesale != null ? "wholesale" : null };
+    }
+
+    return { price: null, source: null };
+}
+
+export function getCustomerBasketAddPriceError(
+    item: IItem,
+    customer: ICustomerInfo | null | undefined
+): string | null {
+    const resolved = resolveCustomerBasketUnitPrice(item, customer);
+
+    if (resolved.price != null) {
+        return null;
+    }
+
+    const priceMessage = String(item.PRICE_MESSAGE ?? "").trim();
+
+    if (priceMessage && priceMessage !== "0") {
+        return priceMessage;
+    }
+
+    const locatedTarget = parseLocatedTierPriceTarget(String(item.LOCATED_TIER ?? ""));
+
+    if (locatedTarget?.kind === "wholesale") {
+        return "Δεν υπάρχει έγκυρη τιμή χονδρικής για αυτό το είδος.";
+    }
+
+    return "Δεν υπάρχει έγκυρη τιμή πελάτη για αυτό το είδος.";
+}
+
 export function getCustomerUnitListPrice(
     item: IItem,
     customer: ICustomerInfo | null | undefined
 ): string | number | null | undefined {
+    const resolved = resolveCustomerBasketUnitPrice(item, customer);
+
+    if (resolved.price != null) {
+        return resolved.price;
+    }
+
     if (!customer || usesRetailOnlyPriceDisplay(customer)) {
         return item.PRICE_RETAIL;
     }
@@ -121,9 +329,7 @@ export function getCustomerBasketUnitPrice(
     item: IItem,
     customer: ICustomerInfo | null | undefined
 ): number {
-    const unitPrice = parseSoftOneNumber(getCustomerUnitListPrice(item, customer));
-
-    return unitPrice != null && unitPrice > 0 ? unitPrice : 0;
+    return resolveCustomerBasketUnitPrice(item, customer).price ?? 0;
 }
 
 export function parseCustomerDiscountPercentage(value: unknown): number | null {
@@ -261,11 +467,9 @@ export function getItemActivePriceLadderLabel(
         return "Λιανική";
     }
 
-    const customerUnitPrice = parseSoftOneNumber(
-        item.FINAL_CUSTOMER_PRICE_BASED_ON_TIER
-    );
+    const customerUnitPrice = getCustomerBasketUnitPrice(item, customer);
 
-    if (customerUnitPrice != null && customerUnitPrice > 0) {
+    if (customerUnitPrice > 0) {
         const matchedLabel = matchLadderLabelToUnitPrice(item, customerUnitPrice);
 
         if (matchedLabel) {

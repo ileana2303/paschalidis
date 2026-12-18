@@ -19,6 +19,7 @@ import {
 import type { IBasketItem, ICustomerInfo, IItem, StockRequestStatus } from "@/lib/interface";
 import {
     formatCustomerSearchPrice,
+    getCustomerBasketAddPriceError,
     getCustomerBasketUnitPrice,
     getCustomerUnitListPrice,
     getCustomerUnitPriceLabel,
@@ -228,11 +229,14 @@ export default function PartResults({
         basketItem != null &&
         !hasUnsavedBasketQuantity &&
         !hasUnsavedBasketPrice;
+    const isBasketPriceMissingForAdd =
+        basketItem == null && customer != null && baseCustomerUnitPrice <= 0;
     const isBasketActionDisabled =
         isAdding ||
         isSubmittingRequestPrice ||
         isBasketActionMuted ||
-        hasInvalidDiscount;
+        hasInvalidDiscount ||
+        isBasketPriceMissingForAdd;
     const basketActionLabel = isAdding
         ? basketItem != null
             ? "Ενημέρωση..."
@@ -623,6 +627,11 @@ export default function PartResults({
                                 type="button"
                                 onClick={onAddToBasket}
                                 disabled={isBasketActionDisabled}
+                                title={
+                                    isBasketPriceMissingForAdd
+                                        ? getCustomerBasketAddPriceError(item, customer) ?? undefined
+                                        : undefined
+                                }
                                 className={basketActionClassName}
                             >
                                 {isAdding ? (
