@@ -260,7 +260,7 @@ export default function CompanyStockClient() {
           return current;
         }
 
-        return availableSupplierTrdrs.values().next().value ?? null;
+        return null;
       });
     } catch (loadError) {
       if (requestId !== supplierBasketLoadRequestId.current) {
