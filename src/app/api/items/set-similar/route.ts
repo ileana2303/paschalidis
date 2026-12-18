@@ -9,7 +9,11 @@ import {
     parseJsonWithEncodingFallback,
     postSoftOne,
 } from "@/lib/softone";
-import { sameSimilarGroup } from "@/lib/utils/search-set-similar";
+import {
+    hasSimilarGroupConflict,
+    sameSimilarGroup,
+    similarGroupValue,
+} from "@/lib/utils/search-set-similar";
 
 const updatingItems = new Set<string>();
 
@@ -31,7 +35,10 @@ function record(value: unknown): Record<string, unknown> | null {
 function readGroup(value: unknown): SimilarItemGroup | null {
     const group = record(value);
     if (typeof group?.code1 !== "string" || typeof group.apvCode !== "string") return null;
-    return { code1: group.code1.trim(), apvCode: group.apvCode.trim() };
+    return {
+        code1: similarGroupValue(group.code1),
+        apvCode: similarGroupValue(group.apvCode),
+    };
 }
 
 function readTarget(value: unknown): SimilarItemTarget | null {
@@ -58,7 +65,10 @@ async function loadItem(clientID: string, mtrl: string) {
         name: item.NAME,
         code2: item.CODE2,
         readOnly: response.readOnly === true,
-        group: { code1: field(item.CODE1), apvCode: field(item.APVCODE) },
+        group: {
+            code1: similarGroupValue(item.CODE1),
+            apvCode: similarGroupValue(item.APVCODE),
+        },
     };
 }
 
@@ -79,7 +89,7 @@ async function updateItem(
             return { mtrl, status: "unchanged" };
         }
         if (!sameSimilarGroup(item.group, target.currentGroup) ||
-            (!allowReassign && (item.group.code1 || item.group.apvCode))) {
+            (!allowReassign && hasSimilarGroupConflict(item.group, group))) {
             return {
                 mtrl,
                 status: "failed",
@@ -108,7 +118,13 @@ async function updateItem(
             },
         });
         if (!response.ok) {
-            console.error("[items/set-similar] setData HTTP error", mtrl, response.status);
+            const errorBody = await response.text().catch(() => "");
+            console.error(
+                "[items/set-similar] setData HTTP error",
+                mtrl,
+                response.status,
+                errorBody
+            );
             return { mtrl, status: "failed", message: "Η ενημέρωση δεν επιβεβαιώθηκε από το ERP." };
         }
         const data = await parseJsonWithEncodingFallback<{
@@ -116,7 +132,9 @@ async function updateItem(
             error?: string;
             message?: string;
         }>(response);
-        if (data?.success !== true) {
+        // Some successful SoftOne setData responses only return the saved id/key
+        // and omit `success`. Treat only an explicit rejection as a failure.
+        if (data?.success === false) {
             return {
                 mtrl,
                 status: "failed",

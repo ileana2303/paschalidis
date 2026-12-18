@@ -4,7 +4,12 @@ import { useRef, useState } from "react";
 import type { IItem } from "@/lib/interface";
 import { GitCompareArrows, Loader2, X } from "@/lib/icons/lucide";
 import { getPickingOrderTypeOption } from "@/lib/picking-list";
-import { sameSimilarGroup, similarItemGroup, value } from "@/lib/utils/search-set-similar";
+import {
+    hasSimilarGroupConflict,
+    sameSimilarGroup,
+    similarItemGroup,
+    value,
+} from "@/lib/utils/search-set-similar";
 
 const selectorBaseClass =
     "inline-flex min-h-8 items-center gap-1.5 px-2.5 py-1 text-xs font-semibold ring-1 ring-inset transition focus-visible:outline-none focus-visible:ring-2 disabled:opacity-50";
@@ -43,7 +48,7 @@ export default function SimilarAssignmentSummary({
     const group = reference ? similarItemGroup(reference) : null;
     const reassignments = group ? items.filter((item) => {
         const current = similarItemGroup(item);
-        return (current.code1 || current.apvCode) && !sameSimilarGroup(current, group);
+        return hasSimilarGroupConflict(current, group);
     }).length : 0;
     const canSubmit = Boolean(group?.code1 && items.length && !busy);
 
