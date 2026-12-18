@@ -1,8 +1,6 @@
 import {
     ListChevronsDownUp,
     ListChevronsUpDown,
-    PanelRightClose,
-    PanelRightOpen,
     Plus,
 } from "@/lib/icons/lucide";
 import { getBasketItemQty } from "@/lib/utils/basket-helpers";
@@ -14,6 +12,8 @@ import ItemForensicsDrawer from "@/components/stock/item-forensics-drawer";
 import Checkbox from "@/components/template-components/form/input/Checkbox";
 import ResultsFilterInput from "@/components/search/results-filter-input";
 import SearchResultsScrollArea from "@/components/search/search-results-scroll-area";
+import SummaryDrawerTriggerButton from "@/components/ui/summary-panel/summary-drawer-trigger-button";
+import { useDockedSummaryLayout } from "@/hooks/use-docked-summary-layout";
 import { useIncrementalVisibleCount } from "@/hooks/use-incremental-visible-count";
 import { useCan } from "@/hooks/usePermissions";
 import { ANATROF_SUPPLYING_BRANCH } from "@/lib/orders/anatrof/anatrof-constants";
@@ -31,6 +31,9 @@ interface PartsResultsLayoutProps {
     hasScrolledResults: boolean;
     isResultsScrollable: boolean | null;
     onOpenSearchModal: () => void;
+    showBasketDrawerTrigger?: boolean;
+    onOpenBasketDrawer?: () => void;
+    basketDrawerTriggerLabel?: string;
 }
 
 interface PartsResultsStateProps {
@@ -40,8 +43,6 @@ interface PartsResultsStateProps {
     textFilter: string;
     onTextFilterChange: (value: string) => void;
     currentBranchCode: string;
-    stockRequestCardsVisible: boolean;
-    onToggleStockRequestCardsVisibility: () => void;
     onToggleAllExpanded: () => void;
     areAllResultsExpanded: boolean;
     expandedItems: Set<string>;
@@ -117,6 +118,9 @@ export default function PartsResultsContainer({
         hasScrolledResults,
         isResultsScrollable,
         onOpenSearchModal,
+        showBasketDrawerTrigger = false,
+        onOpenBasketDrawer,
+        basketDrawerTriggerLabel,
     } = layout;
 
     const {
@@ -126,8 +130,6 @@ export default function PartsResultsContainer({
         textFilter,
         onTextFilterChange,
         currentBranchCode,
-        stockRequestCardsVisible,
-        onToggleStockRequestCardsVisibility,
         onToggleAllExpanded,
         areAllResultsExpanded,
         expandedItems,
@@ -135,6 +137,13 @@ export default function PartsResultsContainer({
         toggleExpanded,
         onOpenPartInsights,
     } = results;
+
+    const isDockedSummaryLayout = useDockedSummaryLayout();
+    const showBasketDrawerInToolbar =
+        hasCustomer &&
+        showBasketDrawerTrigger &&
+        !isDockedSummaryLayout &&
+        typeof onOpenBasketDrawer === "function";
 
     const {
         getBranchOptions: getEndoBranchOptions,
@@ -366,7 +375,7 @@ export default function PartsResultsContainer({
                 stockRequestStatus={stockRequestStatus}
                 stockRequestError={stockRequestError}
                 isSubmittingStockRequest={isSubmittingStockRequest}
-                showStockRequestCard={stockRequestCardsVisible}
+                showStockRequestCard
                 requestedPriceValue={requestedPriceValue}
                 discountPercentageValue={discountPercentageValue}
                 hasDiscountOverride={hasDiscountOverride}
@@ -431,8 +440,11 @@ export default function PartsResultsContainer({
                 <div className="px-3 pb-2 sm:px-5 xl:px-6">
                     <div className="min-w-0 w-full text-left">
 
-                        {items.length > 0 && (
-                            <div className="sticky top-0 z-30 mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-gray-100 bg-white py-2 backdrop-blur dark:border-gray-800 dark:bg-[#0f172a]/95">
+                        {(items.length > 0 || showBasketDrawerInToolbar) && (
+                            <div
+                                className={`sticky top-0 z-30 mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-100 bg-white py-2 backdrop-blur dark:border-gray-800 dark:bg-[#0f172a]/95 ${items.length > 0 ? "justify-between" : "justify-end"}`}
+                            >
+                                {items.length > 0 && (
                                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                                     <p className="truncate text-sm text-gray-500">
                                         {hasActiveFilters
@@ -483,32 +495,17 @@ export default function PartsResultsContainer({
                                         </div>
                                     )}
                                 </div>
-
-                                {can("anatrof-card") && (
-                                <div className="flex shrink-0 items-center">
-                                    <button
-                                        type="button"
-                                        onClick={onToggleStockRequestCardsVisibility}
-                                        aria-label={
-                                            stockRequestCardsVisible
-                                                ? "Απόκρυψη καρτών ενεργειών"
-                                                : "Προβολή καρτών ενεργειών"
-                                        }
-                                        title={
-                                            stockRequestCardsVisible
-                                                ? "Απόκρυψη καρτών ενεργειών"
-                                                : "Προβολή καρτών ενεργειών"
-                                        }
-                                        className="dropdown-toggle inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:border-brand-300 hover:text-brand-600 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-300 dark:hover:border-brand-500 dark:hover:text-brand-400"
-                                    >
-                                        {stockRequestCardsVisible ? (
-                                            <PanelRightClose className="h-3.5 w-3.5" />
-                                        ) : (
-                                            <PanelRightOpen className="h-3.5 w-3.5" />
-                                        )}
-                                    </button>
-                                </div>
                                 )}
+
+                                <div className="flex shrink-0 items-center gap-2">
+                                    {showBasketDrawerInToolbar && (
+                                        <SummaryDrawerTriggerButton
+                                            label={basketDrawerTriggerLabel}
+                                            onClick={onOpenBasketDrawer}
+                                        />
+                                    )}
+
+                                </div>
                             </div>
                         )}
 

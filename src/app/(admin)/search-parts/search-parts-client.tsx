@@ -19,7 +19,7 @@ import PartsSearchModal from "@/components/search/parts-search-modal";
 import SearchBar from "@/components/search/search-bar";
 import {
     SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS,
-    WIDE_COLLAPSED_SUMMARY_WIDTH_CLASSES,
+    DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY,
     WIDE_LAYOUT_MEDIA_QUERY,
     WIDE_MAIN_COLUMN_CLASSES,
     WIDE_PAGE_SHELL_HEIGHT_CLASSES,
@@ -29,7 +29,7 @@ import {
 import PartsResultsContainer from "@/components/parts/parts-results-container";
 import type { InsightSectionState } from "@/components/parts/part-insights-drawer";
 import CustomerOrderSummary from "@/components/order-summary/customer-order-summary";
-import { SUMMARY_PANEL_XL_WIDTH_CLASS_NAME } from "@/components/ui/summary-panel/summary-panel";
+import { SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME } from "@/components/ui/summary-panel/summary-panel";
 import {
     useFetchCustomerByTrdrMutation,
     useFetchPartCompetitionSalesMutation,
@@ -212,21 +212,29 @@ export default function SearchPartsClient() {
         hasMounted,
         resultsContainerRef,
     });
-    const { showSidebar } = resultsController;
+    const { hideSidebar } = resultsController;
 
     useEffect(() => {
         const wideLayoutQuery = window.matchMedia(WIDE_LAYOUT_MEDIA_QUERY);
+        const dockedSummaryQuery = window.matchMedia(DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY);
         const handleWideLayoutChange = (event: MediaQueryListEvent) => {
             if (!event.matches) {
-                showSidebar();
+                hideSidebar();
+            }
+        };
+        const handleDockedSummaryChange = (event: MediaQueryListEvent) => {
+            if (!event.matches) {
+                hideSidebar();
             }
         };
 
         wideLayoutQuery.addEventListener("change", handleWideLayoutChange);
+        dockedSummaryQuery.addEventListener("change", handleDockedSummaryChange);
         return () => {
             wideLayoutQuery.removeEventListener("change", handleWideLayoutChange);
+            dockedSummaryQuery.removeEventListener("change", handleDockedSummaryChange);
         };
-    }, [showSidebar]);
+    }, [hideSidebar]);
 
     const handleUpdateQty = basketController.handleUpdateQty;
 
@@ -573,7 +581,7 @@ export default function SearchPartsClient() {
 
             <div className={`flex min-w-0 max-w-full flex-col gap-4 ${WIDE_SPLIT_ROW_CLASSES}`}>
                 <div
-                    className={`order-2 flex min-w-0 w-full shrink-0 flex-col transition-all duration-300 ${WIDE_MAIN_COLUMN_CLASSES} ${customer != null && resultsController.sidebarVisible ? "xl:basis-2/3" : ""}`}
+                    className={`order-2 flex min-w-0 w-full shrink-0 flex-col transition-all duration-300 ${WIDE_MAIN_COLUMN_CLASSES} ${customer != null ? "fhd:basis-2/3" : ""}`}
                 >
                     <div className={`${SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS} flex min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-all duration-300 dark:border-gray-800 dark:bg-[#0f172a]/95 xl:h-full xl:max-h-none xl:flex-1`}>
                         <div className="shrink-0 px-5 py-6 dark:border-gray-800 xl:px-10">
@@ -637,6 +645,8 @@ export default function SearchPartsClient() {
                                 hasScrolledResults: resultsController.hasScrolledResults,
                                 isResultsScrollable: resultsController.isResultsScrollable,
                                 onOpenSearchModal: handleOpenSearchModal,
+                                showBasketDrawerTrigger: !resultsController.sidebarVisible,
+                                onOpenBasketDrawer: resultsController.showSidebar,
                             }}
                             results={{
                                 items,
@@ -645,8 +655,6 @@ export default function SearchPartsClient() {
                                 textFilter: resultsTextFilter,
                                 onTextFilterChange: setResultsTextFilter,
                                 currentBranchCode: resultsController.currentBranchCode,
-                                stockRequestCardsVisible: resultsController.stockRequestCardsVisible,
-                                onToggleStockRequestCardsVisibility: resultsController.toggleStockRequestCardsVisibility,
                                 onToggleAllExpanded: resultsController.toggleAllExpanded,
                                 areAllResultsExpanded: resultsController.areAllResultsExpanded,
                                 expandedItems: resultsController.expandedItems,
@@ -690,7 +698,7 @@ export default function SearchPartsClient() {
                 </div>
 
                 {customer && (
-                    <div className={`order-3 min-w-0 w-full max-w-full ${WIDE_SUMMARY_COLUMN_CLASSES} ${resultsController.sidebarVisible ? SUMMARY_PANEL_XL_WIDTH_CLASS_NAME : WIDE_COLLAPSED_SUMMARY_WIDTH_CLASSES}`}>
+                    <div className={`order-3 min-w-0 w-full max-w-full ${WIDE_SUMMARY_COLUMN_CLASSES} ${SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME}`}>
                         <CustomerOrderSummary
                             customer={customer}
                             basket={basketController.basket}
@@ -742,6 +750,8 @@ export default function SearchPartsClient() {
                             onToggleCollapse={resultsController.handleToggleSidebarVisibility}
                             fitContentWhenStacked
                             wideLayoutBreakpoint="xl"
+                            drawerBelowFullHd
+                            suppressDrawerCollapsedTrigger
                             onClearCustomer={handleClearCustomer}
                         />
                     </div>

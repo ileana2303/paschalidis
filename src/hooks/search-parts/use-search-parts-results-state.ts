@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Dispatch, RefObject, SetStateAction, UIEvent } from "react";
+import { DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY } from "@/components/search/search-layout";
 import type { AuthUser } from "@/lib/auth/types";
 import type { IItem, StockRequestStatus } from "@/lib/interface";
 import type { EndoBranchOption } from "@/components/endo/request-endo-card";
@@ -64,6 +65,7 @@ export interface SearchPartsResultsState {
     handleResultsScroll: (event: UIEvent<HTMLDivElement>) => void;
     handleToggleSidebarVisibility: () => void;
     showSidebar: () => void;
+    hideSidebar: () => void;
     setExpandedItems: Dispatch<SetStateAction<Set<string>>>;
     setEndoPendingQuantities: Dispatch<SetStateAction<Record<string, number>>>;
     setAddingToEndoBasket: Dispatch<SetStateAction<Set<string>>>;
@@ -81,7 +83,13 @@ export function useSearchPartsResultsState({
 }: UseSearchPartsResultsStateParams): SearchPartsResultsState {
     const [hasScrolledResults, setHasScrolledResults] = useState(false);
     const [isResultsScrollable, setIsResultsScrollable] = useState<boolean | null>(null);
-    const [sidebarVisible, setSidebarVisible] = useState(true);
+    const [sidebarVisible, setSidebarVisible] = useState(() => {
+        if (typeof window === "undefined") {
+            return false;
+        }
+
+        return window.matchMedia(DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY).matches;
+    });
     const [stockRequestCardsVisible, setStockRequestCardsVisible] = useState(true);
     const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
     const [storeOrderQuantities, setStoreOrderQuantities] = useState<Record<string, number>>({});
@@ -176,6 +184,10 @@ export function useSearchPartsResultsState({
 
     const showSidebar = useCallback(() => {
         setSidebarVisible(true);
+    }, []);
+
+    const hideSidebar = useCallback(() => {
+        setSidebarVisible(false);
     }, []);
 
     const getStoreStock = useCallback((item: IItem) => {
@@ -303,6 +315,7 @@ export function useSearchPartsResultsState({
         handleResultsScroll,
         handleToggleSidebarVisibility,
         showSidebar,
+        hideSidebar,
         setExpandedItems,
         setEndoPendingQuantities,
         setAddingToEndoBasket,

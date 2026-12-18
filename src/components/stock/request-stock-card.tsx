@@ -81,7 +81,7 @@ export default function StockRequest({
 
     return (
         <div className={`grid min-w-0 items-stretch gap-2 ${showStockRequest
-            ? "grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] sm:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)] xl:grid-cols-[9rem_minmax(0,1fr)] min-[1800px]:grid-cols-[11rem_minmax(0,1fr)]"
+            ? "grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] sm:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)] xl:grid-cols-[9rem_minmax(0,1fr)] xl:max-fhd:grid-cols-[10.5rem_minmax(0,1fr)] fhd:min-[1800px]:grid-cols-[11rem_minmax(0,1fr)]"
             : "grid-cols-1"
             }`}>
             {showStockRequest && (

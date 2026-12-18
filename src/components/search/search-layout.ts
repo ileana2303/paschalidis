@@ -1,6 +1,9 @@
 /** Viewport at which search/basket flows use a side-by-side layout (Tailwind `xl`). */
 export const WIDE_LAYOUT_MEDIA_QUERY = "(min-width: 1280px)";
 
+/** Viewport at which order summary stays docked in the layout (above typical 1080p / 1920px). */
+export const DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY = "(min-width: 1921px)";
+
 export const SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS =
     "max-h-[calc(100dvh-14rem)] lg:max-h-[calc(100dvh-10.5rem)]";
 
@@ -13,6 +16,7 @@ export const WIDE_SPLIT_ROW_CLASSES = "xl:min-h-0 xl:flex-1 xl:flex-row";
 export const WIDE_MAIN_COLUMN_CLASSES =
     "xl:order-1 xl:min-h-0 xl:flex-1 xl:shrink";
 
-export const WIDE_SUMMARY_COLUMN_CLASSES = "xl:order-2 xl:min-h-0 xl:[&>aside]:h-full";
+export const WIDE_SUMMARY_COLUMN_CLASSES =
+    "max-fhd:contents fhd:order-2 fhd:min-h-0 fhd:block fhd:w-full fhd:[&>aside]:h-full";
 
-export const WIDE_COLLAPSED_SUMMARY_WIDTH_CLASSES = "xl:w-8 xl:shrink-0";
+export const WIDE_COLLAPSED_SUMMARY_WIDTH_CLASSES = "fhd:w-8 fhd:shrink-0";

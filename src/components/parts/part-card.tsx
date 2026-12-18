@@ -356,11 +356,12 @@ export default function PartResults({
         </span>
     );
 
-    const itemCodeClassName = "min-w-0 max-w-[65%] shrink-0";
+    const itemCodeClassName =
+        "min-w-0 max-w-[65%] shrink-0 xl:max-fhd:max-w-[56%]";
     const PartHeader = readOnly && !canExpandDetails ? "div" : "button";
     const requestCardColumns = showStockRequest
-        ? "xl:grid-cols-[minmax(0,1fr)_26rem] min-[1800px]:grid-cols-[minmax(0,1fr)_32rem]"
-        : "xl:grid-cols-[minmax(0,1fr)_16.5rem] min-[1800px]:grid-cols-[minmax(0,1fr)_20.5rem]";
+        ? "xl:grid-cols-[minmax(0,1fr)_26rem] xl:max-fhd:grid-cols-[minmax(0,1fr)_31rem] fhd:min-[1800px]:grid-cols-[minmax(0,1fr)_32rem]"
+        : "xl:grid-cols-[minmax(0,1fr)_16.5rem] xl:max-fhd:grid-cols-[minmax(0,1fr)_19rem] fhd:min-[1800px]:grid-cols-[minmax(0,1fr)_20.5rem]";
 
     return (
         <div className={`grid grid-cols-1 items-stretch gap-2 ${showRequestCards ? requestCardColumns : ""}`}>
@@ -380,7 +381,7 @@ export default function PartResults({
                             : "border-gray-100 bg-gray-50/80 hover:bg-brand-50/60 dark:border-gray-800 dark:bg-white/[0.02] dark:hover:bg-brand-500/5"
                         }`}
                 >
-                    <div className={`flex min-w-0 items-center gap-1.5 px-2.5 py-1 ${readOnly ? "flex-wrap" : ""}`}>
+                    <div className={`flex min-w-0 items-center gap-1.5 px-2.5 py-1 xl:max-fhd:gap-1 xl:max-fhd:px-2 xl:max-fhd:py-0.5 ${readOnly ? "flex-wrap" : ""}`}>
                         <ItemCodeBadge code={item.ITEM_CODE} className={itemCodeClassName} wrap />
                         {canSeeStatistics && !readOnly && (
                             <button
@@ -470,7 +471,7 @@ export default function PartResults({
                 </div>
 
                 {hasCustomer && (
-                    <div className={`flex min-w-0 flex-wrap px-2.5 py-1.5 ${readOnly
+                    <div className={`flex min-w-0 flex-wrap px-2.5 py-1.5 xl:max-fhd:gap-x-1.5 xl:max-fhd:px-2 xl:max-fhd:py-1 ${readOnly
                         ? "items-baseline gap-x-4 gap-y-1.5"
                         : "items-center justify-end gap-x-2 gap-y-1.5 sm:gap-x-3"}`}>
                         {readOnly && renderStockSummary()}

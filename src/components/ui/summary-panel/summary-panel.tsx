@@ -1,13 +1,15 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
+import { useDockedSummaryLayout } from "@/hooks/use-docked-summary-layout";
 import {
     Loader2,
-    PanelRightClose,
-    PanelRightOpen,
+    X,
 } from "@/lib/icons/lucide";
 
 export const SUMMARY_PANEL_XL_WIDTH_CLASS_NAME =
     "xl:basis-[25%] xl:min-w-[272px]";
+export const SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME =
+    "fhd:basis-[25%] fhd:min-w-[272px]";
 export const SUMMARY_PANEL_2XL_WIDTH_CLASS_NAME =
     "2xl:basis-[25%] 2xl:min-w-[272px]";
 
@@ -31,6 +33,10 @@ export interface SummaryPanelProps {
     contentClassName?: string;
     fitContentWhenStacked?: boolean;
     wideLayoutBreakpoint?: "xl" | "2xl";
+    /** Below 1080p-class widths (≤1920px), open as a right-side drawer instead of in-flow layout. */
+    drawerBelowFullHd?: boolean;
+    /** Hide the default floating open button; use an external trigger (e.g. in the results toolbar). */
+    suppressDrawerCollapsedTrigger?: boolean;
 }
 
 type SummaryPanelMessageTone = "error" | "success" | "warning" | "info";
@@ -92,48 +98,62 @@ export default function SummaryPanel({
     collapsible = false,
     collapsed = false,
     onToggleCollapse,
-    collapsedLabel = "Εμφάνιση σύνοψης",
-    collapseTitle = "Απόκρυψη σύνοψης",
+    collapsedLabel = "Εμφάνιση καλαθιού",
+    collapseTitle = "Απόκρυψη καλαθιού",
     asideClassName = "",
     panelClassName = "bg-white",
     contentClassName = "",
     fitContentWhenStacked = false,
     wideLayoutBreakpoint = "xl",
+    drawerBelowFullHd = false,
+    suppressDrawerCollapsedTrigger = false,
 }: SummaryPanelProps) {
     const usesExtraWideLayout = wideLayoutBreakpoint === "2xl";
+    const isDockedSummaryLayout = useDockedSummaryLayout();
+    const useDrawerLayout = drawerBelowFullHd && !isDockedSummaryLayout;
+    const drawerRef = useRef<HTMLDialogElement>(null);
+    const drawerTitleId = useId();
+    const dockedLayoutPrefix = drawerBelowFullHd
+        ? "fhd"
+        : usesExtraWideLayout
+            ? "2xl"
+            : "xl";
 
-    if (collapsible && collapsed) {
-        const wideRailOnlyClass = usesExtraWideLayout
-            ? "hidden min-w-0 shrink-0 2xl:flex"
-            : "hidden min-w-0 shrink-0 xl:flex";
-        const stackedExpandClass = usesExtraWideLayout
-            ? "flex w-full 2xl:hidden"
-            : "flex w-full xl:hidden";
+    useEffect(() => {
+        if (!useDrawerLayout || collapsed) {
+            drawerRef.current?.close();
+            return;
+        }
+
+        const drawer = drawerRef.current;
+        if (!drawer) return;
+
+        const previousOverflow = document.body.style.overflow;
+        drawer.showModal();
+        document.body.style.overflow = "hidden";
+
+        return () => {
+            drawer.close();
+            document.body.style.overflow = previousOverflow;
+        };
+    }, [collapsed, useDrawerLayout]);
+
+    if (useDrawerLayout && collapsible && collapsed) {
+        if (suppressDrawerCollapsedTrigger) {
+            return null;
+        }
 
         return (
-            <>
-                <aside className={[stackedExpandClass, asideClassName].join(" ")}>
-                    <button
-                        type="button"
-                        onClick={onToggleCollapse}
-                        aria-label={collapsedLabel}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium text-gray-700 shadow-sm transition hover:bg-gray-50 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-200 dark:hover:bg-gray-700"
-                    >
-                        <PanelRightOpen className="h-4 w-4 shrink-0" />
-                        {collapsedLabel}
-                    </button>
-                </aside>
-                <aside className={[wideRailOnlyClass, asideClassName].join(" ")}>
-                    <button
-                        type="button"
-                        onClick={onToggleCollapse}
-                        aria-label={collapsedLabel}
-                        className="mt-6 flex h-8 w-8 items-center justify-center self-start rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:bg-gray-50 hover:text-gray-700 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
-                    >
-                        <PanelRightOpen className="h-4 w-4" />
-                    </button>
-                </aside>
-            </>
+            <aside className={asideClassName}>
+                <button
+                    type="button"
+                    onClick={onToggleCollapse}
+                    aria-label={collapsedLabel}
+                    className="inline-flex items-center gap-2.5 rounded-full border border-brand-500 bg-brand-500 px-5 py-3 text-sm font-semibold text-white shadow-lg ring-2 ring-brand-500/25 transition hover:bg-brand-600 hover:shadow-xl focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-brand-400 dark:bg-brand-500 dark:ring-brand-400/30 dark:hover:bg-brand-600"
+                >
+                    <span className="max-w-[12rem] truncate sm:max-w-none">{collapsedLabel}</span>
+                </button>
+            </aside>
         );
     }
 
@@ -147,85 +167,138 @@ export default function SummaryPanel({
             </h3>
         </>
     );
-    const hasHeaderActions = actions || (collapsible && onToggleCollapse);
+    const hasHeaderActions =
+        actions || (useDrawerLayout && collapsible && onToggleCollapse);
+    const dockedWidthClassName = drawerBelowFullHd
+        ? SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME
+        : usesExtraWideLayout
+            ? SUMMARY_PANEL_2XL_WIDTH_CLASS_NAME
+            : SUMMARY_PANEL_XL_WIDTH_CLASS_NAME;
+    const dockedMinHeightResetClass =
+        dockedLayoutPrefix === "fhd"
+            ? "fhd:min-h-0"
+            : dockedLayoutPrefix === "2xl"
+                ? "2xl:min-h-0"
+                : "xl:min-h-0";
+    const dockedHeightFullClass =
+        dockedLayoutPrefix === "fhd"
+            ? "fhd:h-full"
+            : dockedLayoutPrefix === "2xl"
+                ? "2xl:h-full"
+                : "xl:h-full";
+    const dockedContentScrollClass =
+        dockedLayoutPrefix === "fhd"
+            ? "overflow-y-visible fhd:flex-1 fhd:overflow-y-auto"
+            : dockedLayoutPrefix === "2xl"
+                ? "overflow-y-visible 2xl:flex-1 2xl:overflow-y-auto"
+                : "overflow-y-visible xl:flex-1 xl:overflow-y-auto";
+    const panelCard = (
+        <div
+            className={`flex min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border border-gray-200 ${fitContentWhenStacked
+                ? useDrawerLayout
+                    ? "h-full min-h-0"
+                    : dockedHeightFullClass
+                : "h-full"
+                } ${panelClassName} dark:border-gray-800 dark:bg-white/[0.03]`}
+        >
+            <div className="shrink-0 border-b border-gray-100 px-5 py-5 dark:border-gray-800">
+                <div className="flex min-w-0 items-start justify-between gap-3">
+                    {href ? (
+                        <Link href={href} className="group/link min-w-0">
+                            {heading}
+                        </Link>
+                    ) : (
+                        <div className="min-w-0">{heading}</div>
+                    )}
+
+                    {hasHeaderActions && (
+                        <div className="flex shrink-0 items-center gap-1">
+                            {actions}
+                            {useDrawerLayout && collapsible && onToggleCollapse && (
+                                <button
+                                    type="button"
+                                    onClick={onToggleCollapse}
+                                    title={collapseTitle}
+                                    aria-label={collapseTitle}
+                                    className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                                >
+                                    <X className="h-4 w-4" />
+                                </button>
+                            )}
+                        </div>
+                    )}
+                </div>
+            </div>
+
+            <div
+                className={[
+                    "min-w-0 overflow-x-hidden px-5 py-5",
+                    fitContentWhenStacked
+                        ? useDrawerLayout
+                            ? "min-h-0 flex-1 overflow-y-auto"
+                            : dockedContentScrollClass
+                        : "flex-1 overflow-y-auto",
+                    contentClassName,
+                ].join(" ")}
+            >
+                {error && <SummaryPanelMessage tone="error">{error}</SummaryPanelMessage>}
+                {successMessage && (
+                    <SummaryPanelMessage tone="success">
+                        {successMessage}
+                    </SummaryPanelMessage>
+                )}
+                {loading && (
+                    <div className="mt-5 flex items-center justify-center py-8">
+                        <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
+                    </div>
+                )}
+                {children}
+            </div>
+
+            {footer && (
+                <div className="min-w-0 shrink-0 border-t border-gray-100 px-5 py-5 dark:border-gray-800">
+                    {footer}
+                </div>
+            )}
+        </div>
+    );
+
+    if (useDrawerLayout && collapsible && !collapsed) {
+        return (
+            <dialog
+                ref={drawerRef}
+                aria-labelledby={drawerTitleId}
+                onCancel={(event) => {
+                    event.preventDefault();
+                    onToggleCollapse?.();
+                }}
+                onClick={(event) => {
+                    if (event.target === event.currentTarget) {
+                        onToggleCollapse?.();
+                    }
+                }}
+                className="fixed inset-y-0 right-0 left-auto z-[100] m-0 flex h-dvh max-h-none w-[min(35rem,100vw)] max-w-none flex-col overflow-hidden border-l border-gray-200 bg-white p-0 text-gray-900 shadow-2xl backdrop:bg-transparent open:flex motion-safe:animate-[summary-drawer-in_220ms_ease-out] dark:border-gray-800 dark:bg-gray-900 dark:text-white"
+            >
+                <div id={drawerTitleId} className="sr-only">
+                    {label}
+                </div>
+                {panelCard}
+            </dialog>
+        );
+    }
+
+    if (useDrawerLayout) {
+        return null;
+    }
 
     return (
         <aside
             className={[
-                usesExtraWideLayout
-                    ? `min-h-[280px] min-w-0 max-w-full w-full 2xl:min-h-0 ${SUMMARY_PANEL_2XL_WIDTH_CLASS_NAME}`
-                    : `min-h-[280px] min-w-0 max-w-full w-full xl:min-h-0 ${SUMMARY_PANEL_XL_WIDTH_CLASS_NAME}`,
+                `min-h-[280px] min-w-0 max-w-full w-full ${dockedMinHeightResetClass} ${dockedWidthClassName}`,
                 asideClassName,
             ].join(" ")}
         >
-            <div
-                className={`flex min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border border-gray-200 ${fitContentWhenStacked
-                    ? usesExtraWideLayout
-                        ? "2xl:h-full"
-                        : "xl:h-full"
-                    : "h-full"
-                    } ${panelClassName} dark:border-gray-800 dark:bg-white/[0.03]`}
-            >
-                <div className="shrink-0 border-b border-gray-100 px-5 py-5 dark:border-gray-800">
-                    <div className="flex min-w-0 items-start justify-between gap-3">
-                        {href ? (
-                            <Link href={href} className="group/link min-w-0">
-                                {heading}
-                            </Link>
-                        ) : (
-                            <div className="min-w-0">{heading}</div>
-                        )}
-
-                        {hasHeaderActions && (
-                            <div className="flex shrink-0 items-center gap-1">
-                                {actions}
-                                {collapsible && onToggleCollapse && (
-                                    <button
-                                        type="button"
-                                        onClick={onToggleCollapse}
-                                        title={collapseTitle}
-                                        aria-label={collapseTitle}
-                                        className={`${usesExtraWideLayout ? "2xl:flex" : "xl:flex"} hidden h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-200`}
-                                    >
-                                        <PanelRightClose className="h-4 w-4" />
-                                    </button>
-                                )}
-                            </div>
-                        )}
-                    </div>
-                </div>
-
-                <div
-                    className={[
-                        "min-w-0 overflow-x-hidden px-5 py-5",
-                        fitContentWhenStacked
-                            ? usesExtraWideLayout
-                                ? "overflow-y-visible 2xl:flex-1 2xl:overflow-y-auto"
-                                : "overflow-y-visible xl:flex-1 xl:overflow-y-auto"
-                            : "flex-1 overflow-y-auto",
-                        contentClassName,
-                    ].join(" ")}
-                >
-                    {error && <SummaryPanelMessage tone="error">{error}</SummaryPanelMessage>}
-                    {successMessage && (
-                        <SummaryPanelMessage tone="success">
-                            {successMessage}
-                        </SummaryPanelMessage>
-                    )}
-                    {loading && (
-                        <div className="mt-5 flex items-center justify-center py-8">
-                            <Loader2 className="h-6 w-6 animate-spin text-brand-500" />
-                        </div>
-                    )}
-                    {children}
-                </div>
-
-                {footer && (
-                    <div className="min-w-0 shrink-0 border-t border-gray-100 px-5 py-5 dark:border-gray-800">
-                        {footer}
-                    </div>
-                )}
-            </div>
+            {panelCard}
         </aside>
     );
 }

@@ -64,6 +64,8 @@ export interface CustomerOrderSummaryProps {
     onChangeQuantity?: (uid: string, quantity: number) => void;
     fitContentWhenStacked?: boolean;
     wideLayoutBreakpoint?: "xl" | "2xl";
+    drawerBelowFullHd?: boolean;
+    suppressDrawerCollapsedTrigger?: boolean;
     onClearCustomer?: () => void;
     onOpenCustomerModal?: () => void;
     /** Invoice total incl. VAT (SUMLAMNT) from ERP calculate. */
@@ -151,6 +153,8 @@ export default function CustomerOrderSummary({
     onChangeQuantity,
     fitContentWhenStacked = false,
     wideLayoutBreakpoint = "xl",
+    drawerBelowFullHd = false,
+    suppressDrawerCollapsedTrigger = false,
     onClearCustomer,
     onOpenCustomerModal,
     invoiceVatTotal = null,
@@ -212,6 +216,8 @@ export default function CustomerOrderSummary({
             contentClassName="bg-gray-50/50 dark:bg-transparent"
             fitContentWhenStacked={fitContentWhenStacked}
             wideLayoutBreakpoint={wideLayoutBreakpoint}
+            drawerBelowFullHd={drawerBelowFullHd}
+            suppressDrawerCollapsedTrigger={suppressDrawerCollapsedTrigger}
             footer={
                 onSendOrder ? (
                     <div className="space-y-3">
