@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
 import { ChartColumn } from "@/lib/icons/lucide";
-import CopyCodeButton from "@/components/ui/copy-code-button";
 
 interface ItemForensicsButtonProps {
   code: string;
@@ -17,21 +16,20 @@ export default function ItemForensicsButton({
   wrapCode = false,
 }: ItemForensicsButtonProps) {
   return (
-    <span className="inline-flex min-w-0 max-w-full items-start gap-1">
-      <button
-        type="button"
-        onClick={onClick}
-        className="group/item inline-flex min-w-0 max-w-full flex-col items-start gap-1.5 rounded-xl px-2 py-2 text-left transition hover:bg-brand-50 focus:outline-none focus:ring-2 focus:ring-brand-500 dark:hover:bg-brand-500/10"
-        aria-label={`Προβολή ιστορικού πωλήσεων για τον κωδικό ${code || "—"}`}
-        title="Προβολή ιστορικού πωλήσεων"
-      >
-        <span className="inline-flex max-w-full items-center gap-1 @md:gap-2">
-          <ItemCodeBadge code={code} wrap={wrapCode} />
-          <ChartColumn className="h-4 w-4 shrink-0 text-gray-300 transition group-hover/item:text-brand-500 dark:text-gray-600" />
-        </span>
-        {children}
-      </button>
-      <CopyCodeButton code={code} className="mt-2" />
+    <span className="inline-flex min-w-0 max-w-full flex-col items-start gap-1.5 align-middle">
+      <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
+        <ItemCodeBadge code={code} wrap={wrapCode} />
+        <button
+          type="button"
+          onClick={onClick}
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-brand-500/10 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:text-gray-400 dark:hover:text-brand-300"
+          aria-label={`Προβολή ιστορικού πωλήσεων για τον κωδικό ${code || "—"}`}
+          title="Προβολή ιστορικού πωλήσεων"
+        >
+          <ChartColumn className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </span>
+      {children}
     </span>
   );
 }

@@ -30,7 +30,6 @@ import {
 import NumberBadge from "@/components/ui/data-table/number-badge";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
 import { stockTableLayout } from "@/components/stock/stock-table-layout";
-import CopyCodeButton from "@/components/ui/copy-code-button";
 import QuantitySelect from "@/components/ui/quantity-select";
 import type {
     IStockRequestListRow,
@@ -837,36 +836,36 @@ export default function StockRequestsClient({
                                 <thead className="bg-gray-50 shadow-sm dark:bg-gray-900 [&_th]:sticky [&_th]:top-0 [&_th]:z-20 [&_th]:bg-gray-50 dark:[&_th]:bg-gray-900">
                                     <tr>
                                         <th
-                                            className={`w-11 bg-gray-50 px-3 py-3 text-left dark:bg-gray-900 ${TABLE_PIN_LEFT_HEADER}`}
+                                            className={`w-14 bg-gray-50 px-1 py-3 dark:bg-gray-900 ${TABLE_PIN_LEFT_HEADER}`}
                                         >
-                                            <DataTableSelectionCheckbox
-                                                ariaLabel="Επιλογή όλων των ορατών γραμμών"
-                                                checked={allVisibleRowsSelected}
-                                                indeterminate={someVisibleRowsSelected}
-                                                onCheckedChange={toggleAllVisibleRows}
-                                                disabled={deletingSelectedRows}
-                                            />
-                                        </th>
-                                        <th
-                                            className={`bg-gray-50 px-2 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:bg-gray-900 dark:text-gray-400 ${TABLE_PIN_LEFT_HEADER_INNER} xl:left-11 ${TABLE_PIN_LEFT_SHADOW} ${isStockList ? `@md:px-3 ${stockTableLayout.code}` : "w-px whitespace-nowrap"}`}
-                                        >
-                                            <div className="flex items-center gap-2">
+                                            <div className="flex items-center justify-center gap-0.5">
+                                                <DataTableSelectionCheckbox
+                                                    ariaLabel="Επιλογή όλων των ορατών γραμμών"
+                                                    checked={allVisibleRowsSelected}
+                                                    indeterminate={someVisibleRowsSelected}
+                                                    onCheckedChange={toggleAllVisibleRows}
+                                                    disabled={deletingSelectedRows}
+                                                />
                                                 <button
                                                     type="button"
                                                     onClick={toggleAllRowsExpanded}
                                                     disabled={filteredPendingRows.length === 0}
                                                     aria-label={areAllRowsExpanded ? "Κλείσιμο λεπτομερειών" : "Άνοιγμα λεπτομερειών"}
                                                     title={areAllRowsExpanded ? "Κλείσιμο λεπτομερειών" : "Άνοιγμα λεπτομερειών"}
-                                                    className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:border-brand-300 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-40 dark:border-gray-800 dark:bg-gray-900 dark:text-gray-300 dark:hover:border-brand-500 dark:hover:text-brand-400"
+                                                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-500 transition hover:bg-gray-100 hover:text-brand-600 disabled:cursor-not-allowed disabled:opacity-40 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-brand-400"
                                                 >
                                                     {areAllRowsExpanded ? (
-                                                        <ListChevronsDownUp className="h-4 w-4" />
+                                                        <ListChevronsDownUp className="h-3.5 w-3.5" />
                                                     ) : (
-                                                        <ListChevronsUpDown className="h-4 w-4" />
+                                                        <ListChevronsUpDown className="h-3.5 w-3.5" />
                                                     )}
                                                 </button>
-                                                <span>Κωδικός</span>
                                             </div>
+                                        </th>
+                                        <th
+                                            className={`bg-gray-50 px-2 py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:bg-gray-900 dark:text-gray-400 ${TABLE_PIN_LEFT_HEADER_INNER} xl:left-14 ${TABLE_PIN_LEFT_SHADOW} ${isStockList ? `@md:px-3 ${stockTableLayout.code}` : "w-px whitespace-nowrap"}`}
+                                        >
+                                            Κωδικός
                                         </th>
 
                                         <th className={`py-3 text-left text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400 ${isStockList ? `px-3 ${stockTableLayout.item}` : "px-5"}`}>
@@ -906,42 +905,43 @@ export default function StockRequestsClient({
                                         return (
                                             <Fragment key={row.BASKETID}>
                                                 <tr className="group transition hover:bg-gray-50 dark:hover:bg-white/[0.04]">
-                                                    <td className="bg-white px-3 py-3 align-middle transition group-hover:bg-gray-50 xl:sticky xl:left-0 xl:!z-20 dark:bg-gray-950 dark:group-hover:bg-gray-900">
-                                                        <DataTableSelectionCheckbox
-                                                            ariaLabel={`Επιλογή αιτήματος ${row.BASKETID}`}
-                                                            checked={selectedTableBasketIds.has(
-                                                                row.BASKETID
-                                                            )}
-                                                            onCheckedChange={() =>
-                                                                toggleTableRowSelection(
+                                                    <td className="bg-white px-1 py-3 align-middle transition group-hover:bg-gray-50 xl:sticky xl:left-0 xl:!z-20 dark:bg-gray-950 dark:group-hover:bg-gray-900">
+                                                        <div className="flex items-center justify-center gap-0.5">
+                                                            <DataTableSelectionCheckbox
+                                                                ariaLabel={`Επιλογή αιτήματος ${row.BASKETID}`}
+                                                                checked={selectedTableBasketIds.has(
                                                                     row.BASKETID
-                                                                )
-                                                            }
-                                                            disabled={
-                                                                deletingSelectedRows ||
-                                                                rowUpdating
-                                                            }
-                                                        />
-                                                    </td>
-                                                    <td className={`bg-white px-2 py-2 align-middle transition group-hover:bg-gray-50 xl:sticky xl:left-11 xl:!z-[21] xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-950 dark:group-hover:bg-gray-900 dark:xl:border-gray-700 ${isStockList ? "@md:px-3" : ""}`}>
-                                                        <div className={`flex items-center ${isStockList ? "min-w-0 gap-2" : "w-max gap-1"}`}>
+                                                                )}
+                                                                onCheckedChange={() =>
+                                                                    toggleTableRowSelection(
+                                                                        row.BASKETID
+                                                                    )
+                                                                }
+                                                                disabled={
+                                                                    deletingSelectedRows ||
+                                                                    rowUpdating
+                                                                }
+                                                            />
                                                             <button
                                                                 type="button"
                                                                 onClick={() => toggleRowExpanded(row.BASKETID)}
                                                                 aria-expanded={isExpanded}
                                                                 aria-controls={`stock-request-details-${row.BASKETID}`}
                                                                 aria-label={isExpanded ? "Απόκρυψη λεπτομερειών" : "Εμφάνιση λεπτομερειών"}
-                                                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
+                                                                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
                                                             >
                                                                 <ChevronDown
                                                                     strokeWidth={2.25}
-                                                                    className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                                                                    className={`h-3.5 w-3.5 transition-transform ${isExpanded ? "rotate-180" : ""}`}
                                                                 />
                                                             </button>
+                                                        </div>
+                                                    </td>
+                                                    <td className={`bg-white px-2 py-2 align-middle transition group-hover:bg-gray-50 xl:sticky xl:left-14 xl:!z-[21] xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-950 dark:group-hover:bg-gray-900 dark:xl:border-gray-700 ${isStockList ? "@md:px-3" : ""}`}>
+                                                        <div className={`flex items-center ${isStockList ? "min-w-0" : "w-max"}`}>
                                                             {isStockList ? (
                                                                 <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
                                                                     <ItemCodeBadge code={row.ITEM_CODE} className="min-w-0" wrap />
-                                                                    <CopyCodeButton code={row.ITEM_CODE} />
                                                                 </span>
                                                             ) : (
                                                                 <ItemForensicsButton

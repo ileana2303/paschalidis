@@ -1,6 +1,6 @@
 import ItemCodeBadge from "@/components/ui/item-code-badge";
 import { useId, useState } from "react";
-import { ChevronDown, Layers2, Loader2, ShoppingCart } from "@/lib/icons/lucide";
+import { ChartColumn, ChevronDown, Layers2, Loader2, ShoppingCart } from "@/lib/icons/lucide";
 import GroupBadge from "@/components/ui/group-badge";
 import {
     getBranchColor,
@@ -377,21 +377,19 @@ export default function PartResults({
                         }`}
                 >
                     <div className={`flex min-w-0 items-center gap-1.5 px-2.5 py-1 ${readOnly ? "flex-wrap" : ""}`}>
-                        {canSeeStatistics && !readOnly ? (
+                        <ItemCodeBadge code={item.ITEM_CODE} className={itemCodeClassName} wrap />
+                        {canSeeStatistics && !readOnly && (
                             <button
                                 type="button"
                                 onClick={onOpenInsights}
                                 disabled={!hasCustomer}
                                 title={hasCustomer ? "Στατιστικά και ανταγωνισμός" : "Επιλέξτε πρώτα πελάτη"}
                                 aria-label={`Στατιστικά και ανταγωνισμός για ${item.ITEM_CODE}`}
-                                className={`${itemCodeClassName} rounded-2xl transition enabled:hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 disabled:cursor-not-allowed disabled:opacity-60`}
+                                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-500 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 enabled:hover:bg-brand-500/10 enabled:hover:text-brand-700 disabled:opacity-40 dark:text-gray-400 dark:enabled:hover:text-brand-300"
                             >
-                                <ItemCodeBadge code={item.ITEM_CODE} showTooltip={false} wrap />
+                                <ChartColumn className="h-4 w-4" aria-hidden="true" />
                             </button>
-                        ) : (
-                            <ItemCodeBadge code={item.ITEM_CODE} className={itemCodeClassName} wrap />
                         )}
-                        <CopyCodeButton code={item.ITEM_CODE} />
 
                         <CopyCodeButton code={item.ITEM_CODE2} variant="text" showConfirmation />
                         <CopyCodeButton code={item.CODE1_0} variant="text" showConfirmation />
@@ -448,15 +446,6 @@ export default function PartResults({
                                         </span>
                                     )}
 
-                                    {isInBasket && basketItem && (
-                                        <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold leading-tight text-green-700 dark:bg-green-500/10 dark:text-green-400">
-                                            <ShoppingCart className="h-3 w-3" />
-                                            <span className="hidden min-[1500px]:inline">Στο καλάθι:</span>
-                                            {getBasketItemQty(basketItem)}
-                                            <span className="hidden sm:inline">τεμ.</span>
-                                        </span>
-                                    )}
-
                                 </span>
                             </span>
 
@@ -484,6 +473,12 @@ export default function PartResults({
                         <div className={readOnly
                             ? "order-last ml-auto flex min-w-0 flex-wrap items-baseline justify-end gap-x-4 gap-y-1.5"
                             : "contents"}>
+                            {isInBasket && basketItem && (
+                                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold leading-tight text-green-700 dark:bg-green-500/10 dark:text-green-400">
+                                    <ShoppingCart aria-hidden="true" className="h-3 w-3" />
+                                    <span>{getBasketItemQty(basketItem)} τεμ.</span>
+                                </span>
+                            )}
                             {canRequestPrice && !readOnly && (
                                 <RequestPriceBox
                                     status={requestStatus}

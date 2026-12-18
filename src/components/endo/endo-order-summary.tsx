@@ -16,7 +16,6 @@ import SummaryMetricGrid from "@/components/ui/summary-panel/summary-metric-grid
 import SummaryPrimaryAction from "@/components/ui/summary-panel/summary-primary-action";
 import QuantitySelect from "@/components/ui/quantity-select";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
-import CopyCodeButton from "@/components/ui/copy-code-button";
 import { formatBranchLabel } from "@/lib/auth/branches";
 
 export interface EndoBasketUiItem {
@@ -297,7 +296,6 @@ export default function EndoOrderSummary({
                                                     <div className="min-w-0">
                                                         <div className="flex min-w-0 items-center gap-1.5">
                                                             <ItemCodeBadge code={item.itemCode || item.mtrl} wrap />
-                                                            <CopyCodeButton code={item.itemCode || item.mtrl} className="h-6 w-6" />
                                                         </div>
 
                                                         <p className="mt-1 line-clamp-2 text-xs leading-5 text-gray-500 dark:text-gray-400">

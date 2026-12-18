@@ -123,7 +123,13 @@ function BasketHistoryCard({ row }: { row: BasketHistoryRow }) {
           hidden={!open}
           className="col-span-full min-w-0 rounded-lg border border-gray-200 bg-gray-50 p-3 text-gray-700 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-300"
         >
-          {open && <BasketHistoryOrderDetails findoc={row.S1_FINDOC} source={row.PIGI} />}
+          {open && (
+            <BasketHistoryOrderDetails
+              findoc={row.S1_FINDOC}
+              source={row.PIGI}
+              branch={row.BRANCH}
+            />
+          )}
         </div>
       )}
     </article>

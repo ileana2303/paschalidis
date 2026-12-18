@@ -115,6 +115,7 @@ export function mergeBasketHistoryOrderLines(data?: BasketHistoryOrderDetails) {
 
   function toLine(product?: Record<string, string>, amount?: Record<string, string>) {
     return {
+      mtrl: product?.MTRL || amount?.MTRL || "",
       code: product?.MTRL_MTRL_CODE || product?.MTRL || amount?.MTRL || "",
       quantity: amount?.QTY1 ?? "",
       price: amount?.PRICE ?? "",

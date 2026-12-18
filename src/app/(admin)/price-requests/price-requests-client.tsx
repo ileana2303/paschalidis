@@ -1,7 +1,6 @@
 "use client";
 
 import ItemCodeBadge from "@/components/ui/item-code-badge";
-import CopyCodeButton from "@/components/ui/copy-code-button";
 import ItemForensicsDrawer from "@/components/stock/item-forensics-drawer";
 import { useCallback, useMemo, useState } from "react";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
@@ -95,7 +94,6 @@ function PriceRequestItemCode({
             >
                 <ChartColumn className="h-4 w-4" aria-hidden="true" />
             </button>
-            <CopyCodeButton code={row.ITEM_CODE} />
         </span>
     );
 }

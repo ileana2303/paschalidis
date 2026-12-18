@@ -21,7 +21,6 @@ import DataTableHeader from "@/components/ui/data-table/data-table-header";
 import DataTableMobileToolsMenu from "@/components/ui/data-table/data-table-mobile-tools-menu";
 import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
-import CopyCodeButton from "@/components/ui/copy-code-button";
 import NumberBadge from "@/components/ui/data-table/number-badge";
 import StatusBadge from "@/components/ui/data-table/status-badge";
 import {
@@ -527,7 +526,6 @@ function PickingOrderDetailsPanel({
 
               <span className="flex min-w-0 items-center gap-1.5">
                 <ItemCodeBadge code={detail.code} className={picked ? "line-through opacity-60" : undefined} wrap />
-                <CopyCodeButton code={detail.code} className="h-6 w-6" />
               </span>
 
               {editableLine && onUpdateLine ? (

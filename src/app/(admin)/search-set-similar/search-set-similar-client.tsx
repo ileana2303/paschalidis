@@ -14,7 +14,6 @@ import {
 } from "@/hooks/queries/useApiMutations";
 import { useSearchSetSimilarStore } from "@/stores/searchSetSimilarStore";
 import { similarItemGroup, value } from "@/lib/utils/search-set-similar";
-import CopyCodeButton from "@/components/ui/copy-code-button";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
 import SimilarAssignmentSummary, {
     activeSelectorClass,
@@ -31,7 +30,6 @@ function ItemDetails({ item }: { item: IItem }) {
                 <div className="min-w-0">
                     <div className="flex min-w-0 items-center gap-1.5">
                         <ItemCodeBadge code={item.ITEM_CODE} wrap />
-                        <CopyCodeButton code={item.ITEM_CODE} className="h-6 w-6" />
                     </div>
                     <p className="mt-1 text-sm text-gray-600 dark:text-gray-300">
                         {value(item.ITEM_DESCR) || "Χωρίς περιγραφή"}

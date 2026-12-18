@@ -633,7 +633,7 @@ export default function AllBasketsClient() {
                       </dl>
                     </article>
                     {expanded && (
-                      <BasketLinesPreview id={detailsId} trdr={trdr} username={user?.username} />
+                      <BasketLinesPreview id={detailsId} trdr={trdr} branch={selectedBranchCode} username={user?.username} />
                     )}
                   </li>
                 );
@@ -757,7 +757,7 @@ export default function AllBasketsClient() {
                       {expanded && (
                         <tr className="border-t-0">
                           <td colSpan={6} className="p-0">
-                            <BasketLinesPreview id={detailsId} trdr={trdr} username={user?.username} />
+                            <BasketLinesPreview id={detailsId} trdr={trdr} branch={selectedBranchCode} username={user?.username} />
                           </td>
                         </tr>
                       )}

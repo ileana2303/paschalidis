@@ -10,7 +10,6 @@ import {
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
 import RequestPriceBox from "@/components/ui/request-price-box";
 import QuantitySelect from "@/components/ui/quantity-select";
-import CopyCodeButton from "@/components/ui/copy-code-button";
 import DiscountedUnitPrice from "@/components/ui/discounted-unit-price";
 import {
     getBasketItemApprovalStatus,
@@ -32,7 +31,6 @@ interface BasketLinesProps {
     onToggleItem?: (uid: string) => void;
     onRemoveItem?: (uid: string) => void;
     onRemoveSelectedItems?: () => void;
-    onOpenItem?: (item: IBasketItem) => void;
     onChangeQuantity?: (uid: string, quantity: number) => void;
     requestedPriceValues?: Record<string, string>;
     onRequestedPriceValueChange?: (uid: string, value: string) => void;
@@ -76,7 +74,6 @@ export default function BasketLines({
     onToggleItem,
     onRemoveItem,
     onRemoveSelectedItems,
-    onOpenItem,
     onChangeQuantity,
     requestedPriceValues,
     onRequestedPriceValueChange,
@@ -264,20 +261,10 @@ export default function BasketLines({
                                     <div className="min-w-0 flex-1">
                                         <div className="flex min-w-0 items-center justify-between gap-2">
                                             <div className="flex min-w-0 flex-1 items-baseline gap-2">
-                                                {onOpenItem ? (
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => onOpenItem(item)}
-                                                        className="min-w-0 max-w-[45%] shrink-0 rounded-2xl text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
-                                                    >
-                                                        <ItemCodeBadge code={item.ITEM_CODE || item.CODE2 || item.CODE} wrap />
-                                                    </button>
-                                                ) : (
-                                                    <ItemCodeBadge code={item.ITEM_CODE || item.CODE2 || item.CODE} wrap />
-                                                )}
-                                                <CopyCodeButton
+                                                <ItemCodeBadge
                                                     code={item.ITEM_CODE || item.CODE2 || item.CODE}
-                                                    className="h-6 w-6 self-center"
+                                                    className="max-w-[45%] shrink-0"
+                                                    wrap
                                                 />
 
                                                 <p

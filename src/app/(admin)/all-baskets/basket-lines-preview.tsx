@@ -1,8 +1,14 @@
+"use client";
+
+import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import CopyCodeButton from "@/components/ui/copy-code-button";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
+import ItemForensicsButton from "@/components/stock/item-forensics-button";
+import ItemForensicsDrawer from "@/components/stock/item-forensics-drawer";
 import { LINE_DETAILS_HEADER } from "@/components/ui/line-details";
 import { fetchBasketItems } from "@/lib/api-client/basket";
+import { useCan } from "@/hooks/usePermissions";
+import type { IBasketItem } from "@/lib/interface";
 import { Loader2 } from "@/lib/icons/lucide";
 import { getBasketItemEffectivePrice } from "@/lib/utils/basket-helpers";
 import { formatEuro } from "@/lib/utils/number";
@@ -15,12 +21,17 @@ const STATUS_CLASS =
 export default function BasketLinesPreview({
   id,
   trdr,
+  branch,
   username,
 }: {
   id: string;
   trdr: string;
+  branch: string;
   username?: string;
 }) {
+  const can = useCan();
+  const [selectedForensicsItem, setSelectedForensicsItem] = useState<IBasketItem | null>(null);
+  const closeForensicsDrawer = useCallback(() => setSelectedForensicsItem(null), []);
   const { data, error, isPending, refetch, isFetching } = useQuery({
     queryKey: ["all-baskets-lines", username, trdr],
     queryFn: () => fetchBasketItems({ trdr }),
@@ -66,10 +77,17 @@ export default function BasketLinesPreview({
                   key={`${line.BASKETID}-${index}`}
                   className={`${BASKET_LINE_GRID} gap-y-1 px-4 py-2 transition-colors hover:bg-gray-50 dark:hover:bg-white/[0.03]`}
                 >
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <ItemCodeBadge code={code} wrap />
-                    {code && <CopyCodeButton code={code} className="h-6 w-6" />}
-                  </span>
+                  {can("statistics") && String(line.MTRL ?? "").trim() ? (
+                    <ItemForensicsButton
+                      code={code}
+                      wrapCode
+                      onClick={() => setSelectedForensicsItem(line)}
+                    />
+                  ) : (
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <ItemCodeBadge code={code} wrap />
+                    </span>
+                  )}
                   <p className="col-span-3 row-start-2 break-words text-xs leading-5 text-gray-600 sm:col-span-1 sm:row-start-auto sm:text-sm dark:text-gray-300">
                     {line.NAME || line.ITEM_DESCR || "—"}
                   </p>
@@ -84,6 +102,19 @@ export default function BasketLinesPreview({
             })}
           </ul>
         </>
+      )}
+      {selectedForensicsItem && can("statistics") && (
+        <ItemForensicsDrawer
+          key={`${selectedForensicsItem.MTRL}-${selectedForensicsItem.BRANCH || branch}`}
+          item={{
+            MTRL: String(selectedForensicsItem.MTRL).trim(),
+            CODE: selectedForensicsItem.ITEM_CODE || selectedForensicsItem.CODE,
+            NAME: selectedForensicsItem.NAME || selectedForensicsItem.ITEM_DESCR || "",
+          }}
+          days={1}
+          branch={String(selectedForensicsItem.BRANCH || branch).trim()}
+          onClose={closeForensicsDrawer}
+        />
       )}
     </div>
   );

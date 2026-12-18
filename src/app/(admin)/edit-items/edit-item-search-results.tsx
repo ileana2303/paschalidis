@@ -279,7 +279,6 @@ export default function EditItemSearchResults({
                                 <p className="text-xs text-gray-500 sm:hidden">Κωδικός</p>
                                 <div className="flex min-w-0 items-center gap-1.5">
                                     <ItemCodeBadge code={item.ITEM_CODE} wrap />
-                                    <CopyCodeButton code={item.ITEM_CODE} className="h-6 w-6" />
                                 </div>
                             </div>
                             <div className="min-w-0">

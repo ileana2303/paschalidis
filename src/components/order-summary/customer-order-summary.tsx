@@ -1,6 +1,6 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useMemo, type ReactNode } from "react";
 import {
     Loader2,
@@ -157,7 +157,6 @@ export default function CustomerOrderSummary({
     invoiceVatTotalLoading = false,
 }: CustomerOrderSummaryProps) {
     const pathname = usePathname();
-    const router = useRouter();
     const isOnBasketPage = pathname === "/basket";
     const canInvoice = hasInvoiceAfm(customer?.AFM);
     const basketHref = customer?.TRDR
@@ -173,30 +172,6 @@ export default function CustomerOrderSummary({
             : getBasketItemsTotal(selectedBasketItems);
 
     const sendDisabled = sendingOrder || selectedBasketItems.length === 0;
-
-    const handleOpenBasketLineItem = (item: IBasketItem) => {
-        const partSearch = String(
-            item.ITEM_CODE ||
-            item.CODE ||
-            item.CODE2 ||
-            item.MTRL ||
-            ""
-        ).trim();
-
-        if (!partSearch) {
-            return;
-        }
-
-        const params = new URLSearchParams();
-        const trdr = String(customer?.TRDR ?? "").trim();
-
-        if (trdr) {
-            params.set("trdr", trdr);
-        }
-
-        params.set("part", partSearch);
-        router.push(`/search-parts?${params.toString()}`);
-    };
 
     return (
         <SummaryPanel
@@ -330,7 +305,6 @@ export default function CustomerOrderSummary({
                     onRemoveSelectedItems={isOnBasketPage ? undefined : onRemoveSelectedItems}
                     removingItems={removingItems}
                     removingSelectedItems={removingSelectedItems}
-                    onOpenItem={handleOpenBasketLineItem}
                     onChangeQuantity={onChangeQuantity}
                     requestedPriceValues={requestedPriceValues}
                     onRequestedPriceValueChange={onRequestedPriceValueChange}

@@ -9,7 +9,6 @@ import {
     Warehouse,
 } from "@/lib/icons/lucide";
 import type { IItem } from "@/lib/interface";
-import CopyCodeButton from "@/components/ui/copy-code-button";
 
 function getStatusBadgeClassName(statusNow: string) {
     if (statusNow === "1") {
@@ -78,7 +77,6 @@ export default function EndoPartResults({
             >
                 <div className="flex min-w-0 max-w-[60%] items-center gap-1">
                     <ItemCodeBadge code={item.ITEM_CODE} wrap />
-                    <CopyCodeButton code={item.ITEM_CODE} className="relative z-10" />
                 </div>
 
                 <button

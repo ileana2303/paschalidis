@@ -7,7 +7,9 @@ import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-sta
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
 import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
-import CopyCodeButton from "@/components/ui/copy-code-button";
+import ItemForensicsButton from "@/components/stock/item-forensics-button";
+import ItemForensicsDrawer from "@/components/stock/item-forensics-drawer";
+import { stockTableLayout } from "@/components/stock/stock-table-layout";
 import QuantitySelect from "@/components/ui/quantity-select";
 import {
     ChevronDown,
@@ -27,6 +29,7 @@ import { useRequestListIntervalRefresh } from "@/hooks/queries/useRequestListInt
 import { useLoadOnChange } from "@/hooks/useLoadOnChange";
 import { useSessionState } from "@/hooks/useSessionState";
 import { useAuthStore } from "@/stores/authStore";
+import { useCan } from "@/hooks/usePermissions";
 import { normalizeBranchCode } from "@/lib/auth/branches";
 import { formatDateTime } from "@/lib/utils/stock-requests";
 import toast from "react-hot-toast";
@@ -109,6 +112,7 @@ function groupRowsBySupplier(rows: IStockRequestListRow[]): SupplierBasketGroup[
 }
 
 export default function CompanyStockRequestsClient() {
+    const can = useCan();
     const user = useAuthStore((state) => state.user);
     const currentBranchCode = useMemo(
         () => normalizeBranchCode(user?.mainBranch),
@@ -119,6 +123,12 @@ export default function CompanyStockRequestsClient() {
     const { mutateAsync: submitSupplierBasketOrder } =
         useSubmitSupplierBasketOrderMutation();
     const [rows, setRows] = useState<IStockRequestListRow[]>([]);
+    const [selectedForensicsItem, setSelectedForensicsItem] =
+        useState<IStockRequestListRow | null>(null);
+    const closeForensicsDrawer = useCallback(
+        () => setSelectedForensicsItem(null),
+        []
+    );
     const [loading, setLoading] = useState(true);
     const [expandedSupplierKeys, setExpandedSupplierKeys] = useState<Set<string>>(
         new Set()
@@ -592,13 +602,13 @@ export default function CompanyStockRequestsClient() {
                                         id={`supplier-basket-${group.key}`}
                                         className="overflow-x-auto rounded-b-xl"
                                     >
-                                        <table className="w-full min-w-[760px] table-fixed text-xs xl:text-sm">
+                                        <table className={`w-full min-w-[900px] table-fixed text-xs xl:text-sm ${stockTableLayout.table}`}>
                                             <colgroup>
-                                                <col className="w-[7%]" />
-                                                <col className="w-[20%]" />
-                                                <col className="w-[35%]" />
-                                                <col className="w-[15%]" />
-                                                <col className="w-[23%]" />
+                                                <col className="w-14" />
+                                                <col className={stockTableLayout.code} />
+                                                <col />
+                                                <col className="w-32" />
+                                                <col className="w-44" />
                                             </colgroup>
                                             <thead className="border-b border-gray-200 bg-gray-50 text-[11px] uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
                                                 <tr>
@@ -659,10 +669,16 @@ export default function CompanyStockRequestsClient() {
                                                                     </button>
                                                                 </td>
                                                                 <td className="px-3 py-4">
-                                                                    <span className="inline-flex items-center gap-1.5">
-                                                                        <ItemCodeBadge code={row.ITEM_CODE || row.MTRL} />
-                                                                        <CopyCodeButton code={row.ITEM_CODE || row.MTRL} />
-                                                                    </span>
+                                                                    {can("statistics") && row.MTRL ? (
+                                                                        <ItemForensicsButton
+                                                                            code={row.ITEM_CODE || row.MTRL}
+                                                                            onClick={() => setSelectedForensicsItem(row)}
+                                                                        />
+                                                                    ) : (
+                                                                        <span className="inline-flex items-center gap-1.5">
+                                                                            <ItemCodeBadge code={row.ITEM_CODE || row.MTRL} />
+                                                                        </span>
+                                                                    )}
                                                                 </td>
                                                                 <td className="px-3 py-4">
                                                                     <div className="font-medium text-gray-800 dark:text-gray-100">
@@ -760,6 +776,19 @@ export default function CompanyStockRequestsClient() {
                         </div>
                     )}
                 </DataTable>
+            )}
+            {selectedForensicsItem && currentBranchCode && can("statistics") && (
+                <ItemForensicsDrawer
+                    key={`${selectedForensicsItem.MTRL}-${currentBranchCode}`}
+                    item={{
+                        MTRL: selectedForensicsItem.MTRL,
+                        CODE: selectedForensicsItem.ITEM_CODE,
+                        NAME: selectedForensicsItem.ITEM_NAME,
+                    }}
+                    days={1}
+                    branch={currentBranchCode}
+                    onClose={closeForensicsDrawer}
+                />
             )}
         </div>
     );

@@ -11,7 +11,6 @@ import NumberBadge from "@/components/ui/data-table/number-badge";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
 import QuantitySelect from "@/components/ui/quantity-select";
 import RequestPriceBox from "@/components/ui/request-price-box";
-import CopyCodeButton from "@/components/ui/copy-code-button";
 import DiscountedUnitPrice, { CrossedOutUnitPrice } from "@/components/ui/discounted-unit-price";
 import {
     ChevronDown,
@@ -52,7 +51,6 @@ interface BasketTableProps {
     onUpdateQty: (uid: string, qty: number) => void;
     onRemove: (uid: string) => void;
     onRemoveSelected: (ids: string[]) => void;
-    onOpenItem?: (item: IBasketItem) => void;
     onAddMore: () => void;
     requestedPriceValues?: Record<string, string>;
     onRequestedPriceValueChange?: (uid: string, value: string) => void;
@@ -86,7 +84,6 @@ export default function BasketTable({
     onUpdateQty,
     onRemove,
     onRemoveSelected,
-    onOpenItem,
     onAddMore,
     requestedPriceValues,
     onRequestedPriceValueChange,
@@ -281,7 +278,6 @@ export default function BasketTable({
                                             onToggleItem={onToggleItem}
                                             onUpdateQty={onUpdateQty}
                                             onRemove={onRemove}
-                                            onOpenItem={onOpenItem}
                                             isUpdatingQty={updatingQtyItems?.has(itemId) ?? false}
                                             isRemoving={removingItems?.has(itemId) ?? false}
                                             isTableBusy={tableBusy}
@@ -334,7 +330,6 @@ function BasketTableRow({
     onToggleItem,
     onUpdateQty,
     onRemove,
-    onOpenItem,
     isUpdatingQty,
     isRemoving,
     isTableBusy,
@@ -350,7 +345,6 @@ function BasketTableRow({
     onToggleItem: (uid: string) => void;
     onUpdateQty: (uid: string, qty: number) => void;
     onRemove: (uid: string) => void;
-    onOpenItem?: (item: IBasketItem) => void;
     isUpdatingQty: boolean;
     isRemoving: boolean;
     isTableBusy: boolean;
@@ -435,18 +429,7 @@ function BasketTableRow({
 
                 <td className="break-words px-2 py-3 align-middle xl:px-4">
                     <div className="flex min-w-0 items-center gap-1.5">
-                        {onOpenItem ? (
-                            <button
-                                type="button"
-                                onClick={() => onOpenItem(item)}
-                                className="min-w-0 rounded-2xl text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30"
-                            >
-                                {sku}
-                            </button>
-                        ) : (
-                            <ItemCodeBadge code={sku} wrap />
-                        )}
-                        <CopyCodeButton code={sku === "—" ? "" : sku} />
+                        <ItemCodeBadge code={sku === "—" ? "" : sku} wrap />
                     </div>
                     <p className="mt-0.5 text-sm text-gray-500 dark:text-gray-400">
                         {productName}

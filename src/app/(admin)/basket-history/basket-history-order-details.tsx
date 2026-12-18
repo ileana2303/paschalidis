@@ -1,6 +1,9 @@
 "use client";
 
 import ItemCodeBadge from "@/components/ui/item-code-badge";
+import ItemForensicsButton from "@/components/stock/item-forensics-button";
+import ItemForensicsDrawer from "@/components/stock/item-forensics-drawer";
+import { useCallback, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import {
@@ -12,7 +15,9 @@ import {
   type BasketHistoryOrderResponse,
 } from "@/lib/basket-history";
 import { formatEuro } from "@/lib/utils/number";
-import CopyCodeButton from "@/components/ui/copy-code-button";
+import { useCan } from "@/hooks/usePermissions";
+
+type BasketHistoryOrderLine = ReturnType<typeof mergeBasketHistoryOrderLines>[number];
 
 async function fetchOrder(findoc: string, source: string, signal: AbortSignal) {
   const query = new URLSearchParams({ source });
@@ -31,10 +36,15 @@ const detailSections = ["SALDOC", "MTRDOC"] as const;
 export default function BasketHistoryOrderDetails({
   findoc,
   source,
+  branch,
 }: {
   findoc: string;
   source: string;
+  branch: string;
 }) {
+  const can = useCan();
+  const [selectedForensicsItem, setSelectedForensicsItem] = useState<BasketHistoryOrderLine | null>(null);
+  const closeForensicsDrawer = useCallback(() => setSelectedForensicsItem(null), []);
   const { data, error, isPending, isFetching, refetch } = useQuery({
     queryKey: ["basket-history", "order", findoc, source],
     queryFn: ({ signal }) => fetchOrder(findoc, source, signal),
@@ -107,18 +117,25 @@ export default function BasketHistoryOrderDetails({
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200 dark:divide-gray-800">
-                {lines.map(({ code, quantity, price }, index) => (
+                {lines.map((line, index) => (
                   <tr key={index}>
                     <td className="px-3 py-2 font-medium">
-                      <span className="inline-flex items-center gap-1.5">
-                        <ItemCodeBadge code={code} wrap />
-                        <CopyCodeButton code={code} className="h-6 w-6" />
-                      </span>
+                      {can("statistics") && line.mtrl ? (
+                        <ItemForensicsButton
+                          code={line.code}
+                          wrapCode
+                          onClick={() => setSelectedForensicsItem(line)}
+                        />
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5">
+                          <ItemCodeBadge code={line.code} wrap />
+                        </span>
+                      )}
                     </td>
-                    <td className="px-3 py-2 text-right tabular-nums">{quantity || "—"}</td>
+                    <td className="px-3 py-2 text-right tabular-nums">{line.quantity || "—"}</td>
                     {showPrices && (
                       <td className="px-3 py-2 text-right tabular-nums">
-                        {price ? formatEuro(price, price) : "—"}
+                        {line.price ? formatEuro(line.price, line.price) : "—"}
                       </td>
                     )}
                   </tr>
@@ -127,6 +144,19 @@ export default function BasketHistoryOrderDetails({
             </table>
           </div>
         </section>
+      )}
+      {selectedForensicsItem && can("statistics") && (
+        <ItemForensicsDrawer
+          key={`${selectedForensicsItem.mtrl}-${branch || "ALL"}`}
+          item={{
+            MTRL: selectedForensicsItem.mtrl,
+            CODE: selectedForensicsItem.code,
+            NAME: selectedForensicsItem.code,
+          }}
+          days={1}
+          branch={branch || "ALL"}
+          onClose={closeForensicsDrawer}
+        />
       )}
     </div>
   );
