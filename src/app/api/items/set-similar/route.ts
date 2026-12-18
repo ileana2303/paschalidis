@@ -88,8 +88,9 @@ async function updateItem(
         if (sameSimilarGroup(item.group, group)) {
             return { mtrl, status: "unchanged" };
         }
-        if (!sameSimilarGroup(item.group, target.currentGroup) ||
-            (!allowReassign && hasSimilarGroupConflict(item.group, group))) {
+        const currentGroupChanged = !sameSimilarGroup(item.group, target.currentGroup);
+        const currentGroupConflicts = hasSimilarGroupConflict(item.group, group);
+        if (currentGroupConflicts && (currentGroupChanged || !allowReassign)) {
             return {
                 mtrl,
                 status: "failed",
