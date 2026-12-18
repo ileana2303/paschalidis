@@ -66,7 +66,7 @@ export default function SummaryInfoCard({
                     >
                         {label}
                     </p>
-                    <p className={`${compact ? "mt-1 text-sm" : "mt-2"} truncate font-semibold text-gray-800 dark:text-white/90`}>
+                    <p className={`${compact ? "mt-1 text-sm" : "mt-2"} min-w-0 font-semibold text-gray-800 [overflow-wrap:anywhere] dark:text-white/90`}>
                         {title}
                     </p>
                     {description && (

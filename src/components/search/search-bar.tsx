@@ -117,9 +117,7 @@ export default function SearchBar({
                         className="h-5 w-5 animate-spin rounded-full border-2 border-white/30 border-t-white"
                     />
                 ) : (
-                    <>
-                        <Search className="h-5 w-5" />
-                    </>
+                    <Search className="h-5 w-5" />
                 )}
             </button>
         </div>

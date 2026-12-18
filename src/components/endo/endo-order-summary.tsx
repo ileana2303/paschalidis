@@ -60,6 +60,9 @@ interface EndoOrderSummaryProps {
     onToggleCollapse?: () => void;
     fitContentWhenStacked?: boolean;
     wideLayoutBreakpoint?: "xl" | "2xl";
+    drawerBelowFullHd?: boolean;
+    suppressDrawerCollapsedTrigger?: boolean;
+    collapsedLabel?: string;
 }
 
 export default function EndoOrderSummary({
@@ -92,6 +95,9 @@ export default function EndoOrderSummary({
     onToggleCollapse,
     fitContentWhenStacked = false,
     wideLayoutBreakpoint = "xl",
+    drawerBelowFullHd = true,
+    suppressDrawerCollapsedTrigger = true,
+    collapsedLabel = "Σύνοψη ενδοδιακίνησης",
 }: EndoOrderSummaryProps) {
     const selectedSet = selectedItems ?? new Set<string>();
     const selectedBasketItems = basketItems.filter((item) => selectedSet.has(item.uid));
@@ -141,9 +147,12 @@ export default function EndoOrderSummary({
                 ) : undefined
             }
             onToggleCollapse={onToggleCollapse}
-            collapseTitle="Απόκρυψη καλαθιού"
+            collapseTitle="Απόκρυψη σύνοψης"
+            collapsedLabel={collapsedLabel}
             fitContentWhenStacked={fitContentWhenStacked}
             wideLayoutBreakpoint={wideLayoutBreakpoint}
+            drawerBelowFullHd={drawerBelowFullHd}
+            suppressDrawerCollapsedTrigger={suppressDrawerCollapsedTrigger}
             footer={
                 onSendOrder ? (
                     <div className="flex gap-2">
@@ -298,8 +307,8 @@ export default function EndoOrderSummary({
                                                             <ItemCodeBadge code={item.itemCode || item.mtrl} wrap />
                                                         </div>
 
-                                                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-gray-500 dark:text-gray-400">
-                                                            {item.itemDescr || "—"} 
+                                                        <p className="mt-1 text-xs leading-5 text-gray-500 [overflow-wrap:anywhere] dark:text-gray-400">
+                                                            {item.itemDescr || "—"}
 
                                                             {item.manufacturer && (
                                                                 <>
@@ -319,9 +328,9 @@ export default function EndoOrderSummary({
                                                                 </span>
                                                             </span>
 
-                                                            <span className="inline-flex max-w-[260px] items-center rounded-full border border-gray-200 bg-gray-50 px-2 py-0.5 text-[11px] font-medium text-gray-500 dark:border-gray-700 dark:bg-white/[0.03] dark:text-gray-400">
+                                                            <span className="inline-flex min-w-0 max-w-full items-center rounded-full border border-gray-200 bg-gray-50 px-2 py-0.5 text-[11px] font-medium text-gray-500 dark:border-gray-700 dark:bg-white/[0.03] dark:text-gray-400">
                                                                 Basket ID:&nbsp;
-                                                                <span className="truncate font-semibold tabular-nums text-gray-700 dark:text-white/90">
+                                                                <span className="min-w-0 font-semibold tabular-nums break-all text-gray-700 dark:text-white/90">
                                                                     {item.basketIds.join(", ") || "-"}
                                                                 </span>
                                                             </span>
@@ -380,7 +389,7 @@ export default function EndoOrderSummary({
                                                 </div>
 
                                                 <div className="mt-3 rounded-xl border border-gray-100 bg-gray-50 px-3 py-2.5 dark:border-gray-800 dark:bg-white/[0.03]">
-                                                    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3">
+                                                    <div className="grid grid-cols-1 items-center gap-3 min-[420px]:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
                                                         <div className="min-w-0">
                                                             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-400">
                                                                 Αίτημα από
@@ -390,11 +399,11 @@ export default function EndoOrderSummary({
                                                             </p>
                                                         </div>
 
-                                                        <div className="flex h-8 w-8 items-center justify-center rounded-full border border-brand-200 bg-white text-brand-600 shadow-xs dark:border-brand-500/30 dark:bg-gray-900 dark:text-brand-300">
+                                                        <div className="hidden h-8 w-8 items-center justify-center justify-self-center rounded-full border border-brand-200 bg-white text-brand-600 shadow-xs min-[420px]:flex dark:border-brand-500/30 dark:bg-gray-900 dark:text-brand-300">
                                                             <span className="text-sm font-bold">→</span>
                                                         </div>
 
-                                                        <div className="min-w-0 text-right">
+                                                        <div className="min-w-0 min-[420px]:text-right">
                                                             <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-gray-400">
                                                                 Προς
                                                             </p>

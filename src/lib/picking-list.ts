@@ -352,7 +352,38 @@ export function getPickingOrderType(
 }
 
 const ENDO_ROUTE_COMMENT_PATTERN =
-  /^(?:PRIORITY ΕΝΔΟΔΙΑΚΙΝΗΣΗ Νο\d+|ΠΑΡΑΣΤΑΤΙΚΟ PRIORITY|ΕΝΔΟΔΙΑΚΙΝΗΣΗ Νο\d+)\s+ΑΠΟ\s+[^()]+\((\d+)\)\s+ΠΡΟΣ\s+[^()]+\((\d+)\)/u;
+  /^(?:PRIORITY ΕΝΔΟΔΙΑΚΙΝΗΣΗ Νο\d+(?: \(\d+ γραμμές\))?|ΠΑΡΑΣΤΑΤΙΚΟ PRIORITY|ΕΝΔΟΔΙΑΚΙΝΗΣΗ Νο\d+)\s+ΑΠΟ\s+[^()]+\((\d+)\)\s+ΠΡΟΣ\s+[^()]+\((\d+)\)/u;
+
+const LEGACY_PRIORITY_ROUTE_COMMENT_PATTERN =
+  /^ΠΑΡΑΣΤΑΤΙΚΟ PRIORITY\s+ΑΠΟ\s+.+?\s+ΣΕ\s+[^\d]+\s+(\d+)-{1,2}>(\d+)(?=\s|$)/u;
+
+/** Group open Priority pickings on the same transfer route until PICKED_IT_UP. */
+export function buildPriorityGroupingKey(
+  supplyingBranch: number,
+  requestingBranch: number
+) {
+  return `${supplyingBranch}:${requestingBranch}`;
+}
+
+export function parsePickingEndoRouteFromComments(comments: string) {
+  const trimmed = String(comments ?? "").trim();
+  const match =
+    trimmed.match(ENDO_ROUTE_COMMENT_PATTERN) ??
+    trimmed.match(LEGACY_PRIORITY_ROUTE_COMMENT_PATTERN);
+
+  if (!match?.[1] || !match?.[2]) {
+    return null;
+  }
+
+  return {
+    supplyingBranch: match[1],
+    requestingBranch: match[2],
+  };
+}
+
+export function isOpenPickingStatus(status: PickingStatus) {
+  return status !== "PICKED_IT_UP";
+}
 
 export function getPickingOrderBranch(
   order: Pick<PickingListOrder, "branch" | "comments">

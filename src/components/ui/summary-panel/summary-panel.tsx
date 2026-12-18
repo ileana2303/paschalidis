@@ -13,6 +13,13 @@ export const SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME =
 export const SUMMARY_PANEL_2XL_WIDTH_CLASS_NAME =
     "2xl:basis-[25%] 2xl:min-w-[272px]";
 
+/** Wider docked column for ενδοδιακίνηση summary (long routes, basket ids). */
+export const SUMMARY_PANEL_ENDO_WIDTH_CLASS_NAME =
+    "xl:basis-[42%] xl:min-w-[20rem] fhd:basis-[40%] fhd:min-w-[22rem] 2xl:basis-[38%] 2xl:min-w-[26rem]";
+
+const SUMMARY_PANEL_ENDO_DRAWER_WIDTH_CLASS =
+    "w-[min(42rem,100vw)]";
+
 export interface SummaryPanelProps {
     label: ReactNode;
     title: ReactNode;
@@ -29,12 +36,16 @@ export interface SummaryPanelProps {
     collapsedLabel?: string;
     collapseTitle?: string;
     asideClassName?: string;
+    /** Replaces the default docked aside width (25%). */
+    panelWidthClassName?: string;
     panelClassName?: string;
     contentClassName?: string;
     fitContentWhenStacked?: boolean;
     wideLayoutBreakpoint?: "xl" | "2xl";
     /** Below 1080p-class widths (≤1920px), open as a right-side drawer instead of in-flow layout. */
     drawerBelowFullHd?: boolean;
+    /** Use with `drawerBelowFullHd` for a wider drawer (e.g. endo summary). */
+    wideDrawer?: boolean;
     /** Hide the default floating open button; use an external trigger (e.g. in the results toolbar). */
     suppressDrawerCollapsedTrigger?: boolean;
 }
@@ -101,11 +112,13 @@ export default function SummaryPanel({
     collapsedLabel = "Εμφάνιση καλαθιού",
     collapseTitle = "Απόκρυψη καλαθιού",
     asideClassName = "",
+    panelWidthClassName,
     panelClassName = "bg-white",
     contentClassName = "",
     fitContentWhenStacked = false,
     wideLayoutBreakpoint = "xl",
     drawerBelowFullHd = false,
+    wideDrawer = false,
     suppressDrawerCollapsedTrigger = false,
 }: SummaryPanelProps) {
     const usesExtraWideLayout = wideLayoutBreakpoint === "2xl";
@@ -159,21 +172,25 @@ export default function SummaryPanel({
 
     const heading = (
         <>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-brand-500">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-500 [overflow-wrap:anywhere] sm:tracking-[0.24em]">
                 {label}
             </p>
-            <h3 className="mt-2 min-w-0 text-lg font-semibold text-gray-800 transition group-hover/link:text-brand-500 dark:text-white/90 dark:group-hover/link:text-brand-400">
+            <h3 className="mt-2 min-w-0 text-lg font-semibold leading-snug text-gray-800 [overflow-wrap:anywhere] transition group-hover/link:text-brand-500 dark:text-white/90 dark:group-hover/link:text-brand-400">
                 {title}
             </h3>
         </>
     );
     const hasHeaderActions =
         actions || (useDrawerLayout && collapsible && onToggleCollapse);
-    const dockedWidthClassName = drawerBelowFullHd
+    const defaultDockedWidthClassName = drawerBelowFullHd
         ? SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME
         : usesExtraWideLayout
             ? SUMMARY_PANEL_2XL_WIDTH_CLASS_NAME
             : SUMMARY_PANEL_XL_WIDTH_CLASS_NAME;
+    const dockedWidthClassName = panelWidthClassName ?? defaultDockedWidthClassName;
+    const drawerWidthClassName = wideDrawer
+        ? SUMMARY_PANEL_ENDO_DRAWER_WIDTH_CLASS
+        : "w-[min(35rem,100vw)]";
     const dockedMinHeightResetClass =
         dockedLayoutPrefix === "fhd"
             ? "fhd:min-h-0"
@@ -277,7 +294,7 @@ export default function SummaryPanel({
                         onToggleCollapse?.();
                     }
                 }}
-                className="fixed inset-y-0 right-0 left-auto z-[100] m-0 flex h-dvh max-h-none w-[min(35rem,100vw)] max-w-none flex-col overflow-hidden border-l border-gray-200 bg-white p-0 text-gray-900 shadow-2xl backdrop:bg-transparent open:flex motion-safe:animate-[summary-drawer-in_220ms_ease-out] dark:border-gray-800 dark:bg-gray-900 dark:text-white"
+                className={`fixed inset-y-0 right-0 left-auto z-[100] m-0 flex h-dvh max-h-none max-w-none flex-col overflow-hidden border-l border-gray-200 bg-white p-0 text-gray-900 shadow-2xl backdrop:bg-transparent open:flex motion-safe:animate-[summary-drawer-in_220ms_ease-out] dark:border-gray-800 dark:bg-gray-900 dark:text-white ${drawerWidthClassName}`}
             >
                 <div id={drawerTitleId} className="sr-only">
                     {label}

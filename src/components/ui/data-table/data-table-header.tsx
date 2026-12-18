@@ -26,7 +26,7 @@ export default function DataTableHeader({
 
   return (
     <div className={["@container min-w-0 border-b border-gray-100 px-4 py-3 dark:border-gray-800 sm:px-5 lg:py-4", className].join(" ")}>
-      <div className="flex min-w-0 flex-col gap-3 lg:flex-row lg:items-start lg:justify-between lg:gap-4 xl:items-center">
+      <div className="flex min-w-0 flex-col gap-2 lg:flex-row lg:items-start lg:justify-between xl:items-center">
         <div className="min-w-0">
           <div
             className={[

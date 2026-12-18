@@ -32,10 +32,12 @@ import PartsSearchModal from "@/components/search/parts-search-modal";
 import SearchBar from "@/components/search/search-bar";
 import ResultsFilterInput from "@/components/search/results-filter-input";
 import {
+    DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY,
     SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS,
-    WIDE_LAYOUT_MEDIA_QUERY,
+    WIDE_MAIN_COLUMN_CLASSES,
     WIDE_PAGE_SHELL_HEIGHT_CLASSES,
     WIDE_SPLIT_ROW_CLASSES,
+    WIDE_SUMMARY_COLUMN_CLASSES,
 } from "@/components/search/search-layout";
 import SearchResultsScrollArea from "@/components/search/search-results-scroll-area";
 import Checkbox from "@/components/template-components/form/input/Checkbox";
@@ -51,6 +53,10 @@ import { normalizeBranchCode, resolveBranchName } from "@/lib/auth/branches";
 import { useAuthStore } from "@/stores/authStore";
 import { isAxiosError } from "axios";
 import EndoOrderSummary, { EndoBasketUiItem } from "@/components/endo/endo-order-summary";
+import SummaryDrawerTriggerButton from "@/components/ui/summary-panel/summary-drawer-trigger-button";
+import { GitCompareArrows } from "@/lib/icons/lucide";
+import { SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME } from "@/components/ui/summary-panel/summary-panel";
+import { useDockedSummaryLayout } from "@/hooks/use-docked-summary-layout";
 import EndoPartResults from "@/components/endo/endo-part-results";
 import type { EndoBranchOption } from "@/components/endo/request-endo-card";
 import toast from "react-hot-toast";
@@ -60,7 +66,16 @@ export default function EndoPartsClient() {
     const [loading, setLoading] = useState(false);
     const [hasScrolledResults, setHasScrolledResults] = useState(false);
     const [isResultsScrollable, setIsResultsScrollable] = useState<boolean | null>(null);
-    const [sidebarVisible, setSidebarVisible] = useState(true);
+    const [sidebarVisible, setSidebarVisible] = useState(() => {
+        if (typeof window === "undefined") {
+            return false;
+        }
+
+        return window.matchMedia(DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY).matches;
+    });
+    const isDockedSummaryLayout = useDockedSummaryLayout();
+    const showEndoSummaryDrawerTrigger =
+        !sidebarVisible && !isDockedSummaryLayout;
     const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
     const [quantities, setQuantities] = useState<Record<string, number>>({});
     const [basketItems, setBasketItems] = useState<EndoBasketUiItem[]>([]);
@@ -113,20 +128,6 @@ export default function EndoPartsClient() {
             clearSearchState();
         };
     }, [clearSearchState]);
-
-    useEffect(() => {
-        const wideLayoutQuery = window.matchMedia(WIDE_LAYOUT_MEDIA_QUERY);
-        const handleWideLayoutChange = (event: MediaQueryListEvent) => {
-            if (!event.matches) {
-                setSidebarVisible(true);
-            }
-        };
-
-        wideLayoutQuery.addEventListener("change", handleWideLayoutChange);
-        return () => {
-            wideLayoutQuery.removeEventListener("change", handleWideLayoutChange);
-        };
-    }, []);
 
     const currentBranchCode = useMemo(
         () => normalizeBranchCode(user?.mainBranch),
@@ -788,7 +789,7 @@ export default function EndoPartsClient() {
 
             <div className={`flex min-w-0 max-w-full flex-col gap-4 ${WIDE_SPLIT_ROW_CLASSES}`}>
                 <div
-                    className={`flex min-w-0 w-full shrink-0 flex-col transition-all duration-300 xl:min-h-0 xl:flex-1 xl:shrink ${sidebarVisible ? "xl:basis-2/3" : ""}`}
+                    className={`order-2 flex min-w-0 w-full shrink-0 flex-col transition-all duration-300 ${WIDE_MAIN_COLUMN_CLASSES} ${sidebarVisible ? "fhd:basis-2/3" : ""}`}
                 >
                     <div className={`${SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS} flex min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-all duration-300 dark:border-gray-800 dark:bg-white/[0.03] xl:h-full xl:max-h-none xl:flex-1`}>
                         <div className="shrink-0 px-5 py-6 dark:border-gray-800 xl:px-10">
@@ -799,7 +800,7 @@ export default function EndoPartsClient() {
                                         : "mb-4 max-h-16 opacity-100"
                                         }`}
                                 >
-                                    Aναζήτηση ανταλλακτικων για Ενδοδιακίνηση
+                                    Aναζήτηση ανταλλακτικών για Ενδοδιακίνηση
                                 </h3>
 
                                 <SearchBar
@@ -820,7 +821,8 @@ export default function EndoPartsClient() {
                             scrollRef={resultsContainerRef}
                             onScroll={handleResultsScroll}
                             overlay={
-                                items.length > 0 && (hasScrolledResults || isResultsScrollable === false) ? (
+                                items.length > 0 &&
+                                (hasScrolledResults || isResultsScrollable === false) ? (
                                     <button
                                         type="button"
                                         onClick={handleOpenSearchModal}
@@ -832,10 +834,13 @@ export default function EndoPartsClient() {
                                 ) : undefined
                             }
                         >
-                                <div className="px-5 pb-2 xl:px-10 xl:pb-2">
-                                    <div className="mx-auto w-full max-w-[820px] text-left xl:max-w-[1120px] 2xl:max-w-[1360px]">
-                                        {items.length > 0 && (
-                                            <div className="sticky top-0 z-10 mb-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-gray-100 bg-white py-2 backdrop-blur dark:border-gray-800 dark:bg-[#0f172a]/95">
+                                <div className="px-3 pb-2 sm:px-5 xl:px-6">
+                                    <div className="min-w-0 w-full text-left">
+                                        {(items.length > 0 || showEndoSummaryDrawerTrigger) && (
+                                            <div
+                                                className={`sticky top-0 z-30 mb-2 flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-gray-100 bg-white py-2 backdrop-blur dark:border-gray-800 dark:bg-[#0f172a]/95 ${items.length > 0 ? "justify-between" : "justify-end"}`}
+                                            >
+                                                {items.length > 0 && (
                                                 <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                                                     <p className="truncate text-sm text-gray-500">
                                                         {hasActiveFilters
@@ -878,6 +883,17 @@ export default function EndoPartsClient() {
                                                                 />
                                                             ))}
                                                         </div>
+                                                    )}
+                                                </div>
+                                                )}
+
+                                                <div className="flex shrink-0 items-center gap-2">
+                                                    {showEndoSummaryDrawerTrigger && (
+                                                        <SummaryDrawerTriggerButton
+                                                            label="Σύνοψη ενδοδιακίνησης"
+                                                            icon={GitCompareArrows}
+                                                            onClick={() => setSidebarVisible(true)}
+                                                        />
                                                     )}
                                                 </div>
                                             </div>
@@ -956,31 +972,36 @@ export default function EndoPartsClient() {
                     </div>
                 </div>
 
-                <EndoOrderSummary
-                    currentBranchCode={currentBranchCode}
-                    currentBranchName={currentBranchName}
-                    basketItems={basketItems}
-                    selectedItems={selectedBasketItemIds}
-                    loading={summaryLoading}
-                    error={basketError}
-                    successMessage={basketSuccess}
-                    onRefresh={() => void loadRequestedEndoLines()}
-                    onToggleItem={handleToggleBasketItem}
-                    onRemoveItem={(uid) => void handleRemoveBasketItems([uid])}
-                    onRemoveSelectedItems={() =>
-                        void handleRemoveBasketItems(Array.from(selectedBasketItemIds))
-                    }
-                    removingSelectedItems={removingSelectedBasketItems}
-                    onChangeQuantity={(uid, quantity) =>
-                        void handleUpdateBasketQty(uid, quantity)
-                    }
-                    updatingItems={updatingBasketItemIds}
-                    collapsible
-                    collapsed={!sidebarVisible}
-                    onToggleCollapse={() => setSidebarVisible((prev) => !prev)}
-                    fitContentWhenStacked
-                    wideLayoutBreakpoint="xl"
-                />
+                <div
+                    className={`order-3 min-w-0 w-full max-w-full ${WIDE_SUMMARY_COLUMN_CLASSES} ${SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME}`}
+                >
+                    <EndoOrderSummary
+                        currentBranchCode={currentBranchCode}
+                        currentBranchName={currentBranchName}
+                        basketItems={basketItems}
+                        selectedItems={selectedBasketItemIds}
+                        loading={summaryLoading}
+                        error={basketError}
+                        successMessage={basketSuccess}
+                        onRefresh={() => void loadRequestedEndoLines()}
+                        onToggleItem={handleToggleBasketItem}
+                        onRemoveItem={(uid) => void handleRemoveBasketItems([uid])}
+                        onRemoveSelectedItems={() =>
+                            void handleRemoveBasketItems(Array.from(selectedBasketItemIds))
+                        }
+                        removingSelectedItems={removingSelectedBasketItems}
+                        onChangeQuantity={(uid, quantity) =>
+                            void handleUpdateBasketQty(uid, quantity)
+                        }
+                        updatingItems={updatingBasketItemIds}
+                        collapsible
+                        collapsed={!sidebarVisible}
+                        onToggleCollapse={() => setSidebarVisible((prev) => !prev)}
+                        fitContentWhenStacked
+                        wideLayoutBreakpoint="xl"
+                        collapsedLabel="Σύνοψη ενδοδιακίνησης"
+                    />
+                </div>
             </div>
 
             <PartsSearchModal
