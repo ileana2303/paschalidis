@@ -1,5 +1,8 @@
+"use client";
+
 import type { ICustomerInfo } from "@/lib/interface";
 import CustomerGroupBadge from "@/components/customer/customer-group-badge";
+import HoverTooltip from "@/components/ui/hover-tooltip";
 import { ChartColumn, Mail, MapPin, Receipt } from "@/lib/icons/lucide";
 import { formatS1Amount, toS1Number } from "@/lib/customers/s1-values";
 
@@ -112,26 +115,28 @@ export default function CustomerResults({
                         {hasActions && (
                             <div className="flex shrink-0 flex-col justify-center gap-1 border-l border-gray-100 px-1.5 dark:border-gray-800">
                                 {onOpenSales && (
-                                    <button
-                                        type="button"
-                                        onClick={() => onOpenSales(customer)}
-                                        aria-label={`Προβολή πωλήσεων πελάτη ${customer.NAME}`}
-                                        title="Πωλήσεις πελάτη"
-                                        className={ACTION_BUTTON}
-                                    >
-                                        <ChartColumn className="h-4 w-4" />
-                                    </button>
+                                    <HoverTooltip content="Πωλήσεις πελάτη" className="inline-grid">
+                                        <button
+                                            type="button"
+                                            onClick={() => onOpenSales(customer)}
+                                            aria-label={`Προβολή πωλήσεων πελάτη ${customer.NAME}`}
+                                            className={ACTION_BUTTON}
+                                        >
+                                            <ChartColumn className="h-4 w-4" />
+                                        </button>
+                                    </HoverTooltip>
                                 )}
                                 {onOpenStatement && (
-                                    <button
-                                        type="button"
-                                        onClick={() => onOpenStatement(customer)}
-                                        aria-label={`Προβολή καρτέλας πελάτη ${customer.NAME}`}
-                                        title="Καρτέλα πελάτη"
-                                        className={ACTION_BUTTON}
-                                    >
-                                        <Receipt className="h-4 w-4" />
-                                    </button>
+                                    <HoverTooltip content="Καρτέλα πελάτη" className="inline-grid">
+                                        <button
+                                            type="button"
+                                            onClick={() => onOpenStatement(customer)}
+                                            aria-label={`Προβολή καρτέλας πελάτη ${customer.NAME}`}
+                                            className={ACTION_BUTTON}
+                                        >
+                                            <Receipt className="h-4 w-4" />
+                                        </button>
+                                    </HoverTooltip>
                                 )}
                             </div>
                         )}
