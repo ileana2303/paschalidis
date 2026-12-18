@@ -13,6 +13,8 @@ import type {
     CreateRetailCustomerPayload,
     ItemForensicsRoutePayload,
     CustomerByTrdrRoutePayload,
+    CustomerStatementRoutePayload,
+    CustomerSalesRoutePayload,
     EndoBasketAddRoutePayload,
     EndoBasketSubmitRoutePayload,
     EndoPrioritySubmitRoutePayload,
@@ -51,6 +53,8 @@ import {
 import {
     createRetailCustomer,
     fetchCustomerByTrdr,
+    fetchCustomerStatement,
+    fetchCustomerSales,
     searchCustomers,
 } from "@/lib/api-client/customers";
 import { searchSuppliers } from "@/lib/api-client/suppliers";
@@ -92,6 +96,18 @@ export const useFetchCustomerByTrdrMutation = () =>
     useMutation({
         mutationFn: (payload: CustomerByTrdrRoutePayload) =>
             fetchCustomerByTrdr(payload),
+    });
+
+export const useFetchCustomerStatementMutation = () =>
+    useMutation({
+        mutationFn: (payload: CustomerStatementRoutePayload) =>
+            fetchCustomerStatement(payload),
+    });
+
+export const useFetchCustomerSalesMutation = () =>
+    useMutation({
+        mutationFn: (payload: CustomerSalesRoutePayload) =>
+            fetchCustomerSales(payload),
     });
 
 export const useSearchItemsMutation = () =>

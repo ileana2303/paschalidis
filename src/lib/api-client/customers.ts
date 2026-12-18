@@ -7,6 +7,10 @@ import {
     CustomerSearchPayload,
     CreateRetailCustomerPayload,
     CreateRetailCustomerResponse,
+    CustomerStatementResponse,
+    CustomerStatementRoutePayload,
+    CustomerSalesResponse,
+    CustomerSalesRoutePayload,
 } from "@/lib/interface";
 import {
     dedupeCustomersByTrdr,
@@ -96,6 +100,67 @@ export async function fetchCustomerByTrdr({
 
             throw new Error(
                 typeof message === "string" && message.trim() ? message : fallbackMessage
+            );
+        }
+
+        throw error;
+    }
+}
+
+export async function fetchCustomerStatement(
+    payload: CustomerStatementRoutePayload
+): Promise<CustomerStatementResponse> {
+    const fallbackMessage = "Αποτυχία ανάκτησης καρτέλας πελάτη.";
+
+    try {
+        const { data } = await httpClient.post<CustomerStatementResponse>(
+            "/api/customers/statement",
+            payload
+        );
+
+        if (!data?.success) {
+            throw new Error(data?.error?.trim() || data?.message?.trim() || fallbackMessage);
+        }
+
+        return {
+            ...data,
+            totalcount: Number(data.totalcount) || data.rows?.length || 0,
+            rows: Array.isArray(data.rows) ? data.rows : [],
+        };
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            const response = error.response?.data as CustomerStatementResponse | undefined;
+            throw new Error(
+                response?.error?.trim() || response?.message?.trim() || fallbackMessage
+            );
+        }
+
+        throw error;
+    }
+}
+
+export async function fetchCustomerSales(
+    payload: CustomerSalesRoutePayload
+): Promise<CustomerSalesResponse> {
+    const fallbackMessage = "Αποτυχία ανάκτησης πωλήσεων πελάτη.";
+
+    try {
+        const { data } = await httpClient.post<CustomerSalesResponse>(
+            "/api/customers/sales",
+            payload
+        );
+
+        if (!data?.success) {
+            throw new Error(data?.error?.trim() || data?.message?.trim() || fallbackMessage);
+        }
+
+        const rows = Array.isArray(data.rows) ? data.rows : [];
+        return { ...data, totalcount: rows.length, rows };
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            const response = error.response?.data as CustomerSalesResponse | undefined;
+            throw new Error(
+                response?.error?.trim() || response?.message?.trim() || fallbackMessage
             );
         }
 

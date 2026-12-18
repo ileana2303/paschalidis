@@ -13,6 +13,8 @@ import CreateRetailCustomerModal from "@/components/customer/create-retail-custo
 import { ArrowRight, ChevronDown, Plus } from "@/lib/icons/lucide";
 import type { CustomerSearchMode, ICustomerInfo } from "@/lib/interface";
 import { getSearchPartsHref } from "@/lib/utils/search-parts-navigation";
+import CustomerStatementDrawer from "@/components/customer/customer-statement-drawer";
+import CustomerSalesDrawer from "@/components/customer/customer-sales-drawer";
 
 const SEARCH_MODES = {
     general: { label: "Γενική αναζήτηση", placeholder: "Όνομα πελάτη, τηλέφωνο, email, ΑΦΜ…" },
@@ -25,6 +27,8 @@ export default function SearchCustomerClient() {
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
     const [isCreateRetailOpen, setIsCreateRetailOpen] = useState(false);
+    const [statementCustomer, setStatementCustomer] = useState<ICustomerInfo | null>(null);
+    const [salesCustomer, setSalesCustomer] = useState<ICustomerInfo | null>(null);
     const search = useCustomerSearchStore((state) => state.search);
     const customers = useCustomerSearchStore((state) => state.customers);
     const hasSearched = useCustomerSearchStore((state) => state.hasSearched);
@@ -183,6 +187,8 @@ export default function SearchCustomerClient() {
                         <CustomerResults
                             customers={customers}
                             onSelectCustomer={handleSelectCustomer}
+                            onOpenStatement={setStatementCustomer}
+                            onOpenSales={setSalesCustomer}
                         />
 
                         {hasSearched && !loading && !errorMessage && customers.length === 0 && (
@@ -203,6 +209,20 @@ export default function SearchCustomerClient() {
                         setIsCreateRetailOpen(false);
                         handleSelectCustomer(customer);
                     }}
+                />
+            )}
+
+            {statementCustomer && (
+                <CustomerStatementDrawer
+                    customer={statementCustomer}
+                    onClose={() => setStatementCustomer(null)}
+                />
+            )}
+
+            {salesCustomer && (
+                <CustomerSalesDrawer
+                    customer={salesCustomer}
+                    onClose={() => setSalesCustomer(null)}
                 />
             )}
         </div>

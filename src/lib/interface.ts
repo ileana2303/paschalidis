@@ -46,6 +46,62 @@ export interface CustomerSearchPayload {
     mode?: CustomerSearchMode;
 }
 
+export interface CustomerStatementRoutePayload {
+    trdr: string;
+    /** First statement date, formatted as YYYYMMDD for SoftOne. */
+    from: string;
+}
+
+/**
+ * CUSTOMER_STATEMENT row. SoftOne sends every value as text and omits NULL
+ * fields entirely, so every key is optional. AA = 0 is the carry-over row.
+ */
+export interface CustomerStatementRow {
+    AA?: string;
+    FINDOC?: string;
+    IMEROMINIA?: string;
+    PARASTATIKO?: string;
+    SEIRA?: string;
+    SEIRA_PERIGRAFI?: string;
+    TYPOS_KINISIS?: string;
+    COMMENTS?: string;
+    XREOSI?: string;
+    PISTOSI?: string;
+    YPOLOIPO?: string;
+    [key: string]: string | undefined;
+}
+
+export interface CustomerStatementResponse extends ApiResponse<CustomerStatementRow> {
+    error?: string;
+}
+
+export interface CustomerSalesRoutePayload {
+    trdr: string;
+    /** Window in days, 1–720 (SoftOne caps larger values at 720). */
+    days: number;
+}
+
+/** SALES_PER_TRDR row: one line per item movement, all values as text. */
+export interface CustomerSalesRow {
+    TRNDATE?: string;
+    MTRL?: string;
+    ITEM_CODE?: string;
+    ITEM_DESCR?: string;
+    MTRGROUP?: string;
+    GROUP_CODE?: string;
+    GROUP_NAME?: string;
+    ZB2B_CODE?: string;
+    QTY?: string;
+    PRICE?: string;
+    VALUE?: string;
+    MAGAZI?: string;
+    [key: string]: string | undefined;
+}
+
+export interface CustomerSalesResponse extends ApiResponse<CustomerSalesRow> {
+    error?: string;
+}
+
 export interface CreateRetailCustomerPayload {
     branch: string;
     name: string;

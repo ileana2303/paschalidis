@@ -5,6 +5,7 @@ import GroupBadge from "@/components/ui/group-badge";
 interface CustomerGroupBadgeProps {
     customer: Pick<ICustomerInfo, "TRDPGROUP" | "GROUP_CODE" | "GROUP_NAME">;
     className?: string;
+    size?: "xs" | "sm";
 }
 
 function resolveCustomerGroupId(
@@ -20,7 +21,7 @@ function resolveCustomerGroupId(
 }
 
 /** Customer group (TRDPGROUP · GROUP_CODE - GROUP_NAME). */
-export default function CustomerGroupBadge({ customer, className = "" }: CustomerGroupBadgeProps) {
+export default function CustomerGroupBadge({ customer, className = "", size }: CustomerGroupBadgeProps) {
     return (
         <GroupBadge
             id={resolveCustomerGroupId(customer.TRDPGROUP)}
@@ -30,6 +31,7 @@ export default function CustomerGroupBadge({ customer, className = "" }: Custome
             idLabel="TRDPGROUP"
             emptyLabel="Χωρίς ομάδα"
             tone="brand"
+            size={size}
             className={className}
         />
     );
