@@ -49,8 +49,10 @@ function getWholesaleOrderFindoc(row: CustomerStatementRow) {
 }
 
 const COLUMNS = [
+    { key: "AA", label: "Α/Α", numeric: true },
     { key: "IMEROMINIA", label: "Ημερομηνία" },
     { key: "PARASTATIKO", label: "Παραστατικό" },
+    { key: "FINDOC", label: "FINDOC", numeric: true },
     { key: "SEIRA_PERIGRAFI", label: "Σειρά" },
     { key: "TYPOS_KINISIS", label: "Τύπος κίνησης" },
     { key: "COMMENTS", label: "Σχόλια" },
@@ -58,6 +60,11 @@ const COLUMNS = [
     { key: "PISTOSI", label: "Πίστωση", amount: true },
     { key: "YPOLOIPO", label: "Υπόλοιπο", amount: true },
 ] as const;
+
+/** Amounts and numeric ids are right-aligned with tabular digits. */
+function isRightAligned(column: (typeof COLUMNS)[number]) {
+    return "amount" in column || "numeric" in column;
+}
 
 const HEADER_CELL =
     "border-b border-gray-200 bg-gray-50 px-3 py-3 text-[10px] font-semibold uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400";
@@ -79,7 +86,11 @@ function cellText(row: CustomerStatementRow, key: (typeof COLUMNS)[number]["key"
         case "IMEROMINIA":
             return formatS1Date(row.IMEROMINIA);
         case "SEIRA_PERIGRAFI":
-            return String(row.SEIRA_PERIGRAFI ?? row.SEIRA ?? "").trim();
+            // "SEIRA - SEIRA_PERIGRAFI" in one column, e.g. "Β ΤΔΑ - Τιμολόγιο Δ Αποστολής SPARE".
+            return [row.SEIRA, row.SEIRA_PERIGRAFI]
+                .map((value) => String(value ?? "").trim())
+                .filter(Boolean)
+                .join(" - ");
         case "XREOSI":
         case "PISTOSI":
             return formatS1AmountOrBlank(row[key]);
@@ -335,7 +346,7 @@ export default function CustomerStatementDrawer({
                                     <TableCell
                                         key={column.key}
                                         isHeader
-                                        className={`${HEADER_CELL} ${"amount" in column ? "text-right" : ""}`}
+                                        className={`${HEADER_CELL} ${isRightAligned(column) ? "text-right" : ""}`}
                                     >
                                         {column.label}
                                     </TableCell>
@@ -356,7 +367,7 @@ export default function CustomerStatementDrawer({
                                                 return (
                                                     <TableCell
                                                         key={column.key}
-                                                        className={`${BODY_CELL} ${"amount" in column ? "text-right tabular-nums" : ""}`}
+                                                        className={`${BODY_CELL} ${isRightAligned(column) ? "text-right tabular-nums" : ""}`}
                                                     >
                                                         {column.key === "PARASTATIKO" && orderFindoc ? (
                                                             <button
