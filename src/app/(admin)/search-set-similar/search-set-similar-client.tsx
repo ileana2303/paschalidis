@@ -196,7 +196,8 @@ export default function SearchSetSimilarClient() {
     const assignSimilarCodes = async (allowReassign: boolean) => {
         if (!reference || !referenceMtrl || selection.size === 0 || busy) return;
         const group = similarItemGroup(reference);
-        if (!group.code1) return;
+        const generateCode1 = value(reference.CODE1_0) === "0";
+        if (!group.code1 && !generateCode1) return;
         setError("");
         setResult(null);
 

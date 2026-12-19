@@ -46,11 +46,14 @@ export default function SimilarAssignmentSummary({
     const dialog = useRef<HTMLDialogElement>(null);
     const [allowReassign, setAllowReassign] = useState(false);
     const group = reference ? similarItemGroup(reference) : null;
+    const generatesCode1 = value(reference?.CODE1_0) === "0";
     const reassignments = group ? items.filter((item) => {
         const current = similarItemGroup(item);
         return hasSimilarGroupConflict(current, group);
     }).length : 0;
-    const canSubmit = Boolean(group?.code1 && items.length && !busy);
+    const canSubmit = Boolean(
+        reference && (group?.code1 || generatesCode1) && items.length && !busy
+    );
 
     return (
         <section aria-label="Σύνοψη αντιστοίχισης" className="mb-4 shrink-0 rounded-2xl border border-gray-200 bg-white p-4 dark:border-gray-800 dark:bg-gray-900">
@@ -113,7 +116,9 @@ export default function SimilarAssignmentSummary({
                                 <span className="truncate font-mono">{reference.ITEM_CODE}</span>
                                 <X aria-hidden="true" className="size-3 shrink-0" />
                             </button>
-                            <span className="break-all text-xs text-gray-600 dark:text-gray-300">CODE1 {group.code1}</span>
+                            <span className="break-all text-xs text-gray-600 dark:text-gray-300">
+                                CODE1 {group.code1 || "Νέο μέσω NEXT_CODE1"}
+                            </span>
                         </div>
                     ) : <p className="text-xs text-gray-500 dark:text-gray-400">Επιλέξτε προϊόν αναφοράς δεξιά.</p>}
                 </div>
@@ -140,7 +145,7 @@ export default function SimilarAssignmentSummary({
                     {items.length === 1 ? "Ο επιλεγμένος κωδικός θα συνδεθεί" : `Οι ${items.length} επιλεγμένοι κωδικοί θα συνδεθούν`} με την ομάδα του <strong>{reference?.ITEM_CODE}</strong>.
                 </p>
                 <dl className="my-4 grid grid-cols-2 gap-3 rounded-xl bg-gray-50 p-3 text-sm dark:bg-gray-800/60">
-                    <div><dt className="text-xs text-gray-500 dark:text-gray-400">CODE1</dt><dd className="break-all font-mono font-semibold">{group?.code1}</dd></div>
+                    <div><dt className="text-xs text-gray-500 dark:text-gray-400">CODE1</dt><dd className="break-all font-mono font-semibold">{group?.code1 || "Νέο μέσω NEXT_CODE1"}</dd></div>
                     <div><dt className="text-xs text-gray-500 dark:text-gray-400">APVCODE</dt><dd className="break-all font-mono font-semibold">{group?.apvCode || "Κενό"}</dd></div>
                 </dl>
                 {group && !group.apvCode && (

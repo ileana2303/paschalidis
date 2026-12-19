@@ -60,16 +60,74 @@ async function loadItem(clientID: string, mtrl: string) {
     if (!item || !field(item.CODE) || !field(item.NAME)) {
         throw new Error("Το ERP δεν επέστρεψε τα στοιχεία του προϊόντος.");
     }
+    const rawCode1 = field(item.CODE1);
     return {
         code: item.CODE,
         name: item.NAME,
         code2: item.CODE2,
+        rawCode1,
         readOnly: response.readOnly === true,
         group: {
-            code1: similarGroupValue(item.CODE1),
+            code1: similarGroupValue(rawCode1),
             apvCode: similarGroupValue(item.APVCODE),
         },
     };
+}
+
+function nextCode1FromResponse(value: unknown): string {
+    const response = record(value);
+    const nestedData = record(response?.data);
+    const rows = Array.isArray(response?.rows)
+        ? response.rows
+        : Array.isArray(nestedData?.rows)
+          ? nestedData.rows
+          : Array.isArray(response?.data)
+            ? response.data
+            : [];
+    const row = record(rows[0]);
+    if (!row) return "";
+
+    const preferredKey = Object.keys(row).find((key) =>
+        ["NEXT_CODE1", "CODE1"].includes(key.toUpperCase())
+    );
+    if (preferredKey) return similarGroupValue(row[preferredKey]);
+
+    const values = Object.values(row)
+        .map(similarGroupValue)
+        .filter(Boolean);
+    return values.length === 1 ? values[0] : "";
+}
+
+async function getNextCode1(clientID: string): Promise<string> {
+    const response = await postSoftOne({
+        service: "SqlData",
+        clientID,
+        appId: "1305",
+        SqlName: "NEXT_CODE1",
+    });
+    if (!response.ok) {
+        const errorBody = await response.text().catch(() => "");
+        console.error(
+            "[items/set-similar] NEXT_CODE1 HTTP error",
+            response.status,
+            errorBody
+        );
+        throw new Error("Η δημιουργία νέου CODE1 απέτυχε.");
+    }
+
+    const data = await parseJsonWithEncodingFallback<unknown>(response);
+    const responseRecord = record(data);
+    if (responseRecord?.success === false) {
+        console.error("[items/set-similar] NEXT_CODE1 rejected", data);
+        throw new Error("Η δημιουργία νέου CODE1 απορρίφθηκε από το ERP.");
+    }
+
+    const nextCode1 = nextCode1FromResponse(data);
+    if (!nextCode1) {
+        console.error("[items/set-similar] NEXT_CODE1 missing value", data);
+        throw new Error("Το ERP δεν επέστρεψε νέο CODE1.");
+    }
+    return nextCode1;
 }
 
 async function updateItem(
@@ -165,7 +223,7 @@ export async function POST(req: NextRequest) {
     const expectedGroup = readGroup(body?.group);
     const targets = Array.isArray(body?.items) ? body.items.map(readTarget) : [];
 
-    if (!referenceMtrl || !expectedGroup?.code1 || targets.length === 0 ||
+    if (!referenceMtrl || !expectedGroup || targets.length === 0 ||
         !targets.every((item): item is SimilarItemTarget => item !== null && item.mtrl !== referenceMtrl) ||
         new Set(targets.map(({ mtrl }) => mtrl)).size !== targets.length) {
         return NextResponse.json({ success: false, message: "Ελέγξτε το προϊόν αναφοράς και τους επιλεγμένους κωδικούς." }, { status: 400 });
@@ -176,15 +234,36 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ success: false, message: "Δεν έχει ρυθμιστεί η σύνδεση με το ERP." }, { status: 500 });
     }
 
-    let group: SimilarItemGroup;
+    let referenceItem: Awaited<ReturnType<typeof loadItem>>;
     try {
-        ({ group } = await loadItem(clientID, referenceMtrl));
+        referenceItem = await loadItem(clientID, referenceMtrl);
     } catch (error) {
         console.error("[items/set-similar] Reference lookup error", referenceMtrl, error);
         return NextResponse.json({ success: false, message: "Δεν ήταν δυνατός ο έλεγχος του προϊόντος αναφοράς στο ERP." }, { status: 502 });
     }
-    if (!sameSimilarGroup(group, expectedGroup)) {
+    if (!sameSimilarGroup(referenceItem.group, expectedGroup)) {
         return NextResponse.json({ success: false, message: "Η ομάδα του προϊόντος αναφοράς έχει αλλάξει. Αναζητήστε το ξανά και επιλέξτε το από τα νέα αποτελέσματα." }, { status: 409 });
+    }
+    if (!referenceItem.group.code1 && referenceItem.rawCode1 !== "0") {
+        return NextResponse.json({
+            success: false,
+            message: "Το προϊόν αναφοράς δεν διαθέτει έγκυρο CODE1.",
+        }, { status: 400 });
+    }
+
+    let group = referenceItem.group;
+    if (referenceItem.rawCode1 === "0") {
+        try {
+            group = { ...group, code1: await getNextCode1(clientID) };
+        } catch (error) {
+            console.error("[items/set-similar] NEXT_CODE1 error", error);
+            return NextResponse.json({
+                success: false,
+                message: error instanceof Error
+                    ? error.message
+                    : "Δεν ήταν δυνατή η δημιουργία νέου CODE1.",
+            }, { status: 502 });
+        }
     }
 
     const items: SimilarItemResult[] = [];
