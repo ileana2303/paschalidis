@@ -58,10 +58,13 @@ import { GitCompareArrows } from "@/lib/icons/lucide";
 import { SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME } from "@/components/ui/summary-panel/summary-panel";
 import { useDockedSummaryLayout } from "@/hooks/use-docked-summary-layout";
 import EndoPartResults from "@/components/endo/endo-part-results";
+import ItemForensicsDrawer from "@/components/stock/item-forensics-drawer";
 import type { EndoBranchOption } from "@/components/endo/request-endo-card";
+import { useCan } from "@/hooks/usePermissions";
 import toast from "react-hot-toast";
 
 export default function EndoPartsClient() {
+    const can = useCan();
     const [modalSearch, setModalSearch] = useState("");
     const [loading, setLoading] = useState(false);
     const [hasScrolledResults, setHasScrolledResults] = useState(false);
@@ -77,6 +80,8 @@ export default function EndoPartsClient() {
     const showEndoSummaryDrawerTrigger =
         !sidebarVisible && !isDockedSummaryLayout;
     const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
+    const [selectedForensicsItem, setSelectedForensicsItem] = useState<IItem | null>(null);
+    const closeForensicsDrawer = useCallback(() => setSelectedForensicsItem(null), []);
     const [quantities, setQuantities] = useState<Record<string, number>>({});
     const [basketItems, setBasketItems] = useState<EndoBasketUiItem[]>([]);
     const [selectedBasketItemIds, setSelectedBasketItemIds] = useState<Set<string>>(new Set());
@@ -950,6 +955,9 @@ export default function EndoPartsClient() {
                                                         }
                                                         inBasketQtyByBranch={inBasketQtyByBranch}
                                                         onToggleExpanded={() => toggleExpanded(itemKey)}
+                                                        onOpenForensics={can("statistics")
+                                                            ? () => setSelectedForensicsItem(item)
+                                                            : undefined}
                                                     />
                                                 );
                                             })}
@@ -1013,6 +1021,19 @@ export default function EndoPartsClient() {
                 onSearch={handleModalSearch}
                 loading={loading}
             />
+            {selectedForensicsItem && currentBranchCode && can("statistics") && (
+                <ItemForensicsDrawer
+                    key={`${selectedForensicsItem.MTRL}-${currentBranchCode}`}
+                    item={{
+                        MTRL: selectedForensicsItem.MTRL,
+                        CODE: selectedForensicsItem.ITEM_CODE,
+                        NAME: selectedForensicsItem.ITEM_DESCR,
+                    }}
+                    days={1}
+                    branch={currentBranchCode}
+                    onClose={closeForensicsDrawer}
+                />
+            )}
         </div>
     );
 }

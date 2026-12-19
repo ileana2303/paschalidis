@@ -13,6 +13,8 @@ import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-se
 import QuantitySelect from "@/components/ui/quantity-select";
 import NumberBadge from "@/components/ui/data-table/number-badge";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
+import ItemForensicsButton from "@/components/stock/item-forensics-button";
+import ItemForensicsDrawer from "@/components/stock/item-forensics-drawer";
 import QuantityControl from "@/components/ui/quantity-control";
 import StatusBadge from "@/components/ui/data-table/status-badge";
 import {
@@ -39,6 +41,7 @@ import type {
 import toast from "react-hot-toast";
 import { useSessionState } from "@/hooks/useSessionState";
 import { useLoadOnChange } from "@/hooks/useLoadOnChange";
+import { useCan } from "@/hooks/usePermissions";
 import { ENDO_NOTIFICATIONS_QUERY_KEY } from "@/lib/notifications";
 import {
     QTY_ACTIONS_COLUMN_KEY,
@@ -104,7 +107,14 @@ function renderCell(key: string, value: unknown) {
 }
 
 export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
+    const can = useCan();
     const [rows, setRows] = useState<IEndoListRow[]>([]);
+    const [selectedForensicsItem, setSelectedForensicsItem] =
+        useState<IEndoListRow | null>(null);
+    const closeForensicsDrawer = useCallback(
+        () => setSelectedForensicsItem(null),
+        []
+    );
     const [loading, setLoading] = useState(true);
     const [warning, setWarning] = useState("");
     const [search, setSearch] = useSessionState(`endo-list-search-${scope}`, "");
@@ -946,14 +956,26 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                                                     }
 
                                                     if (column === "ITEM_CODE") {
+                                                        const code = String(row[column] ?? row.MTRL ?? "").trim();
+                                                        const canOpenForensics =
+                                                            can("statistics") &&
+                                                            Boolean(String(row.MTRL ?? "").trim());
+
                                                         return (
                                                             <td
                                                                 key={`${rowKey}-${column}`}
                                                                 className="whitespace-nowrap px-4 py-3 align-middle"
                                                             >
-                                                                <span className="inline-flex items-center gap-1.5">
-                                                                    <ItemCodeBadge code={row[column]} />
-                                                                </span>
+                                                                {canOpenForensics ? (
+                                                                    <ItemForensicsButton
+                                                                        code={code}
+                                                                        onClick={() => setSelectedForensicsItem(row)}
+                                                                    />
+                                                                ) : (
+                                                                    <span className="inline-flex items-center gap-1.5">
+                                                                        <ItemCodeBadge code={code} />
+                                                                    </span>
+                                                                )}
                                                             </td>
                                                         );
                                                     }
@@ -982,6 +1004,19 @@ export default function EndoListPageClient({ scope }: EndoListPageClientProps) {
                     )}
                 </DataTable>
             </div>
+            {selectedForensicsItem && currentBranchCode && can("statistics") && (
+                <ItemForensicsDrawer
+                    key={`${selectedForensicsItem.MTRL}-${currentBranchCode}`}
+                    item={{
+                        MTRL: String(selectedForensicsItem.MTRL ?? "").trim(),
+                        CODE: String(selectedForensicsItem.ITEM_CODE ?? selectedForensicsItem.MTRL ?? "").trim(),
+                        NAME: String(selectedForensicsItem.ITEM_NAME ?? selectedForensicsItem.ITEM_DESCR ?? "").trim(),
+                    }}
+                    days={1}
+                    branch={currentBranchCode}
+                    onClose={closeForensicsDrawer}
+                />
+            )}
         </div>
     );
 }

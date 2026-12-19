@@ -1,4 +1,5 @@
 import ItemCodeBadge from "@/components/ui/item-code-badge";
+import ItemForensicsButton from "@/components/stock/item-forensics-button";
 import RequestEndoCard, {
     type EndoBranchOption,
 } from "@/components/endo/request-endo-card";
@@ -28,6 +29,7 @@ interface EndoPartResultsProps {
     currentBranchStock: number | null;
     isExpanded: boolean;
     onToggleExpanded: () => void;
+    onOpenForensics?: () => void;
     branches: EndoBranchOption[];
     getRequestedQty: (branchCode: string) => number;
     onRequestedQtyChange: (branchCode: string, nextQuantity: number) => void;
@@ -44,6 +46,7 @@ export default function EndoPartResults({
     currentBranchStock,
     isExpanded,
     onToggleExpanded,
+    onOpenForensics,
     branches,
     getRequestedQty,
     onRequestedQtyChange,
@@ -75,9 +78,18 @@ export default function EndoPartResults({
                     : "border-gray-100 bg-gray-50/80 hover:bg-brand-50/60 dark:border-gray-800 dark:bg-white/[0.02] dark:hover:bg-brand-500/5"
                     }`}
             >
-                <div className="flex min-w-0 max-w-[60%] items-center gap-1">
-                    <ItemCodeBadge code={item.ITEM_CODE} wrap />
-                </div>
+                {onOpenForensics ? (
+                    <ItemForensicsButton
+                        code={item.ITEM_CODE}
+                        onClick={onOpenForensics}
+                        wrapCode
+                        className="relative z-10 max-w-[60%]"
+                    />
+                ) : (
+                    <div className="relative z-10 flex min-w-0 max-w-[60%] items-center">
+                        <ItemCodeBadge code={item.ITEM_CODE} wrap />
+                    </div>
+                )}
 
                 <button
                     type="button"

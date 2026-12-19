@@ -7,6 +7,7 @@ interface ItemForensicsButtonProps {
   onClick: () => void;
   children?: ReactNode;
   wrapCode?: boolean;
+  className?: string;
 }
 
 export default function ItemForensicsButton({
@@ -14,9 +15,10 @@ export default function ItemForensicsButton({
   onClick,
   children,
   wrapCode = false,
+  className = "",
 }: ItemForensicsButtonProps) {
   return (
-    <span className="inline-flex min-w-0 max-w-full flex-col items-start gap-1.5 align-middle">
+    <span className={`inline-flex min-w-0 max-w-full flex-col items-start gap-1.5 align-middle ${className}`}>
       <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
         <ItemCodeBadge code={code} wrap={wrapCode} />
         <button

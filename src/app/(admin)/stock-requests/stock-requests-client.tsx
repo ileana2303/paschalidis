@@ -28,7 +28,6 @@ import {
     TABLE_PIN_RIGHT_SHADOW,
 } from "@/components/ui/data-table/table-sticky";
 import NumberBadge from "@/components/ui/data-table/number-badge";
-import ItemCodeBadge from "@/components/ui/item-code-badge";
 import { stockTableLayout } from "@/components/stock/stock-table-layout";
 import QuantitySelect from "@/components/ui/quantity-select";
 import type {
@@ -939,16 +938,11 @@ export default function StockRequestsClient({
                                                     </td>
                                                     <td className={`bg-white px-2 py-2 align-middle transition group-hover:bg-gray-50 xl:sticky xl:left-14 xl:!z-[21] xl:border-r xl:border-gray-200 xl:shadow-[8px_0_12px_-12px_rgba(16,24,40,0.45)] dark:bg-gray-950 dark:group-hover:bg-gray-900 dark:xl:border-gray-700 ${isStockList ? "@md:px-3" : ""}`}>
                                                         <div className={`flex items-center ${isStockList ? "min-w-0" : "w-max"}`}>
-                                                            {isStockList ? (
-                                                                <span className="inline-flex min-w-0 max-w-full items-center gap-1.5">
-                                                                    <ItemCodeBadge code={row.ITEM_CODE} className="min-w-0" wrap />
-                                                                </span>
-                                                            ) : (
-                                                                <ItemForensicsButton
-                                                                    code={row.ITEM_CODE}
-                                                                    onClick={() => setSelectedForensicsItem(row)}
-                                                                />
-                                                            )}
+                                                            <ItemForensicsButton
+                                                                code={row.ITEM_CODE}
+                                                                wrapCode={isStockList}
+                                                                onClick={() => setSelectedForensicsItem(row)}
+                                                            />
                                                         </div>
                                                     </td>
 
