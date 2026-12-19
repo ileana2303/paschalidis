@@ -1,9 +1,10 @@
 "use client";
 
-import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { DayPicker } from "react-day-picker";
 import { el } from "react-day-picker/locale";
 import CustomerDrawer from "@/components/customer/customer-drawer";
+import CustomerStatementDocument from "@/components/customer/customer-statement-document";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
 import { Dropdown } from "@/components/ui/dropdown/Dropdown";
 import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
@@ -14,7 +15,6 @@ import {
     ChevronDown,
     Loader2,
     Receipt,
-    RefreshCw,
 } from "@/lib/icons/lucide";
 import type { CustomerStatementRow, ICustomerInfo } from "@/lib/interface";
 import {
@@ -33,6 +33,20 @@ interface CustomerStatementDrawerProps {
 }
 
 const EMPTY_TYPE = "__EMPTY__";
+
+/** Series whose movements are wholesale orders, opened with getData (SALDOC). */
+/** Any series whose description contains "Τιμολόγιο" (accents and case ignored). */
+const INVOICE_SERIES_KEYWORD = "τιμολογιο";
+
+function normalizeGreek(value: string) {
+    return value.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("el");
+}
+
+function getWholesaleOrderFindoc(row: CustomerStatementRow) {
+    const findoc = String(row.FINDOC ?? "").trim();
+    const series = normalizeGreek(String(row.SEIRA_PERIGRAFI ?? ""));
+    return findoc && series.includes(INVOICE_SERIES_KEYWORD) ? findoc : "";
+}
 
 const COLUMNS = [
     { key: "IMEROMINIA", label: "Ημερομηνία" },
@@ -154,6 +168,7 @@ export default function CustomerStatementDrawer({
 }: CustomerStatementDrawerProps) {
     const [from, setFrom] = useState(getDefaultFromDate);
     const [movementType, setMovementType] = useState("");
+    const [expandedOrders, setExpandedOrders] = useState<ReadonlySet<string>>(() => new Set());
     const statement = useFetchCustomerStatementMutation();
 
     // Keep the S1 order (by AA): YPOLOIPO is a running balance, so the rows
@@ -189,8 +204,18 @@ export default function CustomerStatementDrawer({
         [movementType, movements]
     );
 
+    const toggleOrder = (findoc: string) => {
+        setExpandedOrders((current) => {
+            const next = new Set(current);
+            if (next.has(findoc)) next.delete(findoc);
+            else next.add(findoc);
+            return next;
+        });
+    };
+
     const load = (fromDate: string) => {
         setMovementType("");
+        setExpandedOrders(new Set());
         statement.mutate({ trdr: String(customer.TRDR), from: toS1Date(fromDate) });
     };
 
@@ -200,9 +225,10 @@ export default function CustomerStatementDrawer({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [customer.TRDR]);
 
-    const submit = (event: FormEvent) => {
-        event.preventDefault();
-        if (from) load(from);
+    // Picking a date reloads the statement right away (no refresh button).
+    const changeFrom = (nextFrom: string) => {
+        setFrom(nextFrom);
+        load(nextFrom);
     };
 
     return (
@@ -212,10 +238,10 @@ export default function CustomerStatementDrawer({
             icon={<Receipt />}
             onClose={onClose}
         >
-            <form onSubmit={submit} className="flex shrink-0 flex-wrap items-end gap-3 border-b border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-800 dark:bg-white/[0.02] sm:px-6">
+            <div className="flex shrink-0 flex-wrap items-end gap-3 border-b border-gray-200 bg-gray-50 px-4 py-3 dark:border-gray-800 dark:bg-white/[0.02] sm:px-6">
                 <label className="min-w-48 text-xs font-semibold text-gray-600 dark:text-gray-300">
                     Κινήσεις από
-                    <StatementDatePicker value={from} onChange={setFrom} disabled={statement.isPending} />
+                    <StatementDatePicker value={from} onChange={changeFrom} disabled={statement.isPending} />
                 </label>
                 <span className="pb-2.5 text-xs text-gray-500 dark:text-gray-400">έως σήμερα</span>
                 <label className="min-w-52 text-xs font-semibold text-gray-600 dark:text-gray-300">
@@ -236,14 +262,6 @@ export default function CustomerStatementDrawer({
                         <ChevronDown className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" aria-hidden="true" />
                     </span>
                 </label>
-                <button
-                    type="submit"
-                    disabled={statement.isPending || !from}
-                    className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-4 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
-                >
-                    {statement.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                    Ανανέωση
-                </button>
                 {!statement.isPending && statement.data && (
                     <span className="ml-auto text-xs tabular-nums text-gray-500 dark:text-gray-400">
                         {filteredMovements.length === movements.length
@@ -251,7 +269,7 @@ export default function CustomerStatementDrawer({
                             : `${filteredMovements.length} από ${movements.length} κινήσεις`}
                     </span>
                 )}
-            </form>
+            </div>
 
             {!statement.isPending && !statement.error && carryOver && (
                 <div className="flex shrink-0 items-center justify-between gap-3 border-b border-gray-200 bg-brand-50/60 px-4 py-2.5 text-sm dark:border-gray-800 dark:bg-brand-500/5 sm:px-6">
@@ -325,24 +343,52 @@ export default function CustomerStatementDrawer({
                             </TableRow>
                         </TableHeader>
                         <TableBody>
-                            {filteredMovements.map((row, index) => (
-                                <TableRow
-                                    key={row.FINDOC ? `${row.FINDOC}-${row.AA}` : `row-${row.AA ?? index}`}
-                                    className="hover:bg-brand-50/50 dark:hover:bg-brand-500/5"
-                                >
-                                    {COLUMNS.map((column) => {
-                                        const text = cellText(row, column.key);
-                                        return (
-                                            <TableCell
-                                                key={column.key}
-                                                className={`${BODY_CELL} ${"amount" in column ? "text-right tabular-nums" : ""}`}
-                                            >
-                                                <span title={text || undefined}>{text}</span>
-                                            </TableCell>
-                                        );
-                                    })}
-                                </TableRow>
-                            ))}
+                            {filteredMovements.map((row, index) => {
+                                const orderFindoc = getWholesaleOrderFindoc(row);
+                                const expanded = orderFindoc !== "" && expandedOrders.has(orderFindoc);
+                                return (
+                                    <Fragment key={row.FINDOC ? `${row.FINDOC}-${row.AA}` : `row-${row.AA ?? index}`}>
+                                        <TableRow
+                                            className={expanded ? "bg-brand-50/60 dark:bg-brand-500/10" : "hover:bg-brand-50/50 dark:hover:bg-brand-500/5"}
+                                        >
+                                            {COLUMNS.map((column) => {
+                                                const text = cellText(row, column.key);
+                                                return (
+                                                    <TableCell
+                                                        key={column.key}
+                                                        className={`${BODY_CELL} ${"amount" in column ? "text-right tabular-nums" : ""}`}
+                                                    >
+                                                        {column.key === "PARASTATIKO" && orderFindoc ? (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => toggleOrder(orderFindoc)}
+                                                                aria-expanded={expanded}
+                                                                title={expanded ? "Απόκρυψη παραστατικού" : "Προβολή παραστατικού"}
+                                                                className="inline-flex items-center gap-1 font-semibold text-brand-600 hover:underline focus-visible:outline-2 focus-visible:outline-brand-500 dark:text-brand-400"
+                                                            >
+                                                                <ChevronDown
+                                                                    className={`h-3.5 w-3.5 transition ${expanded ? "rotate-180" : ""}`}
+                                                                    aria-hidden="true"
+                                                                />
+                                                                {text}
+                                                            </button>
+                                                        ) : (
+                                                            <span title={text || undefined}>{text}</span>
+                                                        )}
+                                                    </TableCell>
+                                                );
+                                            })}
+                                        </TableRow>
+                                        {expanded && (
+                                            <tr>
+                                                <td colSpan={COLUMNS.length} className="border-b border-gray-200 p-0 dark:border-gray-800">
+                                                    <CustomerStatementDocument findoc={orderFindoc} trdr={String(customer.TRDR)} />
+                                                </td>
+                                            </tr>
+                                        )}
+                                    </Fragment>
+                                );
+                            })}
                         </TableBody>
                     </Table>
                 )}

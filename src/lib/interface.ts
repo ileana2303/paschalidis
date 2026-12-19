@@ -75,6 +75,39 @@ export interface CustomerStatementResponse extends ApiResponse<CustomerStatement
     error?: string;
 }
 
+/** Wholesale order (SALDOC) read with getData for a statement movement. */
+export interface CustomerStatementDocumentHeader {
+    findoc: string;
+    fincode: string;
+    trnDate: string;
+    series: string;
+    payment: string;
+    branch: string;
+    comments: string;
+    netAmount: string;
+    vatAmount: string;
+    totalAmount: string;
+}
+
+export interface CustomerStatementDocumentLine {
+    lineNumber: string;
+    mtrl: string;
+    code: string;
+    description: string;
+    quantity: string;
+    price: string;
+    discountPercent: string;
+    lineValue: string;
+    comment: string;
+}
+
+export interface CustomerStatementDocumentResponse {
+    success: boolean;
+    message?: string;
+    header?: CustomerStatementDocumentHeader;
+    lines: CustomerStatementDocumentLine[];
+}
+
 export interface CustomerSalesRoutePayload {
     trdr: string;
     /** Window in days, 1–720 (SoftOne caps larger values at 720). */

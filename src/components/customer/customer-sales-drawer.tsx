@@ -13,7 +13,6 @@ import {
     ChartColumn,
     Layers2,
     Loader2,
-    RefreshCw,
 } from "@/lib/icons/lucide";
 import type { CustomerSalesRow, ICustomerInfo } from "@/lib/interface";
 import {
@@ -35,6 +34,7 @@ const MIN_DAYS = 1;
 const MAX_DAYS = 720;
 const DEFAULT_DAYS = 90;
 const DAY_PRESETS = [30, 90, 180, 365, 720] as const;
+const CUSTOM_DAYS_DEBOUNCE_MS = 700;
 
 type ColumnKey =
     | "TRNDATE"
@@ -166,9 +166,29 @@ export default function CustomerSalesDrawer({ customer, onClose }: CustomerSales
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [customer.TRDR]);
 
+    // Typing a valid number of days reloads automatically after a short pause;
+    // Enter or leaving the field applies it at once (clamped to 1–720).
+    useEffect(() => {
+        const typed = Number(customDays);
+        if (!Number.isInteger(typed) || typed < MIN_DAYS || typed > MAX_DAYS || typed === days) return;
+        const timer = window.setTimeout(() => load(typed), CUSTOM_DAYS_DEBOUNCE_MS);
+        return () => window.clearTimeout(timer);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [customDays]);
+
+    const applyCustomDays = () => {
+        if (!customDays.trim()) {
+            setCustomDays(String(days));
+            return;
+        }
+        const typed = clampDays(Number(customDays));
+        if (typed === days) setCustomDays(String(days));
+        else load(typed);
+    };
+
     const submitCustomDays = (event: FormEvent) => {
         event.preventDefault();
-        load(Number(customDays));
+        applyCustomDays();
     };
 
     const toggleSort = (key: ColumnKey) => {
@@ -252,18 +272,10 @@ export default function CustomerSalesDrawer({ customer, onClose }: CustomerSales
                             max={MAX_DAYS}
                             value={customDays}
                             onChange={(event) => setCustomDays(event.target.value)}
-                            disabled={sales.isPending}
+                            onBlur={applyCustomDays}
                             className="mt-1 block h-10 w-24 rounded-lg border border-gray-300 bg-white px-3 text-sm font-medium tabular-nums text-gray-800 outline-none focus:border-brand-400 focus:ring-2 focus:ring-brand-200/40 disabled:opacity-60 dark:border-gray-700 dark:bg-gray-950 dark:text-white"
                         />
                     </label>
-                    <button
-                        type="submit"
-                        disabled={sales.isPending || !customDays}
-                        className="inline-flex h-10 items-center gap-2 rounded-lg bg-brand-500 px-4 text-sm font-semibold text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:opacity-60"
-                    >
-                        {sales.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                        Ανανέωση
-                    </button>
                 </form>
                 <label className="ml-auto inline-flex h-10 cursor-pointer items-center gap-2 text-xs font-semibold text-gray-600 dark:text-gray-300">
                     <input

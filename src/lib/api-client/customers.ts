@@ -11,6 +11,7 @@ import {
     CustomerStatementRoutePayload,
     CustomerSalesResponse,
     CustomerSalesRoutePayload,
+    CustomerStatementDocumentResponse,
 } from "@/lib/interface";
 import {
     dedupeCustomersByTrdr,
@@ -162,6 +163,33 @@ export async function fetchCustomerSales(
             throw new Error(
                 response?.error?.trim() || response?.message?.trim() || fallbackMessage
             );
+        }
+
+        throw error;
+    }
+}
+
+export async function fetchCustomerStatementDocument(
+    findoc: string,
+    trdr: string
+): Promise<CustomerStatementDocumentResponse> {
+    const fallbackMessage = "Αποτυχία ανάκτησης παραγγελίας.";
+
+    try {
+        const { data } = await httpClient.get<CustomerStatementDocumentResponse>(
+            "/api/customers/statement/document",
+            { params: { findoc, trdr } }
+        );
+
+        if (!data?.success || !data.header) {
+            throw new Error(data?.message?.trim() || fallbackMessage);
+        }
+
+        return { ...data, lines: Array.isArray(data.lines) ? data.lines : [] };
+    } catch (error) {
+        if (axios.isAxiosError(error)) {
+            const response = error.response?.data as CustomerStatementDocumentResponse | undefined;
+            throw new Error(response?.message?.trim() || fallbackMessage);
         }
 
         throw error;
