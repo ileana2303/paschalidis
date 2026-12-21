@@ -8,6 +8,7 @@ import {
 } from "@/lib/icons/lucide";
 import { getBranchColor } from "@/lib/branch-colors";
 import type { StockRequestStatus } from "@/lib/interface";
+import { useCartSplitLayout } from "@/context/CartSplitLayoutContext";
 
 type EndoRequestCardProps = RequestEndoCardProps;
 
@@ -43,6 +44,9 @@ export default function StockRequest({
     requestError,
     endoRequest,
 }: StockRequestProps) {
+    const { isRowLayout, isCompactPartRows, isDockedSummary, containerWidth } =
+        useCartSplitLayout();
+
     const requestCardClassName = isCompanyStockRequest
         ? "border-sky-200 border-t-sky-500 bg-white dark:border-sky-500/30 dark:border-t-sky-400 dark:bg-white/[0.03]"
         : "border-amber-200 border-t-amber-500 bg-white dark:border-amber-500/30 dark:border-t-amber-400 dark:bg-white/[0.03]";
@@ -79,11 +83,22 @@ export default function StockRequest({
         (branch) => branch.stock > 0
     );
 
+    let actionColumns = "grid-cols-1";
+    if (showStockRequest) {
+        if (!isRowLayout) {
+            actionColumns =
+                "grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] sm:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)]";
+        } else if (isCompactPartRows) {
+            actionColumns = "grid-cols-[10.5rem_minmax(0,1fr)]";
+        } else if (isDockedSummary && containerWidth >= 1680) {
+            actionColumns = "grid-cols-[11rem_minmax(0,1fr)]";
+        } else {
+            actionColumns = "grid-cols-[9rem_minmax(0,1fr)]";
+        }
+    }
+
     return (
-        <div className={`grid min-w-0 items-stretch gap-2 ${showStockRequest
-            ? "grid-cols-[minmax(6rem,1fr)_minmax(0,2fr)] sm:grid-cols-[minmax(9rem,1fr)_minmax(0,2fr)] xl:grid-cols-[9rem_minmax(0,1fr)] xl:max-fhd:grid-cols-[10.5rem_minmax(0,1fr)] fhd:min-[1800px]:grid-cols-[11rem_minmax(0,1fr)]"
-            : "grid-cols-1"
-            }`}>
+        <div className={`grid min-w-0 items-stretch gap-2 ${actionColumns}`}>
             {showStockRequest && (
                 <section className={`flex min-w-0 flex-col overflow-hidden rounded-xl border border-t-[3px] shadow-sm ${requestCardClassName}`}>
                     <div className={`border-b px-2 py-1 text-center ${requestHeaderClassName}`}>

@@ -19,18 +19,15 @@ import PartsSearchModal from "@/components/search/parts-search-modal";
 import SearchBar from "@/components/search/search-bar";
 import {
     SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS,
-    DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY,
-    WIDE_COLLAPSED_SUMMARY_WIDTH_CLASSES,
-    WIDE_LAYOUT_MEDIA_QUERY,
-    WIDE_MAIN_COLUMN_CLASSES,
-    WIDE_PAGE_SHELL_HEIGHT_CLASSES,
-    WIDE_SPLIT_ROW_CLASSES,
-    WIDE_SUMMARY_COLUMN_CLASSES,
+    cartSplitMainColumnClassName,
+    cartSplitResultsPanelClassName,
+    cartSplitRowClassName,
+    cartSplitSummaryColumnClassName,
 } from "@/components/search/search-layout";
+import { CartSplitLayoutShell, useCartSplitLayout } from "@/context/CartSplitLayoutContext";
 import PartsResultsContainer from "@/components/parts/parts-results-container";
 import type { InsightSectionState } from "@/components/parts/part-insights-drawer";
 import CustomerOrderSummary from "@/components/order-summary/customer-order-summary";
-import { SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME } from "@/components/ui/summary-panel/summary-panel";
 import {
     useFetchCustomerByTrdrMutation,
     useFetchPartCompetitionSalesMutation,
@@ -60,7 +57,7 @@ import {
 
 const EMPTY_ITEMS: IItem[] = [];
 
-export default function SearchPartsClient() {
+function SearchPartsClientView() {
     const canRequestPrice = useCan()("request-price");
     const hasMounted = true;
 
@@ -213,29 +210,16 @@ export default function SearchPartsClient() {
         hasMounted,
         resultsContainerRef,
     });
-    const { hideSidebar } = resultsController;
+    const { hideSidebar, showSidebar } = resultsController;
+    const cartSplit = useCartSplitLayout();
 
     useEffect(() => {
-        const wideLayoutQuery = window.matchMedia(WIDE_LAYOUT_MEDIA_QUERY);
-        const dockedSummaryQuery = window.matchMedia(DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY);
-        const handleWideLayoutChange = (event: MediaQueryListEvent) => {
-            if (!event.matches) {
-                hideSidebar();
-            }
-        };
-        const handleDockedSummaryChange = (event: MediaQueryListEvent) => {
-            if (!event.matches) {
-                hideSidebar();
-            }
-        };
-
-        wideLayoutQuery.addEventListener("change", handleWideLayoutChange);
-        dockedSummaryQuery.addEventListener("change", handleDockedSummaryChange);
-        return () => {
-            wideLayoutQuery.removeEventListener("change", handleWideLayoutChange);
-            dockedSummaryQuery.removeEventListener("change", handleDockedSummaryChange);
-        };
-    }, [hideSidebar]);
+        if (cartSplit.isDockedSummary) {
+            showSidebar();
+        } else {
+            hideSidebar();
+        }
+    }, [cartSplit.isDockedSummary, hideSidebar, showSidebar]);
 
     const handleUpdateQty = basketController.handleUpdateQty;
 
@@ -570,7 +554,7 @@ export default function SearchPartsClient() {
     }, [submitOrder]);
 
     return (
-        <div className={`flex min-h-[calc(100dvh-8rem)] min-w-0 max-w-full flex-col md:min-h-[calc(100dvh-9rem)] ${WIDE_PAGE_SHELL_HEIGHT_CLASSES}`}>
+        <>
             {!resultsController.hasScrolledResults && (
                 <div className="shrink-0">
                     <PageBreadcrumb
@@ -580,11 +564,20 @@ export default function SearchPartsClient() {
                 </div>
             )}
 
-            <div className={`flex min-w-0 max-w-full flex-col gap-4 ${WIDE_SPLIT_ROW_CLASSES}`}>
+            <div
+                className={`flex min-w-0 max-w-full flex-col gap-4 ${cartSplitRowClassName(cartSplit.isRowLayout)}`}
+            >
                 <div
-                    className={`order-2 flex min-w-0 w-full shrink-0 flex-col transition-all duration-300 ${WIDE_MAIN_COLUMN_CLASSES} ${customer != null && resultsController.sidebarVisible ? "fhd:basis-2/3" : ""}`}
+                    className={`transition-all duration-300 ${cartSplitMainColumnClassName({
+                        isRowLayout: cartSplit.isRowLayout,
+                        hasCustomer: customer != null,
+                        isDockedSummary: cartSplit.isDockedSummary,
+                        summaryOpen: resultsController.sidebarVisible,
+                    })}`}
                 >
-                    <div className={`${SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS} flex min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-all duration-300 dark:border-gray-800 dark:bg-[#0f172a]/95 xl:h-full xl:max-h-none xl:flex-1`}>
+                    <div
+                        className={`${SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS} flex min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-all duration-300 dark:border-gray-800 dark:bg-[#0f172a]/95 ${cartSplitResultsPanelClassName(cartSplit.isRowLayout)}`}
+                    >
                         <div className="shrink-0 px-5 py-6 dark:border-gray-800 xl:px-10">
                             <div className="mx-auto w-full max-w-[820px] text-center xl:max-w-[1120px] 2xl:max-w-[1360px]">
                                 <h3
@@ -701,10 +694,12 @@ export default function SearchPartsClient() {
                 </div>
 
                 {customer && (
-                    <div className={`order-3 min-w-0 max-w-full ${WIDE_SUMMARY_COLUMN_CLASSES} ${resultsController.sidebarVisible
-                        ? `w-full ${SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME}`
-                        : WIDE_COLLAPSED_SUMMARY_WIDTH_CLASSES
-                        }`}>
+                    <div
+                        className={`max-w-full ${cartSplitSummaryColumnClassName({
+                            isDockedSummary: cartSplit.isDockedSummary,
+                            summaryOpen: resultsController.sidebarVisible,
+                        })}`}
+                    >
                         <CustomerOrderSummary
                             customer={customer}
                             basket={basketController.basket}
@@ -807,6 +802,14 @@ export default function SearchPartsClient() {
                     </div>
                 </div>
             </Modal>
-        </div>
+        </>
+    );
+}
+
+export default function SearchPartsClient() {
+    return (
+        <CartSplitLayoutShell className="flex min-h-[calc(100dvh-8rem)] min-w-0 max-w-full flex-col md:min-h-[calc(100dvh-9rem)]">
+            <SearchPartsClientView />
+        </CartSplitLayoutShell>
     );
 }

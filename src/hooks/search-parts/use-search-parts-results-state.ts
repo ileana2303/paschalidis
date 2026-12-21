@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Dispatch, RefObject, SetStateAction, UIEvent } from "react";
-import { DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY } from "@/components/search/search-layout";
 import type { AuthUser } from "@/lib/auth/types";
 import type { IItem, StockRequestStatus } from "@/lib/interface";
 import type { EndoBranchOption } from "@/components/endo/request-endo-card";
@@ -83,13 +82,7 @@ export function useSearchPartsResultsState({
 }: UseSearchPartsResultsStateParams): SearchPartsResultsState {
     const [hasScrolledResults, setHasScrolledResults] = useState(false);
     const [isResultsScrollable, setIsResultsScrollable] = useState<boolean | null>(null);
-    const [sidebarVisible, setSidebarVisible] = useState(() => {
-        if (typeof window === "undefined") {
-            return false;
-        }
-
-        return window.matchMedia(DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY).matches;
-    });
+    const [sidebarVisible, setSidebarVisible] = useState(false);
     const [stockRequestCardsVisible, setStockRequestCardsVisible] = useState(true);
     const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
     const [storeOrderQuantities, setStoreOrderQuantities] = useState<Record<string, number>>({});

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, type ReactNode } from "react";
-import { useDockedSummaryLayout } from "@/hooks/use-docked-summary-layout";
+import { useCartSplitLayout } from "@/context/CartSplitLayoutContext";
 import {
     Loader2,
     PanelRightClose,
@@ -88,7 +88,7 @@ export function SummaryPanelMessage({
     return (
         <div
             className={[
-                "mt-5 rounded-2xlp-4 text-sm",
+                "mt-5 rounded-2xl p-4 text-sm",
                 getMessageClassName(tone),
                 className,
             ].join(" ")}
@@ -124,15 +124,15 @@ export default function SummaryPanel({
     suppressDrawerCollapsedTrigger = false,
 }: SummaryPanelProps) {
     const usesExtraWideLayout = wideLayoutBreakpoint === "2xl";
-    const isDockedSummaryLayout = useDockedSummaryLayout();
+    const { isDockedSummary: isDockedCartSplit } = useCartSplitLayout();
+    const isDockedSummaryLayout = drawerBelowFullHd
+        ? isDockedCartSplit
+        : true;
     const useDrawerLayout = drawerBelowFullHd && !isDockedSummaryLayout;
     const drawerRef = useRef<HTMLDialogElement>(null);
     const drawerTitleId = useId();
-    const dockedLayoutPrefix = drawerBelowFullHd
-        ? "fhd"
-        : usesExtraWideLayout
-            ? "2xl"
-            : "xl";
+    const usesContainerDockedWidths = drawerBelowFullHd && isDockedSummaryLayout;
+    const dockedLayoutPrefix = usesExtraWideLayout ? "2xl" : "xl";
 
     useEffect(() => {
         if (!useDrawerLayout || collapsed) {
@@ -174,7 +174,7 @@ export default function SummaryPanel({
 
     if (drawerBelowFullHd && isDockedSummaryLayout && collapsible && collapsed) {
         return (
-            <aside className={["hidden min-w-0 shrink-0 fhd:flex", asideClassName].join(" ")}>
+            <aside className={["flex min-w-0 shrink-0", asideClassName].join(" ")}>
                 <button
                     type="button"
                     onClick={onToggleCollapse}
@@ -205,7 +205,7 @@ export default function SummaryPanel({
     const hasHeaderActions =
         actions || showDrawerCollapseControl || showDockedCollapseControl;
     const defaultDockedWidthClassName = drawerBelowFullHd
-        ? SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME
+        ? "h-full min-h-0 w-full min-w-0"
         : usesExtraWideLayout
             ? SUMMARY_PANEL_2XL_WIDTH_CLASS_NAME
             : SUMMARY_PANEL_XL_WIDTH_CLASS_NAME;
@@ -213,24 +213,21 @@ export default function SummaryPanel({
     const drawerWidthClassName = wideDrawer
         ? SUMMARY_PANEL_ENDO_DRAWER_WIDTH_CLASS
         : "w-[min(35rem,100vw)]";
-    const dockedMinHeightResetClass =
-        dockedLayoutPrefix === "fhd"
-            ? "fhd:min-h-0"
-            : dockedLayoutPrefix === "2xl"
-                ? "2xl:min-h-0"
-                : "xl:min-h-0";
-    const dockedHeightFullClass =
-        dockedLayoutPrefix === "fhd"
-            ? "fhd:h-full"
-            : dockedLayoutPrefix === "2xl"
-                ? "2xl:h-full"
-                : "xl:h-full";
-    const dockedContentScrollClass =
-        dockedLayoutPrefix === "fhd"
-            ? "overflow-y-visible fhd:flex-1 fhd:overflow-y-auto"
-            : dockedLayoutPrefix === "2xl"
-                ? "overflow-y-visible 2xl:flex-1 2xl:overflow-y-auto"
-                : "overflow-y-visible xl:flex-1 xl:overflow-y-auto";
+    const dockedMinHeightResetClass = usesContainerDockedWidths
+        ? "min-h-0"
+        : dockedLayoutPrefix === "2xl"
+            ? "2xl:min-h-0"
+            : "xl:min-h-0";
+    const dockedHeightFullClass = usesContainerDockedWidths
+        ? "h-full"
+        : dockedLayoutPrefix === "2xl"
+            ? "2xl:h-full"
+            : "xl:h-full";
+    const dockedContentScrollClass = usesContainerDockedWidths
+        ? "overflow-y-visible flex-1 overflow-y-auto"
+        : dockedLayoutPrefix === "2xl"
+            ? "overflow-y-visible 2xl:flex-1 2xl:overflow-y-auto"
+            : "overflow-y-visible xl:flex-1 xl:overflow-y-auto";
     const panelCard = (
         <div
             className={`flex min-w-0 max-w-full flex-col overflow-hidden rounded-2xl border border-gray-200 ${fitContentWhenStacked
@@ -259,7 +256,7 @@ export default function SummaryPanel({
                                     onClick={onToggleCollapse}
                                     title={collapseTitle}
                                     aria-label={collapseTitle}
-                                    className={`${useDrawerLayout ? "flex" : "hidden fhd:flex"} size-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:hover:bg-gray-800 dark:hover:text-gray-200`}
+                                    className={`${useDrawerLayout || showDockedCollapseControl ? "flex" : "hidden"} size-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:hover:bg-gray-800 dark:hover:text-gray-200`}
                                 >
                                     {useDrawerLayout ? (
                                         <X className="size-4" aria-hidden="true" />

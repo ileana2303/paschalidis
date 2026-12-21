@@ -15,7 +15,7 @@ import Checkbox from "@/components/template-components/form/input/Checkbox";
 import ResultsFilterInput from "@/components/search/results-filter-input";
 import SearchResultsScrollArea from "@/components/search/search-results-scroll-area";
 import SummaryDrawerTriggerButton from "@/components/ui/summary-panel/summary-drawer-trigger-button";
-import { useDockedSummaryLayout } from "@/hooks/use-docked-summary-layout";
+import { useCartSplitLayout } from "@/context/CartSplitLayoutContext";
 import { useIncrementalVisibleCount } from "@/hooks/use-incremental-visible-count";
 import { useCan } from "@/hooks/usePermissions";
 import { ANATROF_SUPPLYING_BRANCH } from "@/lib/orders/anatrof/anatrof-constants";
@@ -144,7 +144,7 @@ export default function PartsResultsContainer({
         onOpenPartInsights,
     } = results;
 
-    const isDockedSummaryLayout = useDockedSummaryLayout();
+    const { isDockedSummary: isDockedSummaryLayout } = useCartSplitLayout();
     const showBasketDrawerInToolbar =
         hasCustomer &&
         showBasketDrawerTrigger &&

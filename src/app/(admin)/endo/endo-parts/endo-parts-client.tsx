@@ -32,13 +32,13 @@ import PartsSearchModal from "@/components/search/parts-search-modal";
 import SearchBar from "@/components/search/search-bar";
 import ResultsFilterInput from "@/components/search/results-filter-input";
 import {
-    DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY,
     SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS,
-    WIDE_MAIN_COLUMN_CLASSES,
-    WIDE_PAGE_SHELL_HEIGHT_CLASSES,
-    WIDE_SPLIT_ROW_CLASSES,
-    WIDE_SUMMARY_COLUMN_CLASSES,
+    cartSplitMainColumnClassName,
+    cartSplitResultsPanelClassName,
+    cartSplitRowClassName,
+    cartSplitSummaryColumnClassName,
 } from "@/components/search/search-layout";
+import { CartSplitLayoutShell, useCartSplitLayout } from "@/context/CartSplitLayoutContext";
 import SearchResultsScrollArea from "@/components/search/search-results-scroll-area";
 import Checkbox from "@/components/template-components/form/input/Checkbox";
 import {
@@ -55,30 +55,26 @@ import { isAxiosError } from "axios";
 import EndoOrderSummary, { EndoBasketUiItem } from "@/components/endo/endo-order-summary";
 import SummaryDrawerTriggerButton from "@/components/ui/summary-panel/summary-drawer-trigger-button";
 import { GitCompareArrows } from "@/lib/icons/lucide";
-import { SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME } from "@/components/ui/summary-panel/summary-panel";
-import { useDockedSummaryLayout } from "@/hooks/use-docked-summary-layout";
 import EndoPartResults from "@/components/endo/endo-part-results";
 import ItemForensicsDrawer from "@/components/stock/item-forensics-drawer";
 import type { EndoBranchOption } from "@/components/endo/request-endo-card";
 import { useCan } from "@/hooks/usePermissions";
 import toast from "react-hot-toast";
 
-export default function EndoPartsClient() {
+function EndoPartsClientView() {
     const can = useCan();
     const [modalSearch, setModalSearch] = useState("");
     const [loading, setLoading] = useState(false);
     const [hasScrolledResults, setHasScrolledResults] = useState(false);
     const [isResultsScrollable, setIsResultsScrollable] = useState<boolean | null>(null);
-    const [sidebarVisible, setSidebarVisible] = useState(() => {
-        if (typeof window === "undefined") {
-            return false;
-        }
-
-        return window.matchMedia(DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY).matches;
-    });
-    const isDockedSummaryLayout = useDockedSummaryLayout();
+    const [sidebarVisible, setSidebarVisible] = useState(false);
+    const cartSplit = useCartSplitLayout();
     const showEndoSummaryDrawerTrigger =
-        !sidebarVisible && !isDockedSummaryLayout;
+        !sidebarVisible && !cartSplit.isDockedSummary;
+
+    useEffect(() => {
+        setSidebarVisible(cartSplit.isDockedSummary);
+    }, [cartSplit.isDockedSummary]);
     const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());
     const [selectedForensicsItem, setSelectedForensicsItem] = useState<IItem | null>(null);
     const closeForensicsDrawer = useCallback(() => setSelectedForensicsItem(null), []);
@@ -787,16 +783,25 @@ export default function EndoPartsClient() {
     };
 
     return (
-        <div className={`flex min-h-[calc(100dvh-8rem)] min-w-0 max-w-full flex-col md:min-h-[calc(100dvh-9rem)] ${WIDE_PAGE_SHELL_HEIGHT_CLASSES}`}>
+        <>
             <div className="shrink-0">
                 <PageBreadcrumb pageTitle="Ενδοδιακίνηση Ανταλλακτικών" />
             </div>
 
-            <div className={`flex min-w-0 max-w-full flex-col gap-4 ${WIDE_SPLIT_ROW_CLASSES}`}>
+            <div
+                className={`flex min-w-0 max-w-full flex-col gap-4 ${cartSplitRowClassName(cartSplit.isRowLayout)}`}
+            >
                 <div
-                    className={`order-2 flex min-w-0 w-full shrink-0 flex-col transition-all duration-300 ${WIDE_MAIN_COLUMN_CLASSES} ${sidebarVisible ? "fhd:basis-2/3" : ""}`}
+                    className={`transition-all duration-300 ${cartSplitMainColumnClassName({
+                        isRowLayout: cartSplit.isRowLayout,
+                        hasCustomer: true,
+                        isDockedSummary: cartSplit.isDockedSummary,
+                        summaryOpen: sidebarVisible,
+                    })}`}
                 >
-                    <div className={`${SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS} flex min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-all duration-300 dark:border-gray-800 dark:bg-white/[0.03] xl:h-full xl:max-h-none xl:flex-1`}>
+                    <div
+                        className={`${SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS} flex min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-all duration-300 dark:border-gray-800 dark:bg-white/[0.03] ${cartSplitResultsPanelClassName(cartSplit.isRowLayout)}`}
+                    >
                         <div className="shrink-0 px-5 py-6 dark:border-gray-800 xl:px-10">
                             <div className="mx-auto w-full max-w-[820px] text-center xl:max-w-[1120px] 2xl:max-w-[1360px]">
                                 <h3
@@ -981,7 +986,10 @@ export default function EndoPartsClient() {
                 </div>
 
                 <div
-                    className={`order-3 min-w-0 w-full max-w-full ${WIDE_SUMMARY_COLUMN_CLASSES} ${SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME}`}
+                    className={`max-w-full ${cartSplitSummaryColumnClassName({
+                        isDockedSummary: cartSplit.isDockedSummary,
+                        summaryOpen: sidebarVisible,
+                    })}`}
                 >
                     <EndoOrderSummary
                         currentBranchCode={currentBranchCode}
@@ -1034,6 +1042,14 @@ export default function EndoPartsClient() {
                     onClose={closeForensicsDrawer}
                 />
             )}
-        </div>
+        </>
+    );
+}
+
+export default function EndoPartsClient() {
+    return (
+        <CartSplitLayoutShell className="flex min-h-[calc(100dvh-8rem)] min-w-0 max-w-full flex-col md:min-h-[calc(100dvh-9rem)]">
+            <EndoPartsClientView />
+        </CartSplitLayoutShell>
     );
 }
