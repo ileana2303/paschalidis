@@ -96,7 +96,7 @@ export default function CopyCodeButton({
           isBadge
             ? `relative min-w-0 align-middle text-left font-mono text-base font-bold leading-tight tracking-wide enabled:cursor-pointer ${withTextConfirmation ? "inline-flex max-w-full items-center" : "truncate"}`
             : isText
-            ? `min-w-0 text-left font-mono text-sm font-semibold leading-tight enabled:cursor-pointer enabled:hover:underline ${withTextConfirmation ? "inline-flex max-w-full items-start gap-1" : "truncate"}`
+            ? `min-w-0 text-left font-mono text-sm font-semibold leading-tight enabled:cursor-pointer enabled:hover:underline ${withTextConfirmation ? "relative inline-flex max-w-full items-start" : "truncate"}`
             : "inline-flex h-7 w-7 shrink-0 items-center justify-center disabled:opacity-40 print:hidden",
           copied
             ? "bg-success-500/10 text-success-700 dark:text-success-400"
@@ -117,14 +117,10 @@ export default function CopyCodeButton({
                   ? "overflow-hidden text-ellipsis whitespace-nowrap"
                   : "line-clamp-2 break-all"
               }`}>{value}</span>
-              {isBadge ? (
-                <Copy
-                  className={`pointer-events-none absolute -right-1.5 top-0 h-3 w-3 -translate-y-1/2 transition-opacity dark:bg-gray-900 dark:ring-gray-900 ${copied ? "opacity-100" : "opacity-0"}`}
-                  aria-hidden="true"
-                />
-              ) : (
-                <Copy className={`mt-px h-3 w-3 shrink-0 ${copied ? "" : "invisible"}`} aria-hidden="true" />
-              )}
+              <Copy
+                className={`pointer-events-none absolute -right-1.5 top-0 h-3 w-3 -translate-y-1/2 transition-opacity dark:bg-gray-900 dark:ring-gray-900 ${copied ? "opacity-100" : "opacity-0"}`}
+                aria-hidden="true"
+              />
             </>
           ) : value || "—"
         ) : copied ? (

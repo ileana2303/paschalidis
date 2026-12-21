@@ -1,6 +1,8 @@
 import {
     ListChevronsDownUp,
     ListChevronsUpDown,
+    PanelRightClose,
+    PanelRightOpen,
     Plus,
 } from "@/lib/icons/lucide";
 import { getBasketItemQty } from "@/lib/utils/basket-helpers";
@@ -43,6 +45,8 @@ interface PartsResultsStateProps {
     textFilter: string;
     onTextFilterChange: (value: string) => void;
     currentBranchCode: string;
+    stockRequestCardsVisible: boolean;
+    onToggleStockRequestCardsVisibility: () => void;
     onToggleAllExpanded: () => void;
     areAllResultsExpanded: boolean;
     expandedItems: Set<string>;
@@ -130,6 +134,8 @@ export default function PartsResultsContainer({
         textFilter,
         onTextFilterChange,
         currentBranchCode,
+        stockRequestCardsVisible,
+        onToggleStockRequestCardsVisibility,
         onToggleAllExpanded,
         areAllResultsExpanded,
         expandedItems,
@@ -375,7 +381,7 @@ export default function PartsResultsContainer({
                 stockRequestStatus={stockRequestStatus}
                 stockRequestError={stockRequestError}
                 isSubmittingStockRequest={isSubmittingStockRequest}
-                showStockRequestCard
+                showStockRequestCard={stockRequestCardsVisible}
                 requestedPriceValue={requestedPriceValue}
                 discountPercentageValue={discountPercentageValue}
                 hasDiscountOverride={hasDiscountOverride}
@@ -498,6 +504,29 @@ export default function PartsResultsContainer({
                                 )}
 
                                 <div className="flex shrink-0 items-center gap-2">
+                                    {items.length > 0 && can("anatrof-card") && (
+                                        <button
+                                            type="button"
+                                            onClick={onToggleStockRequestCardsVisibility}
+                                            aria-label={stockRequestCardsVisible
+                                                ? "Απόκρυψη καρτών Ανατροφοδοσίας και Ενδοδιακίνησης"
+                                                : "Εμφάνιση καρτών Ανατροφοδοσίας και Ενδοδιακίνησης"
+                                            }
+                                            title={stockRequestCardsVisible
+                                                ? "Απόκρυψη καρτών Ανατροφοδοσίας και Ενδοδιακίνησης"
+                                                : "Εμφάνιση καρτών Ανατροφοδοσίας και Ενδοδιακίνησης"
+                                            }
+                                            aria-pressed={!stockRequestCardsVisible}
+                                            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:border-brand-300 hover:text-brand-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-300 dark:hover:border-brand-500 dark:hover:text-brand-400"
+                                        >
+                                            {stockRequestCardsVisible ? (
+                                                <PanelRightClose className="size-4" aria-hidden="true" />
+                                            ) : (
+                                                <PanelRightOpen className="size-4" aria-hidden="true" />
+                                            )}
+                                        </button>
+                                    )}
+
                                     {showBasketDrawerInToolbar && (
                                         <SummaryDrawerTriggerButton
                                             label={basketDrawerTriggerLabel}

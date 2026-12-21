@@ -274,9 +274,8 @@ export default function PartResults({
     const renderBranchStockChip = (
         branchCode: StockBranchCode,
         {
-            isPrimaryBranch = false,
             location = "",
-        }: { isPrimaryBranch?: boolean; location?: string } = {}
+        }: { location?: string } = {}
     ) => {
         const branchMeta = STOCK_BRANCH_META[branchCode];
         const stockRaw = item[branchMeta.stockKey];
@@ -288,10 +287,7 @@ export default function PartResults({
             <span
                 key={branchCode}
                 title={stockTitle}
-                className={`max-w-full flex-wrap ${getBranchStockHeaderChipClassName(branchCode)} ${isPrimaryBranch
-                    ? "ring-1 ring-brand-400/40 ring-offset-1 ring-offset-white dark:ring-brand-500/50 dark:ring-offset-[#0f172a]"
-                    : ""
-                    }`}
+                className={`max-w-full flex-wrap ${getBranchStockHeaderChipClassName(branchCode)}`}
             >
                 <span
                     className={`shrink-0 rounded-full px-1.5 py-px text-[10px] font-bold leading-tight ${getBranchColor(branchCode)}`}
@@ -347,7 +343,6 @@ export default function PartResults({
             )}
             {myStockBranchCode &&
                 renderBranchStockChip(myStockBranchCode, {
-                    isPrimaryBranch: true,
                     location: myStockLocation,
                 })}
             {otherStockBranchCodes.map((branchCode) =>
@@ -381,7 +376,7 @@ export default function PartResults({
                             : "border-gray-100 bg-gray-50/80 hover:bg-brand-50/60 dark:border-gray-800 dark:bg-white/[0.02] dark:hover:bg-brand-500/5"
                         }`}
                 >
-                    <div className={`flex min-w-0 items-center gap-1.5 px-2.5 py-1 xl:max-fhd:gap-1 xl:max-fhd:px-2 xl:max-fhd:py-0.5 ${readOnly ? "flex-wrap" : ""}`}>
+                    <div className={`flex min-w-0 items-center gap-1 px-2.5 py-1 xl:max-fhd:px-2 xl:max-fhd:py-0.5 ${readOnly ? "flex-wrap" : ""}`}>
                         <ItemCodeBadge code={item.ITEM_CODE} className={itemCodeClassName} wrap />
                         {canSeeStatistics && !readOnly && (
                             <button
@@ -390,14 +385,19 @@ export default function PartResults({
                                 disabled={!hasCustomer}
                                 title={hasCustomer ? "Στατιστικά και ανταγωνισμός" : "Επιλέξτε πρώτα πελάτη"}
                                 aria-label={`Στατιστικά και ανταγωνισμός για ${item.ITEM_CODE}`}
-                                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-500 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 enabled:hover:bg-brand-500/10 enabled:hover:text-brand-700 disabled:opacity-40 dark:text-gray-400 dark:enabled:hover:text-brand-300"
+                                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-gray-500 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 enabled:hover:bg-brand-500/10 enabled:hover:text-brand-700 disabled:opacity-40 dark:text-gray-400 dark:enabled:hover:text-brand-300"
                             >
-                                <ChartColumn className="h-4 w-4" aria-hidden="true" />
+                                <ChartColumn className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                         )}
 
+                        <span aria-hidden="true" className="shrink-0 select-none text-gray-400 dark:text-gray-500">·</span>
                         <CopyCodeButton code={item.ITEM_CODE2} variant="text" showConfirmation />
+                        <span aria-hidden="true" className="shrink-0 select-none text-gray-400 dark:text-gray-500">·</span>
                         <CopyCodeButton code={item.CODE1_0} variant="text" showConfirmation />
+                        {(itemDescription || manufacturerDescription) && (
+                            <span aria-hidden="true" className="shrink-0 select-none text-gray-400 dark:text-gray-500">·</span>
+                        )}
 
                         <PartHeader
                             {...(PartHeader === "button" && {
@@ -413,7 +413,7 @@ export default function PartResults({
                                 "aria-describedby": !readOnly && !showStockRequest && showBranchStockInHeader
                                     ? stockSummaryId : undefined,
                             })}
-                            className={`group flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-left focus-visible:rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-default ${readOnly ? "flex-[1_1_16rem]" : "min-w-0 flex-1"}`}
+                            className={`group flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-left focus-visible:rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-default ${readOnly ? "flex-[1_1_16rem]" : "min-w-0 flex-1"}`}
                         >
                             <span
                                 className={`min-w-0 flex-1 ${readOnly ? "overflow-hidden" : "w-full min-w-0"}`}
@@ -478,12 +478,6 @@ export default function PartResults({
                         <div className={readOnly
                             ? "order-last ml-auto flex min-w-0 flex-wrap items-baseline justify-end gap-x-4 gap-y-1.5"
                             : "contents"}>
-                            {isInBasket && basketItem && (
-                                <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-semibold leading-tight text-green-700 dark:bg-green-500/10 dark:text-green-400">
-                                    <ShoppingCart aria-hidden="true" className="h-3 w-3" />
-                                    <span>{getBasketItemQty(basketItem)} τεμ.</span>
-                                </span>
-                            )}
                             {canRequestPrice && !readOnly && (
                                 <RequestPriceBox
                                     status={requestStatus}

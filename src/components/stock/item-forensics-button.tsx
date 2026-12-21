@@ -24,11 +24,11 @@ export default function ItemForensicsButton({
         <button
           type="button"
           onClick={onClick}
-          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-500 transition-colors hover:bg-brand-500/10 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:text-gray-400 dark:hover:text-brand-300"
+          className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-gray-500 transition-colors hover:bg-brand-500/10 hover:text-brand-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:text-gray-400 dark:hover:text-brand-300"
           aria-label={`Προβολή ιστορικού πωλήσεων για τον κωδικό ${code || "—"}`}
           title="Προβολή ιστορικού πωλήσεων"
         >
-          <ChartColumn className="h-4 w-4" aria-hidden="true" />
+          <ChartColumn className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
       </span>
       {children}

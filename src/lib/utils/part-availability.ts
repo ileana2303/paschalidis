@@ -59,11 +59,11 @@ function isUnavailableStatus(statusLabel: string): boolean {
 }
 
 /**
- * Search-parts panel borders (client):
- * - Green (bold): stock at the logged-in branch
+ * Search-parts availability accents (client):
+ * - Green: stock at the logged-in branch
  * - Purple: other branches have stock, connected branch does not
- * - Yellow: none in stock but incoming / expected
- * - Red + faded: no stock anywhere; reduced details (data may be stale)
+ * - Amber: none in stock but incoming / expected
+ * - Rose: no stock anywhere; reduced details (data may be stale)
  */
 export function resolvePartAvailabilityPresentation(
     item: IItem,
@@ -96,19 +96,21 @@ export function resolvePartAvailabilityPresentation(
         tier = anyStock ? "other-branches-only" : "unavailable";
     }
 
-    const borderClassName =
+    const accentBaseClassName =
+        "relative border border-gray-200 before:pointer-events-none before:absolute before:inset-y-2 before:left-0 before:z-10 before:w-1 before:rounded-r-full before:content-[''] dark:border-gray-800";
+    const accentColorClassName =
         tier === "at-connected-branch"
-            ? "border-[3px] border-green-600 dark:border-green-400"
+            ? "before:bg-emerald-500 dark:before:bg-emerald-400"
             : tier === "other-branches-only"
-              ? "border-2 border-violet-600 dark:border-violet-400"
+              ? "before:bg-violet-500 dark:before:bg-violet-400"
               : tier === "expected"
-                ? "border-2 border-yellow-500 dark:border-yellow-400"
-                : "border-2 border-red-500 dark:border-red-400";
+                ? "before:bg-amber-400 dark:before:bg-amber-300"
+                : "before:bg-rose-400 dark:before:bg-rose-400";
+    const borderClassName = `${accentBaseClassName} ${accentColorClassName}`;
 
     const showReducedDetails = tier === "unavailable";
-
-    const panelClassName = showReducedDetails
-        ? "opacity-40 saturate-[0.65] contrast-[0.92]"
+ const panelClassName = showReducedDetails
+        ? "opacity-60 saturate-[0.65] "
         : "";
 
     return {

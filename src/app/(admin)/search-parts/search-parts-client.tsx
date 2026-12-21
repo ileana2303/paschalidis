@@ -20,6 +20,7 @@ import SearchBar from "@/components/search/search-bar";
 import {
     SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS,
     DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY,
+    WIDE_COLLAPSED_SUMMARY_WIDTH_CLASSES,
     WIDE_LAYOUT_MEDIA_QUERY,
     WIDE_MAIN_COLUMN_CLASSES,
     WIDE_PAGE_SHELL_HEIGHT_CLASSES,
@@ -581,7 +582,7 @@ export default function SearchPartsClient() {
 
             <div className={`flex min-w-0 max-w-full flex-col gap-4 ${WIDE_SPLIT_ROW_CLASSES}`}>
                 <div
-                    className={`order-2 flex min-w-0 w-full shrink-0 flex-col transition-all duration-300 ${WIDE_MAIN_COLUMN_CLASSES} ${customer != null ? "fhd:basis-2/3" : ""}`}
+                    className={`order-2 flex min-w-0 w-full shrink-0 flex-col transition-all duration-300 ${WIDE_MAIN_COLUMN_CLASSES} ${customer != null && resultsController.sidebarVisible ? "fhd:basis-2/3" : ""}`}
                 >
                     <div className={`${SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS} flex min-h-0 flex-col overflow-hidden rounded-2xl border border-gray-200 bg-white transition-all duration-300 dark:border-gray-800 dark:bg-[#0f172a]/95 xl:h-full xl:max-h-none xl:flex-1`}>
                         <div className="shrink-0 px-5 py-6 dark:border-gray-800 xl:px-10">
@@ -655,6 +656,8 @@ export default function SearchPartsClient() {
                                 textFilter: resultsTextFilter,
                                 onTextFilterChange: setResultsTextFilter,
                                 currentBranchCode: resultsController.currentBranchCode,
+                                stockRequestCardsVisible: resultsController.stockRequestCardsVisible,
+                                onToggleStockRequestCardsVisibility: resultsController.toggleStockRequestCardsVisibility,
                                 onToggleAllExpanded: resultsController.toggleAllExpanded,
                                 areAllResultsExpanded: resultsController.areAllResultsExpanded,
                                 expandedItems: resultsController.expandedItems,
@@ -698,7 +701,10 @@ export default function SearchPartsClient() {
                 </div>
 
                 {customer && (
-                    <div className={`order-3 min-w-0 w-full max-w-full ${WIDE_SUMMARY_COLUMN_CLASSES} ${SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME}`}>
+                    <div className={`order-3 min-w-0 max-w-full ${WIDE_SUMMARY_COLUMN_CLASSES} ${resultsController.sidebarVisible
+                        ? `w-full ${SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME}`
+                        : WIDE_COLLAPSED_SUMMARY_WIDTH_CLASSES
+                        }`}>
                         <CustomerOrderSummary
                             customer={customer}
                             basket={basketController.basket}

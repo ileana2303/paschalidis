@@ -3,6 +3,8 @@ import { useEffect, useId, useRef, type ReactNode } from "react";
 import { useDockedSummaryLayout } from "@/hooks/use-docked-summary-layout";
 import {
     Loader2,
+    PanelRightClose,
+    PanelRightOpen,
     X,
 } from "@/lib/icons/lucide";
 
@@ -86,7 +88,7 @@ export function SummaryPanelMessage({
     return (
         <div
             className={[
-                "mt-5 rounded-2xl border p-4 text-sm",
+                "mt-5 rounded-2xlp-4 text-sm",
                 getMessageClassName(tone),
                 className,
             ].join(" ")}
@@ -170,6 +172,22 @@ export default function SummaryPanel({
         );
     }
 
+    if (drawerBelowFullHd && isDockedSummaryLayout && collapsible && collapsed) {
+        return (
+            <aside className={["hidden min-w-0 shrink-0 fhd:flex", asideClassName].join(" ")}>
+                <button
+                    type="button"
+                    onClick={onToggleCollapse}
+                    title={collapsedLabel}
+                    aria-label={collapsedLabel}
+                    className="mt-6 flex size-8 items-center justify-center self-start rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:bg-gray-50 hover:text-gray-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:border-gray-700 dark:bg-gray-800 dark:text-gray-400 dark:hover:bg-gray-700 dark:hover:text-gray-200"
+                >
+                    <PanelRightOpen className="size-4" aria-hidden="true" />
+                </button>
+            </aside>
+        );
+    }
+
     const heading = (
         <>
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brand-500 [overflow-wrap:anywhere] sm:tracking-[0.24em]">
@@ -180,8 +198,12 @@ export default function SummaryPanel({
             </h3>
         </>
     );
+    const showDrawerCollapseControl =
+        useDrawerLayout && collapsible && onToggleCollapse;
+    const showDockedCollapseControl =
+        drawerBelowFullHd && isDockedSummaryLayout && collapsible && onToggleCollapse;
     const hasHeaderActions =
-        actions || (useDrawerLayout && collapsible && onToggleCollapse);
+        actions || showDrawerCollapseControl || showDockedCollapseControl;
     const defaultDockedWidthClassName = drawerBelowFullHd
         ? SUMMARY_PANEL_FHD_WIDTH_CLASS_NAME
         : usesExtraWideLayout
@@ -231,15 +253,19 @@ export default function SummaryPanel({
                     {hasHeaderActions && (
                         <div className="flex shrink-0 items-center gap-1">
                             {actions}
-                            {useDrawerLayout && collapsible && onToggleCollapse && (
+                            {(showDrawerCollapseControl || showDockedCollapseControl) && (
                                 <button
                                     type="button"
                                     onClick={onToggleCollapse}
                                     title={collapseTitle}
                                     aria-label={collapseTitle}
-                                    className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-200"
+                                    className={`${useDrawerLayout ? "flex" : "hidden fhd:flex"} size-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 dark:hover:bg-gray-800 dark:hover:text-gray-200`}
                                 >
-                                    <X className="h-4 w-4" />
+                                    {useDrawerLayout ? (
+                                        <X className="size-4" aria-hidden="true" />
+                                    ) : (
+                                        <PanelRightClose className="size-4" aria-hidden="true" />
+                                    )}
                                 </button>
                             )}
                         </div>

@@ -90,9 +90,9 @@ function PriceRequestItemCode({
                 disabled={!canOpenForensics}
                 aria-label={`Προβολή ιστορικού πωλήσεων για τον κωδικό ${row.ITEM_CODE || "—"}`}
                 title={canOpenForensics ? "Προβολή ιστορικού πωλήσεων" : "Λείπει έγκυρο είδος ή υποκατάστημα"}
-                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-gray-500 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 enabled:hover:bg-brand-500/10 enabled:hover:text-brand-700 disabled:opacity-40 dark:text-gray-400 dark:enabled:hover:text-brand-300"
+                className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded text-gray-500 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 enabled:hover:bg-brand-500/10 enabled:hover:text-brand-700 disabled:opacity-40 dark:text-gray-400 dark:enabled:hover:text-brand-300"
             >
-                <ChartColumn className="h-4 w-4" aria-hidden="true" />
+                <ChartColumn className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
         </span>
     );
