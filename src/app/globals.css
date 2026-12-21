@@ -16,7 +16,9 @@
   --breakpoint-lg: 1024px;
   --breakpoint-xl: 1280px;
   --breakpoint-2xl: 1536px;
-  --breakpoint-fhd: 1920px;
+  /* Keep this aligned with DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY. At exactly
+     1920px summaries use a drawer, so the main page keeps its full width. */
+  --breakpoint-fhd: 1921px;
 
   --text-title-2xl: 72px;
   --text-title-2xl--line-height: 90px;

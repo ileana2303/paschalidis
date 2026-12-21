@@ -1,8 +1,14 @@
 /** Viewport at which search/basket flows use a side-by-side layout (Tailwind `xl`). */
 export const WIDE_LAYOUT_MEDIA_QUERY = "(min-width: 1280px)";
 
-/** Viewport at which order summary stays docked in the layout (above typical 1080p / 1920px). */
-export const DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY = "(min-width: 1921px)";
+/**
+ * Viewport at which order summaries stay docked in the layout.
+ * Must match Tailwind's `--breakpoint-fhd` in globals.css: a 1920px viewport
+ * uses the drawer layout so the main content is never squeezed.
+ */
+export const DOCKED_SUMMARY_LAYOUT_MIN_WIDTH = 1921;
+export const DOCKED_SUMMARY_LAYOUT_MEDIA_QUERY =
+    `(min-width: ${DOCKED_SUMMARY_LAYOUT_MIN_WIDTH}px)`;
 
 export const SEARCH_PANEL_VIEWPORT_MAX_HEIGHT_CLASS =
     "max-h-[calc(100dvh-14rem)] lg:max-h-[calc(100dvh-10.5rem)]";
