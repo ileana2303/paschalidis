@@ -320,7 +320,7 @@ export default function SummaryPanel({
                         onToggleCollapse?.();
                     }
                 }}
-                className={`fixed inset-y-0 right-0 left-auto z-[100] m-0 flex h-dvh max-h-none max-w-none flex-col overflow-hidden border-l border-gray-200 bg-white p-0 text-gray-900 shadow-2xl backdrop:bg-transparent open:flex motion-safe:animate-[summary-drawer-in_220ms_ease-out] dark:border-gray-800 dark:bg-gray-900 dark:text-white ${drawerWidthClassName}`}
+                className={`fixed inset-y-0 right-0 left-auto z-[100] m-0 hidden h-dvh max-h-none max-w-none flex-col overflow-hidden border-l border-gray-200 bg-white p-0 text-gray-900 shadow-2xl backdrop:bg-transparent open:flex motion-safe:animate-[summary-drawer-in_220ms_ease-out] dark:border-gray-800 dark:bg-gray-900 dark:text-white ${drawerWidthClassName}`}
             >
                 <div id={drawerTitleId} className="sr-only">
                     {label}
