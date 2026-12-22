@@ -1,4 +1,5 @@
 import type { IItem } from "@/lib/interface";
+import ItemMarkupBadge from "@/components/ui/item-markup-badge";
 import { Check, Mail, Shield } from "@/lib/icons/lucide";
 import { parseSoftOneNumber } from "@/lib/utils/number";
 import { useId } from "react";
@@ -71,7 +72,7 @@ export default function PartCardPriceOverview({
                 </div>
             )}
 
-            <dl className="grid border-t border-gray-200 text-xs dark:border-gray-700 @min-[22rem]:grid-cols-2">
+            <dl className="grid border-t border-gray-200 text-xs dark:border-gray-700 @min-[26rem]:grid-cols-2">
                 {rows.map((row, index) => {
                     const isActive = activeLabel === row.label;
                     const isRightColumn = index % 2 === 1;
@@ -79,7 +80,7 @@ export default function PartCardPriceOverview({
                     return (
                         <div
                             key={row.label}
-                            className={`flex min-w-0 items-center justify-between gap-3 border-b border-gray-100 px-3 py-2 last:border-b-0 dark:border-gray-800 @min-[22rem]:last:border-b @min-[22rem]:[&:nth-last-child(-n+2)]:border-b-0 ${isRightColumn ? "@min-[22rem]:border-l @min-[22rem]:border-gray-200 @min-[22rem]:dark:border-gray-700" : ""
+                            className={`grid min-w-0 grid-cols-[minmax(0,1.55fr)_minmax(0,0.85fr)_minmax(0,1fr)] items-center gap-x-2 border-b border-gray-100 px-3 py-2 last:border-b-0 dark:border-gray-800 @min-[26rem]:last:border-b @min-[26rem]:[&:nth-last-child(-n+2)]:border-b-0 ${isRightColumn ? "@min-[26rem]:border-l @min-[26rem]:border-gray-200 @min-[26rem]:dark:border-gray-700" : ""
                                 } ${isActive
                                     ? "bg-brand-50/80 text-brand-800 dark:bg-brand-500/10 dark:text-brand-200"
                                     : row.kind === "threshold"
@@ -89,7 +90,7 @@ export default function PartCardPriceOverview({
                                             : "even:bg-gray-50/60 dark:even:bg-white/[0.02]"
                                 }`}
                         >
-                            <dt className="flex min-w-0 items-center gap-1.5">
+                            <dt className="flex flex-wrap items-center justify-start gap-x-1.5">
                                 {isActive && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />}
                                 <span className={isActive ? "font-bold" : "font-medium text-gray-500 dark:text-gray-400"}>
                                     {row.label}
@@ -100,7 +101,10 @@ export default function PartCardPriceOverview({
                                     </span>
                                 )}
                             </dt>
-                            <dd className={`shrink-0 font-semibold tabular-nums ${isActive ? "text-brand-800 dark:text-brand-200" : "text-gray-900 dark:text-gray-100"
+                            <dd className="flex items-center justify-start">
+                                <ItemMarkupBadge price={row.raw} cost={item.STANDCOST} compact />
+                            </dd>
+                            <dd className={`flex items-center justify-end whitespace-nowrap text-right font-semibold tabular-nums ${isActive ? "text-brand-800 dark:text-brand-200" : "text-gray-900 dark:text-gray-100"
                                 }`}>
                                 {formatPrice(row.raw)}
                             </dd>

@@ -1,12 +1,13 @@
 "use client";
 
 import ItemCodeBadge from "@/components/ui/item-code-badge";
+import ItemMarkupBadge, { itemPriceRatioFormatter } from "@/components/ui/item-markup-badge";
 import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import flatpickr from "flatpickr";
 import type { Instance as FlatpickrInstance } from "flatpickr/dist/types/instance";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
 import SearchBar from "@/components/search/search-bar";
-import { AlertCircle, Calendar, Check, Loader2 } from "@/lib/icons/lucide";
+import { Calendar, Check, Loader2 } from "@/lib/icons/lucide";
 import { Modal } from "@/components/ui/modal";
 import { getKnownBranchName } from "@/lib/auth/branches";
 import { getBranchColor } from "@/lib/branch-colors";
@@ -85,39 +86,6 @@ function displayValue(value: ItemEditValue | undefined) {
     return toItemEditInputValue(value ?? null).trim() || "—";
 }
 
-const priceRatioFormatter = new Intl.NumberFormat("el-GR", {
-    style: "percent",
-    maximumFractionDigits: 2,
-    signDisplay: "negative",
-});
-
-function BasePriceValue({
-    price,
-    cost,
-}: {
-    price?: ItemEditValue;
-    cost?: ItemEditValue;
-}) {
-    const ratio = getItemBasePriceRatio(price, cost);
-    const value = ratio === null ? "—" : priceRatioFormatter.format(ratio);
-    const isTooLow = ratio !== null && 0.05 - ratio > Number.EPSILON;
-    const warning = "Πολύ χαμηλή Μ.Κ (%) (κάτω από 5%)";
-
-    return (
-        <span
-            title={isTooLow ? warning : undefined}
-            className={`inline-flex items-center gap-1 whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${isTooLow
-                ? "bg-red-700/90 text-white dark:bg-red-500/45 dark:text-red-50"
-                : "bg-violet-700/90 text-white dark:bg-violet-500/45 dark:text-violet-50"
-                }`}
-        >
-            {isTooLow && <AlertCircle aria-hidden="true" className="h-3 w-3 shrink-0" />}
-            <span className="sr-only">Μ.Κ (%): </span>{value}
-            {isTooLow && <span className="sr-only">. {warning}</span>}
-        </span>
-    );
-}
-
 function SaleMarkupValue({
     price,
     referencePrice,
@@ -134,7 +102,7 @@ function SaleMarkupValue({
 
     return (
         <span className={`inline-flex whitespace-nowrap rounded-md px-2 py-0.5 text-xs font-semibold tabular-nums ${color}`}>
-            {ratio === null ? "—" : priceRatioFormatter.format(ratio)}
+            {ratio === null ? "—" : itemPriceRatioFormatter.format(ratio)}
         </span>
     );
 }
@@ -432,7 +400,7 @@ export default function EditItemsClient() {
                     <div className="space-y-1">
                         <p aria-hidden="true" className={`whitespace-nowrap ${FIELD_LABEL_CLASS_NAME}`}>Μ.Κ (%)</p>
                         <div className="flex items-center sm:min-h-8">
-                            <BasePriceValue price={fields[name]} cost={standCost} />
+                            <ItemMarkupBadge price={fields[name]} cost={standCost} warnBelowFivePercent />
                         </div>
                     </div>
                 )}
@@ -795,7 +763,7 @@ export default function EditItemsClient() {
                                                                     />
                                                                 </td>
                                                                 <td className={PRICE_TABLE_CELL_CLASS_NAME}>
-                                                                    <BasePriceValue price={fields[sale]} cost={standCost} />
+                                                                    <ItemMarkupBadge price={fields[sale]} cost={standCost} warnBelowFivePercent />
                                                                 </td>
                                                                 <td className={PRICE_TABLE_CELL_CLASS_NAME}>
                                                                     <SaleMarkupValue price={fields[sale]} referencePrice={fields[computed]} />
@@ -807,13 +775,13 @@ export default function EditItemsClient() {
                                                                     {displayValue(fields[computed])}
                                                                 </td>
                                                                 <td className={PRICE_TABLE_CELL_CLASS_NAME}>
-                                                                    <BasePriceValue price={fields[computed]} cost={standCost} />
+                                                                    <ItemMarkupBadge price={fields[computed]} cost={standCost} warnBelowFivePercent />
                                                                 </td>
                                                                 <td className={`${PRICE_TABLE_CELL_CLASS_NAME} border-l border-gray-200 font-semibold dark:border-gray-700`}>
                                                                     {displayValue(suffixPrice)}
                                                                 </td>
                                                                 <td className={PRICE_TABLE_CELL_CLASS_NAME}>
-                                                                    <BasePriceValue price={suffixPrice} cost={standCost} />
+                                                                    <ItemMarkupBadge price={suffixPrice} cost={standCost} warnBelowFivePercent />
                                                                 </td>
                                                             </tr>
                                                         );
