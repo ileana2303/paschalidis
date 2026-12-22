@@ -154,6 +154,8 @@ function normalizeRow(row: Record<string, unknown>): PickingListLine {
     VARCHAR02: read("VARCHAR02"),
     CCCEXTUSER: read("CCCEXTUSER"),
     LPELATIS: read("LPELATIS"),
+    VARCHAR01: read("COMMENTPICKER") || read("VARCHAR01"),
+    COMMENTS1: read("LINECOMMENT") || read("COMMENTS1"),
   };
 }
 

@@ -208,7 +208,7 @@ type PickingOrderCardProps = {
     updating: boolean;
     onToggleSelected: (findoc: string) => void;
     onToggleDetailPicked: (detailKey: string) => void;
-    onSaveComment: (order: PickingListOrder, comment: string) => void;
+    onSaveComment: (order: PickingListOrder, comment: string) => Promise<boolean>;
     onAdvanceStatus: (order: PickingListOrder) => void;
     onUpdateLine: (payload: PickingListLineUpdatePayload) => Promise<boolean>;
   };
@@ -1497,7 +1497,7 @@ export default function PickingListClient() {
   const handleSaveComment = useCallback(
     (order: PickingListOrder, pickerComment: string) => {
       const firstInteractionStatus = getFirstInteractionStatus(order.status);
-      void persistOrderUpdate(
+      return persistOrderUpdate(
         {
           findoc: order.findoc,
           branch: order.branch,
