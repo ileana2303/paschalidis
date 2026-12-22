@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import CopyCodeButton from "@/components/ui/copy-code-button";
 import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
 import { useCan } from "@/hooks/usePermissions";
@@ -283,15 +282,9 @@ export default function EditItemSearchResults({
                             </div>
                             <div className="min-w-0">
                                 <p className="text-xs text-gray-500 sm:hidden">Περιγραφή</p>
-                                <CopyCodeButton
-                                    code={item.ITEM_DESCR}
-                                    variant="text"
-                                    showConfirmation
-                                    wrap
-                                    copyLabel={`Αντιγραφή περιγραφής για ${item.ITEM_CODE || key}`}
-                                    copiedLabel="Η περιγραφή αντιγράφηκε"
-                                    className="font-sans!"
-                                />
+                                <span className="break-words text-sm text-gray-800 dark:text-gray-200">
+                                    {item.ITEM_DESCR || "—"}
+                                </span>
                             </div>
                             <div className="min-w-0 sm:text-right">
                                 <p className="text-xs text-gray-500 sm:hidden">Κωδικός 2</p>
