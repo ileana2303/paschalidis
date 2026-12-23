@@ -168,8 +168,7 @@ export default function PartResults({
         showReducedDetails,
         statusTitle: availabilityStatusTitle,
     } = availability;
-    const showRequestCards =
-        showRequestCardsBase && !showReducedDetails;
+    const showRequestCards = showRequestCardsBase;
     const showStockRequest = showRequestCards;
     const isCompanyStockRequest = currentBranchCode === "1006";
     const showBranchStockInHeader =

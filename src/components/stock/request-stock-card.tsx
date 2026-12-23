@@ -79,9 +79,7 @@ export default function StockRequest({
                 ? "Διαγράφηκε"
                 : "Εκκρεμεί";
 
-    const hasRequestableEndoStock = endoRequest.branches.some(
-        (branch) => branch.stock > 0
-    );
+    const hasEndoBranches = endoRequest.branches.length > 0;
 
     let actionColumns = "grid-cols-1";
     if (showStockRequest) {
@@ -177,19 +175,19 @@ export default function StockRequest({
             )}
 
             <section
-                className={`@container flex min-w-0 flex-col overflow-hidden rounded-xl border border-t-[3px] shadow-sm ${hasRequestableEndoStock
+                className={`@container flex min-w-0 flex-col overflow-hidden rounded-xl border border-t-[3px] shadow-sm ${hasEndoBranches
                     ? "border-violet-200 border-t-violet-500 bg-white dark:border-violet-500/30 dark:border-t-violet-400 dark:bg-white/[0.03]"
                     : "border-gray-100 border-t-gray-200 bg-white dark:border-gray-800 dark:border-t-gray-700 dark:bg-white/[0.01]"
                     }`}
             >
                 <div
-                    className={`border-b px-2 py-1 text-center ${hasRequestableEndoStock
+                    className={`border-b px-2 py-1 text-center ${hasEndoBranches
                         ? "border-violet-100 bg-violet-50/80 dark:border-violet-500/20 dark:bg-violet-500/10"
                         : "border-gray-100 bg-gray-50/50 dark:border-gray-800 dark:bg-white/[0.02]"
                         }`}
                 >
                     <h3
-                        className={`text-[9px] font-bold uppercase tracking-[0.04em] ${hasRequestableEndoStock
+                        className={`text-[9px] font-bold uppercase tracking-[0.04em] ${hasEndoBranches
                             ? "text-violet-900 dark:text-violet-200"
                             : "text-gray-400 dark:text-gray-500"
                             }`}
@@ -199,7 +197,7 @@ export default function StockRequest({
                 </div>
 
                 <div className="flex flex-1 flex-col p-1.5">
-                    {hasRequestableEndoStock ? (
+                    {hasEndoBranches ? (
                         <RequestEndoCard
                             branches={endoRequest.branches}
                             getRequestedQty={endoRequest.getRequestedQty}
@@ -214,6 +212,7 @@ export default function StockRequest({
                             branchCardClassName="rounded-md border border-violet-100 bg-violet-50/60 p-1 dark:border-violet-500/20 dark:bg-violet-500/[0.08]"
                             compact
                             inlineActions
+                            emptyMessage="Δεν υπάρχει διαθέσιμο απόθεμα σε άλλο κατάστημα για ενδοδιακίνηση."
                         />
                     ) : (
                         <p className="flex flex-1 items-center rounded-md border border-dashed border-gray-200 bg-gray-50/60 px-2 py-2 text-[9px] font-medium leading-3 text-gray-400 dark:border-gray-700 dark:bg-white/[0.02] dark:text-gray-500">

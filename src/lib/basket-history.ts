@@ -1,9 +1,13 @@
 export const BASKET_HISTORY_PATH = "/basket-history";
 export const BASKET_HISTORY_ERROR = "Αποτυχία φόρτωσης ιστορικού παραγγελιών.";
 
+export const BASKET_HISTORY_CUSTOMER_SOURCE = "ΚΑΛΑΘΙ ΠΕΛΑΤΗ";
+
 export const BASKET_HISTORY_FIELDS = [
   "PIGI",
   "S1_FINDOC",
+  "GRAMMES_BASKET",
+  "ENERGES_GRAMMES",
   "DATE_DELETED",
   "PARASTATIKO",
   "SEIRA",
@@ -15,7 +19,13 @@ export const BASKET_HISTORY_FIELDS = [
   "TRDR",
   "TRDBRANCH",
   "BRANCH",
+  "CUSTOMER_NAME",
+  "CUSTOMER_CODE",
 ] as const;
+
+export function basketHistoryIsCustomerBasket(source: string) {
+  return source.trim() === BASKET_HISTORY_CUSTOMER_SOURCE;
+}
 
 export type BasketHistoryRow = Record<(typeof BASKET_HISTORY_FIELDS)[number], string>;
 

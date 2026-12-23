@@ -59,7 +59,18 @@ export async function GET(request: NextRequest) {
 
     const rows = data.rows.filter(isRecord).map((row) =>
       Object.fromEntries(
-        BASKET_HISTORY_FIELDS.map((field) => [field, String(row[field] ?? "").trim()])
+        BASKET_HISTORY_FIELDS.map((field) => {
+          const direct = row[field];
+          if (direct != null && String(direct).trim() !== "") {
+            return [field, String(direct).trim()];
+          }
+
+          const alias = Object.keys(row).find(
+            (key) => key.toUpperCase() === field.toUpperCase()
+          );
+
+          return [field, alias ? String(row[alias] ?? "").trim() : ""];
+        })
       ) as BasketHistoryRow
     );
 

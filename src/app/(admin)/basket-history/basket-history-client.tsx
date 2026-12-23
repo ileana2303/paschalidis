@@ -11,6 +11,7 @@ import DataTableBranchSearchToolbar from "@/components/ui/data-table/data-table-
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
 import { formatBranchLabel } from "@/lib/auth/branches";
 import {
+  BASKET_HISTORY_CUSTOMER_SOURCE,
   BASKET_HISTORY_ERROR,
   BASKET_HISTORY_PATH,
   type BasketHistoryResponse,
@@ -18,6 +19,7 @@ import {
 } from "@/lib/basket-history";
 import { getPickingOrderTypeOption } from "@/lib/picking-list";
 import { formatDateEl, formatDateTimeEl } from "@/lib/utils/date";
+import BasketHistoryCustomerBlock from "./basket-history-customer-block";
 import BasketHistoryOrderDetails from "./basket-history-order-details";
 
 const title = "Ιστορικό Καλαθιών";
@@ -34,7 +36,7 @@ function sourceStyle(source: string) {
       return getPickingOrderTypeOption("INTERNAL_TRANSFER");
     case "ΑΝΑΤΡΟΦΟΔΟΣΙΑ":
       return getPickingOrderTypeOption("REPLENISHMENT");
-    case "ΚΑΛΑΘΙ ΠΕΛΑΤΗ":
+    case BASKET_HISTORY_CUSTOMER_SOURCE:
       return getPickingOrderTypeOption("WHOLESALE");
     default:
       return getPickingOrderTypeOption("OTHER");
@@ -86,12 +88,6 @@ function BasketHistoryCard({ row }: { row: BasketHistoryRow }) {
         <p className="text-xs text-gray-500 dark:text-gray-400">
           Ημερομηνία παραστατικού {formatDateEl(row.IMEROMINIA)}
         </p>
-        <p className="text-xs text-gray-500 dark:text-gray-400">
-          {[
-            row.TRDR && `Συναλλασσόμενος ${row.TRDR}`,
-            row.TRDBRANCH && `Υποκατάστημα συναλλασσόμενου ${row.TRDBRANCH}`,
-          ].filter(Boolean).join(" · ")}
-        </p>
       </div>
 
       <div className="min-w-0 space-y-1 text-xs text-gray-600 dark:text-gray-300">
@@ -117,6 +113,10 @@ function BasketHistoryCard({ row }: { row: BasketHistoryRow }) {
           </p>
         )}
       </div>
+      <BasketHistoryCustomerBlock
+        row={row}
+        className="md:col-span-2 xl:col-span-2 xl:col-start-1 xl:row-start-2"
+      />
       {hasFindoc && (
         <div
           id={detailsId}
@@ -215,7 +215,7 @@ export default function BasketHistoryClient() {
                 onRefresh: () => void refetch(),
                 isRefreshing: isFetching,
                 refreshDisabled: isFetching,
-                placeholder: "Παραστατικό, κατάστημα, σχόλια…",
+                placeholder: "Πελάτης, παραστατικό, κατάστημα…",
               }}
             />
           }
