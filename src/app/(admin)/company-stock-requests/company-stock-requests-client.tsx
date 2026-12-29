@@ -261,10 +261,7 @@ export default function CompanyStockRequestsClient() {
 
     const areAllSupplierBasketsExpanded =
         supplierGroups.length > 0 &&
-        supplierGroups.every((group) =>
-            expandedSupplierKeys.has(group.key) &&
-            group.rows.every((row) => expandedRowIds.has(row.BASKETID))
-        );
+        supplierGroups.every((group) => expandedSupplierKeys.has(group.key));
     const selectedGroups = supplierGroups.filter((group) =>
         selectedSupplierKeys.has(group.key)
     );
@@ -286,13 +283,14 @@ export default function CompanyStockRequestsClient() {
             }
             return next;
         });
+    };
+
+    const toggleBasketLineDetails = (group: SupplierBasketGroup, expand: boolean) => {
         setExpandedRowIds((current) => {
             const next = new Set(current);
-            for (const group of supplierGroups) {
-                for (const row of group.rows) {
-                    if (expand) next.add(row.BASKETID);
-                    else next.delete(row.BASKETID);
-                }
+            for (const row of group.rows) {
+                if (expand) next.add(row.BASKETID);
+                else next.delete(row.BASKETID);
             }
             return next;
         });
@@ -684,6 +682,12 @@ export default function CompanyStockRequestsClient() {
                                     selectedRowIds.has(row.BASKETID)
                                 );
                                 const allLinesSelected = selectedLines.length === group.rows.length;
+                                const allLineDetailsExpanded = group.rows.every((row) =>
+                                    expandedRowIds.has(row.BASKETID)
+                                );
+                                const lineDetailsAction = allLineDetailsExpanded
+                                    ? "Σύμπτυξη λεπτομερειών γραμμών"
+                                    : "Ανάπτυξη λεπτομερειών γραμμών";
                                 const lineDeleteTarget = deleteTarget !== "baskets" &&
                                     deleteTarget?.supplierKey === group.key
                                     ? deleteTarget
@@ -809,13 +813,28 @@ export default function CompanyStockRequestsClient() {
                                             <thead className="border-b border-gray-200 bg-gray-50 text-[11px] uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
                                                 <tr>
                                                     <th className="px-3 py-3">
-                                                        <DataTableSelectionCheckbox
-                                                            ariaLabel={`Επιλογή όλων των γραμμών του καλαθιού ${group.name}`}
-                                                            checked={allLinesSelected}
-                                                            indeterminate={selectedLines.length > 0 && !allLinesSelected}
-                                                            onCheckedChange={(checked) => setLinesSelected(group.rows, checked)}
-                                                            disabled={isDeleting || isSupplierSending}
-                                                        />
+                                                        <div className="flex items-center gap-1">
+                                                            <DataTableSelectionCheckbox
+                                                                ariaLabel={`Επιλογή όλων των γραμμών του καλαθιού ${group.name}`}
+                                                                checked={allLinesSelected}
+                                                                indeterminate={selectedLines.length > 0 && !allLinesSelected}
+                                                                onCheckedChange={(checked) => setLinesSelected(group.rows, checked)}
+                                                                disabled={isDeleting || isSupplierSending}
+                                                            />
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => toggleBasketLineDetails(group, !allLineDetailsExpanded)}
+                                                                aria-label={`${lineDetailsAction} του καλαθιού ${group.name}`}
+                                                                title={lineDetailsAction}
+                                                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-gray-500 shadow-sm transition hover:border-brand-300 hover:text-brand-600 dark:border-gray-800 dark:bg-white/[0.03] dark:text-gray-300 dark:hover:border-brand-500 dark:hover:text-brand-400"
+                                                            >
+                                                                {allLineDetailsExpanded ? (
+                                                                    <ListChevronsDownUp className="h-4 w-4" aria-hidden="true" />
+                                                                ) : (
+                                                                    <ListChevronsUpDown className="h-4 w-4" aria-hidden="true" />
+                                                                )}
+                                                            </button>
+                                                        </div>
                                                     </th>
                                                     <th className="px-3 py-3 text-left font-semibold">
                                                         Κωδικός
