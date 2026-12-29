@@ -177,15 +177,24 @@ export async function PATCH(req: NextRequest) {
             );
         }
 
+        const trdr = typeof body.trdr === "string" ? body.trdr.trim() : "";
+        if (body.trdr !== undefined && (action !== "UPDATE" || !/^[1-9]\d*$/.test(trdr))) {
+            return NextResponse.json(
+                { success: false, message: "Μη έγκυρος προμηθευτής (TRDR)." },
+                { status: 400 }
+            );
+        }
+
         const payload: StockRequestUpdatePayload = {
             service: "SqlData",
             clientID,
             appId: S1_APP_ID,
             SqlName: "ANATROF_UPDATE",
             ACTION: action,
-            BASKETID: basketId,
+            BASKETID: action === "UPDATE" ? String(basketId) : basketId,
             QTY: String(qty),
-            APPUSER_ID: APPROVAL_APPUSER_ID,
+            ...(trdr ? { TRDR: trdr } : {}),
+            APPUSER_ID: action === "UPDATE" ? session.username : APPROVAL_APPUSER_ID,
         };
 
         const response = await callSoftOne(payload, "[items/stock-requests:update]");

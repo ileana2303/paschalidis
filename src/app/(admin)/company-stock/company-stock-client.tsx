@@ -24,6 +24,8 @@ import {
   useSubmitSupplierBasketOrderMutation,
   useUpdateStockRequestMutation,
 } from "@/hooks/queries/useApiMutations";
+import { useSupplierBasketSync } from "@/hooks/queries/useSupplierBasketSync";
+import { getSupplierBasketQuantity } from "@/lib/utils/stock-requests";
 import { useSessionState } from "@/hooks/useSessionState";
 import type {
   ICompanyStockRow,
@@ -80,17 +82,6 @@ function getLocalIsoDate() {
   const day = String(now.getDate()).padStart(2, "0");
 
   return `${year}-${month}-${day}`;
-}
-
-function getSupplierBasketQuantity(row: IStockRequestListRow) {
-  const requestedQuantity = Number(row.QTY_REQUESTED);
-
-  if (Number.isFinite(requestedQuantity) && requestedQuantity > 0) {
-    return requestedQuantity;
-  }
-
-  const quantity = Number(row.QTY);
-  return Number.isFinite(quantity) && quantity > 0 ? quantity : 0;
 }
 
 function toCompanyStockBasketLines(
@@ -244,24 +235,25 @@ export default function CompanyStockClient() {
       });
 
       if (requestId !== supplierBasketLoadRequestId.current) {
-        return;
+        return data.rows;
       }
 
       const nextRows = [...(data.rows ?? [])].sort((first, second) =>
         second.INS_DATE.localeCompare(first.INS_DATE)
       );
       const availableSupplierTrdrs = new Set(
-        nextRows.map((row) => String(row.TRDR ?? "").trim()).filter(Boolean)
+        nextRows.map((row) => String(row.TRDR ?? "").trim())
       );
 
       setSupplierBasketRows(nextRows);
       setSelectedSupplierBasketTrdr((current) => {
-        if (current && availableSupplierTrdrs.has(current)) {
+        if (current !== null && availableSupplierTrdrs.has(current)) {
           return current;
         }
 
         return null;
       });
+      return nextRows;
     } catch (loadError) {
       if (requestId !== supplierBasketLoadRequestId.current) {
         return;
@@ -460,6 +452,8 @@ export default function CompanyStockClient() {
     []
   );
 
+  const refreshAfterBasketChange = useSupplierBasketSync(currentBranchCode, loadSupplierBaskets);
+
   const handleAddToCompanyBasket = useCallback(
     async (row: ICompanyStockRow) => {
       const itemKey = String(row.MTRL);
@@ -504,7 +498,7 @@ export default function CompanyStockClient() {
           trdr: selectedSupplier.trdr,
         });
 
-        await loadSupplierBaskets();
+        await refreshAfterBasketChange();
         if (selectedSupplier.trdr) {
           setSelectedSupplierBasketTrdr(selectedSupplier.trdr);
         }
@@ -539,7 +533,7 @@ export default function CompanyStockClient() {
     },
     [
       currentBranchCode,
-      loadSupplierBaskets,
+      refreshAfterBasketChange,
       quantities,
       requestStockQuantity,
       setQuantity,
@@ -589,7 +583,7 @@ export default function CompanyStockClient() {
           items: selectedRows,
         });
 
-        await loadSupplierBaskets();
+        await refreshAfterBasketChange();
 
         const documentId = String(result.id ?? "").trim();
         toast.success(
@@ -609,79 +603,80 @@ export default function CompanyStockClient() {
     },
     [
       currentBranchCode,
-      loadSupplierBaskets,
+      refreshAfterBasketChange,
       submitSupplierBasketOrder,
       supplierBasketRows,
     ]
   );
 
-  const handleBasketQuantityChange = useCallback(
-    async (line: CompanyStockBasketLine, nextQuantity: number) => {
-      const basketId = Number(line.basketId);
-
-      if (!Number.isInteger(basketId) || basketId <= 0) {
-        toast.error("Μη έγκυρο αναγνωριστικό καλαθιού.");
+  const updateBasketLines = useCallback(
+    async (lines: CompanyStockBasketLine[], supplier?: CompanyStockSuggestedSupplier) => {
+      if (!lines.length || lines.some((line) =>
+        !Number.isSafeInteger(Number(line.basketId)) || Number(line.basketId) <= 0 ||
+        !Number.isInteger(line.quantity) || line.quantity <= 0
+      )) {
+        toast.error("Υπάρχει μη έγκυρη γραμμή καλαθιού.");
         return;
       }
 
-      if (!Number.isInteger(nextQuantity) || nextQuantity <= 0) {
-        toast.error("Η ποσότητα πρέπει να είναι θετικός ακέραιος αριθμός.");
-        return;
-      }
-
-      const row = supplierBasketRows.find(
-        (currentRow) => currentRow.BASKETID === line.basketId
-      );
-
-      if (!row) {
-        toast.error("Δεν βρέθηκε η γραμμή καλαθιού.");
-        return;
-      }
-
-      const nextQuantityValue = String(nextQuantity);
-      const previousQuantityValue = row.QTY_REQUESTED;
-
-      if (nextQuantityValue === previousQuantityValue) return;
-
-      setUpdatingBasketIds((current) => new Set(current).add(line.basketId));
-      setSupplierBasketRows((current) =>
-        current.map((currentRow) =>
-          currentRow.BASKETID === line.basketId
-            ? { ...currentRow, QTY_REQUESTED: nextQuantityValue }
-            : currentRow
-        )
-      );
-
+      setUpdatingBasketIds(new Set(lines.map((line) => line.basketId)));
       try {
-        await updateStockRequest({
-          action: "UPDATE",
-          basketId,
-          qty: nextQuantityValue,
+        // SoftOne updates one ID at a time. Always reconcile partial writes.
+        const results = await Promise.allSettled(lines.map((line) =>
+          updateStockRequest({
+            action: "UPDATE",
+            basketId: Number(line.basketId),
+            qty: String(line.quantity),
+            trdr: supplier?.trdr || String(line.supplierTrdr ?? "").trim() || undefined,
+          })
+        ));
+        const rows = await refreshAfterBasketChange();
+        if (!rows) {
+          toast.error("Δεν επιβεβαιώθηκε η ενημέρωση στο SoftOne.");
+          return;
+        }
+        const byId = new Map(rows.map((row) => [row.BASKETID, row]));
+        const failed = lines.filter((line) => {
+          const saved = byId.get(line.basketId);
+          return !saved || getSupplierBasketQuantity(saved) !== line.quantity ||
+            (supplier && String(saved.TRDR ?? "").trim() !== supplier.trdr);
         });
-        toast.success("Η ποσότητα ενημερώθηκε.");
-      } catch (updateError) {
-        setSupplierBasketRows((current) =>
-          current.map((currentRow) =>
-            currentRow.BASKETID === line.basketId
-              ? { ...currentRow, QTY_REQUESTED: previousQuantityValue }
-              : currentRow
-          )
-        );
-        toast.error(
-          updateError instanceof Error
-            ? updateError.message
-            : "Αποτυχία ενημέρωσης ποσότητας."
-        );
+        if (failed.length) {
+          const result = results[lines.indexOf(failed[0])];
+          const reason = result.status === "rejected"
+            ? result.reason?.message
+            : result.value.rows?.[0]?.MESSAGE_TO_CALLER || result.value.message;
+          toast.error(
+            `Δεν επιβεβαιώθηκε η αλλαγή σε ${failed.length} από ${lines.length} γραμμές.` +
+            (reason ? ` ${reason}` : "")
+          );
+          return;
+        }
+
+        if (supplier) setSelectedSupplierBasketTrdr(supplier.trdr);
+        toast.success(supplier ? "Ο προμηθευτής του καλαθιού ενημερώθηκε." : "Η ποσότητα ενημερώθηκε.");
       } finally {
-        setUpdatingBasketIds((current) => {
-          const next = new Set(current);
-          next.delete(line.basketId);
-          return next;
-        });
+        setUpdatingBasketIds(new Set());
       }
     },
-    [supplierBasketRows, updateStockRequest]
+    [refreshAfterBasketChange, updateStockRequest]
   );
+
+  const handleBasketQuantityChange = (line: CompanyStockBasketLine, quantity: number) => {
+    if (quantity !== line.quantity) return updateBasketLines([{ ...line, quantity }]);
+  };
+
+  const handleBasketSupplierChange = (
+    lines: CompanyStockBasketLine[],
+    supplier: CompanyStockSuggestedSupplier
+  ) => {
+    const existing = supplierBasketRows.some((row) => String(row.TRDR ?? "").trim() === supplier.trdr);
+    if (existing && !window.confirm(
+      `Υπάρχει ήδη καλάθι για ${supplier.name || supplier.trdr}. Να συγχωνευτούν οι παραγγελίες;`
+    )) return;
+
+    return updateBasketLines(lines, supplier);
+  };
 
   const handleRemoveSupplierBasket = useCallback(
     async (basketKey: string, lines: CompanyStockBasketLine[]) => {
@@ -710,7 +705,7 @@ export default function CompanyStockClient() {
           (result) => result.status === "rejected"
         ).length;
 
-        await loadSupplierBaskets();
+        await refreshAfterBasketChange();
 
         if (failedCount > 0) {
           toast.error(
@@ -727,7 +722,7 @@ export default function CompanyStockClient() {
         });
       }
     },
-    [loadSupplierBaskets, updateStockRequest]
+    [refreshAfterBasketChange, updateStockRequest]
   );
 
   return (
@@ -1047,6 +1042,7 @@ export default function CompanyStockClient() {
           onSubmitSelectedSupplier={(supplierTrdr) =>
             void handleSubmitSupplierBasket(supplierTrdr)
           }
+          onChangeSupplier={handleBasketSupplierChange}
           onChangeLineQuantity={(line, quantity) =>
             void handleBasketQuantityChange(line, quantity)
           }

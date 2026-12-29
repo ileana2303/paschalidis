@@ -822,6 +822,7 @@ export interface StockRequestUpdateRoutePayload {
     action: StockRequestUpdateAction;
     basketId: number;
     qty: string;
+    trdr?: string;
 }
 
 export interface StockRequestUpdatePayload {
@@ -830,8 +831,9 @@ export interface StockRequestUpdatePayload {
     appId: "1305";
     SqlName: "ANATROF_UPDATE";
     ACTION: StockRequestUpdateAction;
-    BASKETID: number;
+    BASKETID: string | number;
     QTY: string;
+    TRDR?: string;
     APPUSER_ID: string;
 }
 

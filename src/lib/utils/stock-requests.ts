@@ -110,6 +110,15 @@ export function getValidatedQty(value: string) {
     return String(parsed);
 }
 
+// Supplier baskets can retain the original QTY_REQUESTED after an UPDATE.
+export function getSupplierBasketQuantity(row: IStockRequestListRow) {
+    for (const value of [row.QTY, row.QTY_REQUESTED]) {
+        const quantity = Number(value) || parseSoftOneNumber(value);
+        if (quantity != null && Number.isFinite(quantity) && quantity > 0) return quantity;
+    }
+    return 0;
+}
+
 export function getRequestedQty(row: IStockRequestListRow) {
     return String(row.QTY_REQUESTED ?? "").trim() || "—";
 }

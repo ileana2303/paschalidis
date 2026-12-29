@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useMemo, useState } from "react";
+import { Fragment, useCallback, useMemo, useRef, useState } from "react";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
@@ -31,7 +31,8 @@ import { useSessionState } from "@/hooks/useSessionState";
 import { useAuthStore } from "@/stores/authStore";
 import { useCan } from "@/hooks/usePermissions";
 import { normalizeBranchCode } from "@/lib/auth/branches";
-import { formatDateTime } from "@/lib/utils/stock-requests";
+import { useSupplierBasketSync } from "@/hooks/queries/useSupplierBasketSync";
+import { formatDateTime, getSupplierBasketQuantity } from "@/lib/utils/stock-requests";
 import toast from "react-hot-toast";
 
 type SupplierBasketGroup = {
@@ -45,17 +46,6 @@ type SupplierBasketGroup = {
 
 function normalizedValue(value: string | null | undefined) {
     return String(value ?? "").trim();
-}
-
-function toNumber(value: string) {
-    const parsed = Number(value);
-    return Number.isFinite(parsed) ? parsed : 0;
-}
-
-function getRequestedQuantity(row: IStockRequestListRow) {
-    const quantity = Number(row.QTY_REQUESTED);
-
-    return Number.isInteger(quantity) && quantity > 0 ? quantity : 1;
 }
 
 function getLocalIsoDate() {
@@ -92,7 +82,7 @@ function groupRowsBySupplier(rows: IStockRequestListRow[]): SupplierBasketGroup[
 
         if (existing) {
             existing.rows.push(row);
-            existing.requestedQty += toNumber(row.QTY_REQUESTED);
+            existing.requestedQty += getSupplierBasketQuantity(row);
             continue;
         }
 
@@ -102,7 +92,7 @@ function groupRowsBySupplier(rows: IStockRequestListRow[]): SupplierBasketGroup[
             name: supplierName,
             code: supplierCode,
             rows: [row],
-            requestedQty: toNumber(row.QTY_REQUESTED),
+            requestedQty: getSupplierBasketQuantity(row),
         });
     }
 
@@ -145,55 +135,36 @@ export default function CompanyStockRequestsClient() {
         ""
     );
 
+    const requestId = useRef(0);
+    const refreshRows = useCallback(async () => {
+        const id = ++requestId.current;
+        try {
+            const data = currentBranchCode
+                ? await fetchStockRequests({ branch: currentBranchCode, origin: "PASCHALIDIS" })
+                : { rows: [] };
+            const nextRows = sortBasketRows(data.rows ?? []);
+            if (id === requestId.current) setRows(nextRows);
+            return nextRows;
+        } catch (error) {
+            if (id === requestId.current) {
+                toast.error(error instanceof Error
+                    ? error.message
+                    : "Αποτυχία ανανέωσης καλαθιών ανατροφοδοσίας εταιρίας.");
+            }
+        } finally {
+            if (id === requestId.current) setLoading(false);
+        }
+    }, [currentBranchCode, fetchStockRequests]);
+
     const loadRows = useCallback(async () => {
         setLoading(true);
+        setRows([]);
+        setExpandedSupplierKeys(new Set());
+        setExpandedRowIds(new Set());
+        await refreshRows();
+    }, [refreshRows]);
 
-        if (!currentBranchCode) {
-            setRows([]);
-            setLoading(false);
-            return;
-        }
-
-        try {
-            const data = await fetchStockRequests({
-                branch: currentBranchCode,
-                origin: "PASCHALIDIS",
-            });
-
-            setRows(sortBasketRows(data.rows ?? []));
-            setExpandedSupplierKeys(new Set());
-            setExpandedRowIds(new Set());
-        } catch (error) {
-            setRows([]);
-            toast.error(
-                error instanceof Error
-                    ? error.message
-                    : "Αποτυχία φόρτωσης καλαθιών ανατροφοδοσίας εταιρίας."
-            );
-        } finally {
-            setLoading(false);
-        }
-    }, [currentBranchCode, fetchStockRequests]);
-
-    const refreshRows = useCallback(async () => {
-        if (!currentBranchCode) return;
-
-        try {
-            const data = await fetchStockRequests({
-                branch: currentBranchCode,
-                origin: "PASCHALIDIS",
-            });
-
-            setRows(sortBasketRows(data.rows ?? []));
-        } catch (error) {
-            toast.error(
-                error instanceof Error
-                    ? error.message
-                    : "Αποτυχία ανανέωσης καλαθιών ανατροφοδοσίας εταιρίας."
-            );
-        }
-    }, [currentBranchCode, fetchStockRequests]);
-
+    const refreshAfterBasketChange = useSupplierBasketSync(currentBranchCode, refreshRows);
     useLoadOnChange(loadRows);
     useRequestListIntervalRefresh({
         enabled: Boolean(currentBranchCode),
@@ -297,37 +268,27 @@ export default function CompanyStockRequestsClient() {
                 return;
             }
 
-            const nextQuantityValue = String(nextQuantity);
-            const previousQuantityValue = row.QTY_REQUESTED;
-
-            if (nextQuantityValue === previousQuantityValue) return;
+            if (nextQuantity === getSupplierBasketQuantity(row)) return;
 
             setUpdatingBasketIds((currentIds) =>
                 new Set(currentIds).add(row.BASKETID)
             );
-            setRows((currentRows) =>
-                currentRows.map((currentRow) =>
-                    currentRow.BASKETID === row.BASKETID
-                        ? { ...currentRow, QTY_REQUESTED: nextQuantityValue }
-                        : currentRow
-                )
-            );
-
             try {
                 await updateStockRequest({
                     action: "UPDATE",
                     basketId,
-                    qty: nextQuantityValue,
+                    qty: String(nextQuantity),
+                    trdr: normalizedValue(row.TRDR) || undefined,
                 });
+                const refreshed = await refreshAfterBasketChange();
+                if (!refreshed) return;
+                const saved = refreshed.find((item) => item.BASKETID === row.BASKETID);
+                if (!saved || getSupplierBasketQuantity(saved) !== nextQuantity) {
+                    toast.error("Δεν επιβεβαιώθηκε η ποσότητα στο SoftOne.");
+                    return;
+                }
                 toast.success("Η προτιμώμενη ποσότητα ενημερώθηκε.");
             } catch (error) {
-                setRows((currentRows) =>
-                    currentRows.map((currentRow) =>
-                        currentRow.BASKETID === row.BASKETID
-                            ? { ...currentRow, QTY_REQUESTED: previousQuantityValue }
-                            : currentRow
-                    )
-                );
                 toast.error(
                     error instanceof Error
                         ? error.message
@@ -341,7 +302,7 @@ export default function CompanyStockRequestsClient() {
                 });
             }
         },
-        [updateStockRequest]
+        [refreshAfterBasketChange, updateStockRequest]
     );
 
     const handleSubmitSupplierBasket = useCallback(
@@ -374,6 +335,7 @@ export default function CompanyStockRequestsClient() {
                     transactionDate: getLocalIsoDate(),
                     items: group.rows,
                 });
+                void refreshAfterBasketChange();
                 const submittedIds = new Set(
                     result.basketIds?.length
                         ? result.basketIds
@@ -409,7 +371,7 @@ export default function CompanyStockRequestsClient() {
                 });
             }
         },
-        [currentBranchCode, submitSupplierBasketOrder]
+        [currentBranchCode, refreshAfterBasketChange, submitSupplierBasketOrder]
     );
 
     return (
@@ -576,7 +538,7 @@ export default function CompanyStockRequestsClient() {
                                                     onClick={() =>
                                                         void handleSubmitSupplierBasket(group)
                                                     }
-                                                    disabled={isSupplierSending || !group.trdr}
+                                                    disabled={isSupplierSending || !group.trdr || group.rows.some((row) => updatingBasketIds.has(row.BASKETID))}
                                                     title={
                                                         group.trdr
                                                             ? "Αποστολή καλαθιού προμηθευτή στο SoftOne"
@@ -635,7 +597,7 @@ export default function CompanyStockRequestsClient() {
                                                     const isUpdatingQuantity =
                                                         updatingBasketIds.has(row.BASKETID);
                                                     const requestedQuantity =
-                                                        getRequestedQuantity(row);
+                                                        getSupplierBasketQuantity(row);
 
                                                     return (
                                                         <Fragment key={row.BASKETID}>

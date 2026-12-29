@@ -23,6 +23,7 @@ import {
     StockRequestUpdateResponse,
     StockRequestUpdateRoutePayload,
 } from "@/lib/interface";
+import { getSupplierBasketQuantity } from "@/lib/utils/stock-requests";
 import { normalizeSearchItems } from "@/lib/utils/normalize-search-item";
 import { httpClient } from "@/lib/http/client";
 import type { AnatrofOrderRequestBody } from "@/lib/orders/anatrof/submit-anatrof-order";
@@ -72,7 +73,7 @@ function getStockRequestListRequestKey(payload: StockRequestListRoutePayload) {
     });
 }
 
-function invalidateStockRequestListRequest(
+export function invalidateStockRequestListRequest(
     payload: StockRequestListRoutePayload
 ) {
     stockRequestListInFlightRequests.delete(
@@ -476,7 +477,7 @@ export async function submitSupplierBasketOrder(
         items: payload.items.map((item) => ({
             basketId: item.BASKETID,
             mtrl: item.MTRL,
-            qty: item.QTY_REQUESTED || item.QTY,
+            qty: String(getSupplierBasketQuantity(item)),
         })),
     };
 

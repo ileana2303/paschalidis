@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { SupplierSearch, type CompanyStockSuggestedSupplier } from "./suggested-supplier-cell";
 import SummaryInfoCard from "@/components/ui/summary-panel/summary-info-card";
 import SummaryMetricGrid from "@/components/ui/summary-panel/summary-metric-grid";
 import SummaryPanel, {
@@ -13,6 +14,8 @@ import {
     ChevronDown,
     Loader2,
     Package,
+    Pencil,
+    X,
     RefreshCw,
     Send,
     Trash2,
@@ -38,6 +41,7 @@ interface CompanyStockOrderSummaryProps {
     selectedSupplierTrdr: string | null;
     onSelectedSupplierTrdrChange: (trdr: string) => void;
     onSubmitSelectedSupplier: (trdr: string) => void;
+    onChangeSupplier: (lines: CompanyStockBasketLine[], supplier: CompanyStockSuggestedSupplier) => void;
     onChangeLineQuantity?: (line: CompanyStockBasketLine, quantity: number) => void;
     updatingBasketIds?: Set<string>;
     onRemoveSupplierBasket?: (
@@ -125,6 +129,7 @@ export default function CompanyStockOrderSummary({
     selectedSupplierTrdr,
     onSelectedSupplierTrdrChange,
     onSubmitSelectedSupplier,
+    onChangeSupplier,
     onChangeLineQuantity,
     updatingBasketIds,
     onRemoveSupplierBasket,
@@ -136,6 +141,8 @@ export default function CompanyStockOrderSummary({
     onToggleCollapse,
     onRefresh,
 }: CompanyStockOrderSummaryProps) {
+    const [editor, setEditor] = useState<{ key: string; location: "header" | "footer" } | null>(null);
+    const busy = loading || isSubmitting || !!updatingBasketIds?.size || !!removingSupplierBasketKeys?.size;
     const supplierGroups = useMemo(() => groupBasketLines(lines), [lines]);
     const totalQuantity = lines.reduce(
         (total, line) => total + line.quantity,
@@ -145,9 +152,50 @@ export default function CompanyStockOrderSummary({
         (group) => group.trdr === selectedSupplierTrdr
     );
 
+    function editButton(group: SupplierBasketGroup, location: "header" | "footer") {
+        const saving = group.lines.some((line) => updatingBasketIds?.has(line.basketId));
+        const open = editor?.key === group.key && editor.location === location;
+        return (
+            <button
+                type="button"
+                disabled={busy}
+                aria-expanded={open}
+                aria-label={open ? "Κλείσιμο αναζήτησης" : `Αλλαγή προμηθευτή: ${group.supplierName || group.trdr}`}
+                title={open ? "Κλείσιμο αναζήτησης" : "Αλλαγή προμηθευτή"}
+                onClick={() => {
+                    onSelectedSupplierTrdrChange(group.trdr);
+                    setEditor(open ? null : { key: group.key, location });
+                }}
+                className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-brand-500 hover:bg-brand-100 disabled:opacity-50 dark:text-brand-300 dark:hover:bg-brand-500/20"
+            >
+                {saving ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : open ? (
+                    <X className="h-4 w-4" />
+                ) : (
+                    <Pencil className="h-3.5 w-3.5" />
+                )}
+            </button>
+        );
+    }
+
+    const search = selectedGroup && editor?.key === selectedGroup.key && (
+        <SupplierSearch
+            inline
+            disabled={busy}
+            onSelect={(supplier) => {
+                setEditor(null);
+                if (supplier.trdr !== selectedGroup.trdr) {
+                    onChangeSupplier(selectedGroup.lines, supplier);
+                }
+            }}
+        />
+    );
+
     return (
         <SummaryPanel
             label="Σύνοψη Κεντρικού Εφοδιασμού"
+            href="/company-stock-requests"
             title={
                 selectedGroup?.supplierName
                     ? `ΠΑΡΑΓΓΕΛΙΑ ΠΡΟΣ ΠΡΟΜΗΘΕΥΤΗ: ${selectedGroup.supplierName}`
@@ -162,7 +210,7 @@ export default function CompanyStockOrderSummary({
                     <button
                         type="button"
                         onClick={onRefresh}
-                        disabled={loading}
+                        disabled={busy}
                         title="Ανανέωση"
                         aria-label="Ανανέωση καλαθιών κεντρικού εφοδιασμού"
                         className="flex h-8 w-8 items-center justify-center rounded-full text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 disabled:cursor-not-allowed disabled:opacity-60 dark:hover:bg-gray-800 dark:hover:text-gray-200"
@@ -202,11 +250,14 @@ export default function CompanyStockOrderSummary({
                                 <p className="text-[10px] font-bold uppercase tracking-wide">
                                     Επιλεγμένος προμηθευτής
                                 </p>
-                                <p className="mt-0.5 truncate text-xs font-semibold text-gray-900 dark:text-white">
-                                    {selectedGroup
-                                        ? selectedGroup.supplierName || "Χωρίς όνομα"
-                                        : "Επιλέξτε καλάθι προμηθευτή"}
-                                </p>
+                                <div className="flex items-center gap-1">
+                                    <p className="truncate text-xs font-semibold text-gray-900 dark:text-white">
+                                        {selectedGroup
+                                            ? selectedGroup.supplierName || "Χωρίς όνομα"
+                                            : "Επιλέξτε καλάθι προμηθευτή"}
+                                    </p>
+                                    {selectedGroup && editButton(selectedGroup, "footer")}
+                                </div>
                                 {selectedGroup && (
                                     <p className="mt-0.5 text-[10px] font-medium tabular-nums opacity-80">
                                         TRDR {selectedGroup.trdr || "—"}
@@ -217,11 +268,12 @@ export default function CompanyStockOrderSummary({
                                 )}
                             </div>
                         </div>
+                        {editor?.location === "footer" && search}
                     </div>
                     <SummaryPrimaryAction
                         label="Αποστολή SoftOne"
                         loading={isSubmitting}
-                        disabled={!selectedGroup?.trdr || loading}
+                        disabled={!selectedGroup?.trdr || busy || !!search}
                         onClick={() => {
                             if (selectedGroup?.trdr) {
                                 onSubmitSelectedSupplier(selectedGroup.trdr);
@@ -297,15 +349,19 @@ export default function CompanyStockOrderSummary({
                                     ].join(" ")}
                                 >
                                     <div className="flex items-start">
-                                        <button
-                                            type="button"
-                                            role="radio"
-                                            aria-checked={selected}
-                                            onClick={() =>
-                                                onSelectedSupplierTrdrChange(group.trdr)
-                                            }
-                                            className="flex min-w-0 flex-1 items-start gap-3 p-3 text-left"
-                                        >
+                                        <div className="relative flex min-w-0 flex-1 items-start gap-3 p-3">
+                                            <button
+                                                type="button"
+                                                role="radio"
+                                                aria-checked={selected}
+                                                aria-label={group.supplierName || group.trdr || "Χωρίς προμηθευτή"}
+                                                disabled={busy}
+                                                onClick={() => {
+                                                    setEditor(null);
+                                                    onSelectedSupplierTrdrChange(group.trdr);
+                                                }}
+                                                className="absolute inset-0 rounded-xl focus-visible:outline-offset-[-2px]"
+                                            />
                                             <span
                                                 className={[
                                                     "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border transition",
@@ -323,6 +379,7 @@ export default function CompanyStockOrderSummary({
                                                     <span className="truncate text-sm font-semibold text-gray-800 dark:text-white/90">
                                                         {group.supplierName || "Χωρίς όνομα προμηθευτή"}
                                                     </span>
+                                                    {editButton(group, "header")}
                                                 </span>
                                                 <span className="mt-1 block text-[11px] text-gray-500 dark:text-gray-400">
                                                     TRDR {group.trdr || "—"}
@@ -353,7 +410,7 @@ export default function CompanyStockOrderSummary({
                                                     selected ? "rotate-180" : "",
                                                 ].join(" ")}
                                             />
-                                        </button>
+                                        </div>
                                         {onRemoveSupplierBasket && (
                                             <button
                                                 type="button"
@@ -363,9 +420,7 @@ export default function CompanyStockOrderSummary({
                                                         group.lines
                                                     )
                                                 }
-                                                disabled={removingSupplierBasketKeys?.has(
-                                                    group.key
-                                                )}
+                                                disabled={busy}
                                                 title="Διαγραφή καλαθιού προμηθευτή"
                                                 aria-label={`Διαγραφή καλαθιού ${group.supplierName || group.trdr}`}
                                                 className="mr-3 mt-3 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-red-500/10 dark:hover:text-red-400"
@@ -381,6 +436,10 @@ export default function CompanyStockOrderSummary({
                                         )}
                                     </div>
 
+                                    {selected && editor?.location === "header" && search && (
+                                        <div className="px-3 pb-3">{search}</div>
+                                    )}
+
                                     {selected && (
                                         <div className="divide-y divide-gray-100 border-t border-brand-100 bg-white/70 dark:divide-gray-800 dark:border-brand-500/20 dark:bg-gray-950/30">
                                             {group.lines.map((line) => (
@@ -392,7 +451,7 @@ export default function CompanyStockOrderSummary({
                                                     quantity={line.quantity}
                                                     mtrl={line.mtrl}
                                                     basketId={line.basketId}
-                                                    updating={updatingBasketIds?.has(line.basketId)}
+                                                    updating={busy}
                                                     onQuantityChange={
                                                         onChangeLineQuantity
                                                             ? (quantity) =>
