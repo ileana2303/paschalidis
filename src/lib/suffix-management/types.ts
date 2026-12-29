@@ -167,3 +167,34 @@ export interface SuffixSaveFailureResponse {
 export type SuffixSaveResponse =
   | SuffixSaveSuccessResponse
   | SuffixSaveFailureResponse;
+
+/** SqlData SYNC_MTRGROUP_FROM_SUFIX: re-syncs item MTRGROUP from suffix data. */
+export interface SyncMtrGroupFromSuffixRequest {
+  service: "SqlData";
+  clientID: string;
+  appId: "1305";
+  SqlName: "SYNC_MTRGROUP_FROM_SUFIX";
+  /** Empty string syncs every suffix. */
+  SUFIX: string;
+}
+
+export interface SyncMtrGroupFromSuffixRow {
+  EIDI_POU_ALLAKSAN: string;
+  EPITHEMA: string;
+  ORA: string;
+}
+
+export interface SyncMtrGroupFromSuffixSuccessResponse {
+  success: true;
+  totalcount: number;
+  rows: SyncMtrGroupFromSuffixRow[];
+}
+
+export interface SyncMtrGroupFromSuffixErrorResponse {
+  success: false;
+  error?: string;
+}
+
+export type SyncMtrGroupFromSuffixResponse =
+  | SyncMtrGroupFromSuffixSuccessResponse
+  | SyncMtrGroupFromSuffixErrorResponse;

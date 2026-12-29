@@ -9,6 +9,7 @@ import {
 import {
   fetchSuffixList,
   saveSuffixRows,
+  syncMtrGroupFromSuffix,
 } from "@/lib/api-client/suffix-management";
 import type {
   SuffixListFilters,
@@ -49,5 +50,11 @@ export function useSaveSuffixMutation() {
         });
       }
     },
+  });
+}
+
+export function useSyncMtrGroupFromSuffixMutation() {
+  return useMutation({
+    mutationFn: (sufix: string) => syncMtrGroupFromSuffix(sufix),
   });
 }

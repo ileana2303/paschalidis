@@ -6,7 +6,10 @@ import Checkbox from "@/components/template-components/form/input/Checkbox";
 import Label from "@/components/template-components/form/Label";
 import { Modal } from "@/components/ui/modal";
 import { useSearchSuppliersMutation } from "@/hooks/queries/useApiMutations";
-import { useSaveSuffixMutation } from "@/hooks/queries/useSuffixManagementQuery";
+import {
+  useSaveSuffixMutation,
+  useSyncMtrGroupFromSuffixMutation,
+} from "@/hooks/queries/useSuffixManagementQuery";
 import { AlertCircle, Check, Loader2, Search, Truck, X } from "@/lib/icons/lucide";
 import type { ISupplierRow } from "@/lib/interface";
 import {
@@ -65,6 +68,9 @@ export default function SuffixEditModal({
   const [hasSearchedSuppliers, setHasSearchedSuppliers] = useState(false);
   const { mutateAsync: saveSuffix, isPending: saving } =
     useSaveSuffixMutation();
+  const { mutateAsync: syncMtrGroup, isPending: syncing } =
+    useSyncMtrGroupFromSuffixMutation();
+  const busy = saving || syncing;
   const { mutateAsync: searchSuppliers, isPending: searchingSuppliers } =
     useSearchSuppliersMutation();
 
@@ -156,8 +162,23 @@ export default function SuffixEditModal({
     setSaveError("");
   };
 
+  // Sync failures are reported on their own: the suffix itself is already saved.
+  const runMtrGroupSync = async (sufix: string) => {
+    try {
+      const response = await syncMtrGroup(sufix);
+      const changed = response.rows[0]?.EIDI_POU_ALLAKSAN ?? "0";
+      toast.success(`Συγχρονισμός ομάδων ειδών: ${changed} είδη άλλαξαν.`);
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Ο συγχρονισμός ομάδων ειδών δεν ολοκληρώθηκε."
+      );
+    }
+  };
+
   const handleSave = async () => {
-    if (saving || !hasChanges) return;
+    if (busy || !hasChanges) return;
 
     if (partialUpdate.errors.length > 0) {
       const message = partialUpdate.errors.join(" ");
@@ -172,7 +193,8 @@ export default function SuffixEditModal({
       const outcome = getSuffixSaveOutcome(response);
 
       if (outcome.saved > 0) {
-        await onSaved();
+        // The sync reads the saved suffix, so it must run after the save lands.
+        await Promise.all([onSaved(), runMtrGroupSync(record.SOSUFIX)]);
       }
 
       if (outcome.completed) {
@@ -197,7 +219,7 @@ export default function SuffixEditModal({
     <Modal
       isOpen={isOpen}
       onClose={() => {
-        if (!saving) onClose();
+        if (!busy) onClose();
       }}
       className="m-4 max-w-5xl"
     >
@@ -338,7 +360,7 @@ export default function SuffixEditModal({
               <button
                 type="button"
                 onClick={clearSuggestedSupplier}
-                disabled={saving}
+                disabled={busy}
                 className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border border-gray-300 bg-white px-3 text-xs font-semibold text-gray-600 transition hover:border-red-300 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-300"
               >
                 <X className="h-3.5 w-3.5" />
@@ -376,7 +398,7 @@ export default function SuffixEditModal({
               </div>
               <button
                 type="submit"
-                disabled={!canSearchSuppliers || searchingSuppliers || saving}
+                disabled={!canSearchSuppliers || searchingSuppliers || busy}
                 className="inline-flex h-11 shrink-0 items-center justify-center gap-2 rounded-lg bg-brand-500 px-5 text-sm font-medium text-white transition hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-brand-300"
               >
                 {searchingSuppliers ? (
@@ -527,7 +549,7 @@ export default function SuffixEditModal({
               }));
               setSaveError("");
             }}
-            disabled={saving}
+            disabled={busy}
           />
         </section>
 
@@ -541,7 +563,7 @@ export default function SuffixEditModal({
             <button
               type="button"
               onClick={onClose}
-              disabled={saving}
+              disabled={busy}
               className="inline-flex h-11 items-center justify-center rounded-lg border border-gray-300 px-5 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-50 dark:border-gray-700 dark:text-gray-200 dark:hover:bg-gray-800"
             >
               Ακύρωση
@@ -549,15 +571,15 @@ export default function SuffixEditModal({
             <button
               type="button"
               onClick={() => void handleSave()}
-              disabled={saving || !hasChanges}
+              disabled={busy || !hasChanges}
               className="inline-flex h-11 min-w-44 items-center justify-center gap-2 rounded-lg bg-brand-500 px-5 text-sm font-medium text-white hover:bg-brand-600 disabled:cursor-not-allowed disabled:bg-brand-300"
             >
-              {saving ? (
+              {busy ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <Check className="h-4 w-4" />
               )}
-              {saving ? "Αποθήκευση..." : "Αποθήκευση αλλαγών"}
+              {busy ? "Αποθήκευση..." : "Αποθήκευση αλλαγών"}
             </button>
           </div>
         </div>
