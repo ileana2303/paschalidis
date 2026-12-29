@@ -173,6 +173,10 @@ export default function PartResults({
     const isCompanyStockRequest = currentBranchCode === "1006";
     const showBranchStockInHeader =
         canSeeBranchStock && !showReducedDetails;
+    const showBranchLocationInHeader =
+        canSeeBranchStock && showReducedDetails;
+    const showBranchMetaInHeader =
+        showBranchStockInHeader || showBranchLocationInHeader;
     const stockSummaryId = useId();
     const requestStatus =
         basketItem != null
@@ -275,13 +279,17 @@ export default function PartResults({
         branchCode: StockBranchCode,
         {
             location = "",
-        }: { location?: string } = {}
+            locationOnly = false,
+        }: { location?: string; locationOnly?: boolean } = {}
     ) => {
         const branchMeta = STOCK_BRANCH_META[branchCode];
         const stockRaw = item[branchMeta.stockKey];
-        const stockTitle = location
-            ? `${branchMeta.label}: ${stockRaw ?? 0} τεμ. · Θέση ${location}`
-            : `${branchMeta.label}: ${stockRaw ?? 0} τεμ.`;
+        const locationLabel = location || "—";
+        const stockTitle = locationOnly
+            ? `${branchMeta.label}: Θέση ${locationLabel}`
+            : location
+              ? `${branchMeta.label}: ${stockRaw ?? 0} τεμ. · Θέση ${location}`
+              : `${branchMeta.label}: ${stockRaw ?? 0} τεμ.`;
 
         return (
             <span
@@ -299,21 +307,32 @@ export default function PartResults({
                         {branchMeta.label}
                     </span>
                 </span>
-                <span
-                    className={`min-w-[1.1rem] text-center text-sm font-extrabold tabular-nums leading-none ${getBranchStockQtyClassName(stockRaw)}`}
-                >
-                    {stockRaw}
-                </span>
-                {location ? (
-                    <span
-                        className={`min-w-0 text-[10px] text-gray-600 [overflow-wrap:anywhere] dark:text-gray-300 ${readOnly ? "" : "hidden 2xl:inline"}`}
-                    >
+                {locationOnly ? (
+                    <span className="min-w-0 text-[10px] text-gray-600 [overflow-wrap:anywhere] dark:text-gray-300">
                         Θέση{" "}
                         <span className="font-semibold text-gray-800 dark:text-gray-100">
-                            {location}
+                            {locationLabel}
                         </span>
                     </span>
-                ) : null}
+                ) : (
+                    <>
+                        <span
+                            className={`min-w-[1.1rem] text-center text-sm font-extrabold tabular-nums leading-none ${getBranchStockQtyClassName(stockRaw)}`}
+                        >
+                            {stockRaw}
+                        </span>
+                        {location ? (
+                            <span
+                                className={`min-w-0 text-[10px] text-gray-600 [overflow-wrap:anywhere] dark:text-gray-300 ${readOnly ? "" : "hidden 2xl:inline"}`}
+                            >
+                                Θέση{" "}
+                                <span className="font-semibold text-gray-800 dark:text-gray-100">
+                                    {location}
+                                </span>
+                            </span>
+                        ) : null}
+                    </>
+                )}
             </span>
         );
     };
@@ -321,7 +340,7 @@ export default function PartResults({
     const stockSummaryWrapClassName =
         "flex w-full min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1";
 
-    const renderStockSummary = (inline = false) => showBranchStockInHeader && (
+    const renderStockSummary = (inline = false) => showBranchMetaInHeader && (
         <span
             id={inline ? stockSummaryId : undefined}
             className={`${stockSummaryWrapClassName} text-left ${readOnly
@@ -331,7 +350,13 @@ export default function PartResults({
                     : `${showStockRequest ? "px-2.5 pb-1.5 pt-0.5" : "px-2.5 pb-1 @xl:hidden"}`
                 }`}
             role={inline ? undefined : "group"}
-            aria-label={inline ? undefined : "Απόθεμα ανά κατάστημα"}
+            aria-label={
+                inline
+                    ? undefined
+                    : showBranchLocationInHeader
+                      ? "Θέση στο κατάστημα"
+                      : "Απόθεμα ανά κατάστημα"
+            }
         >
             {inline && (
                 <span
@@ -344,10 +369,12 @@ export default function PartResults({
             {myStockBranchCode &&
                 renderBranchStockChip(myStockBranchCode, {
                     location: myStockLocation,
+                    locationOnly: showBranchLocationInHeader,
                 })}
-            {otherStockBranchCodes.map((branchCode) =>
-                renderBranchStockChip(branchCode)
-            )}
+            {showBranchStockInHeader &&
+                otherStockBranchCodes.map((branchCode) =>
+                    renderBranchStockChip(branchCode)
+                )}
         </span>
     );
 
@@ -434,7 +461,7 @@ export default function PartResults({
                                 disabled: !canExpandDetails,
                                 "aria-expanded": canExpandDetails ? isExpanded : undefined,
                                 "aria-label": isExpanded ? "Απόκρυψη λεπτομερειών" : "Προβολή λεπτομερειών",
-                                "aria-describedby": !readOnly && !showStockRequest && showBranchStockInHeader
+                                "aria-describedby": !readOnly && !showStockRequest && showBranchMetaInHeader
                                     ? stockSummaryId : undefined,
                             })}
                             className={`group flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-left focus-visible:rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/40 disabled:cursor-default ${readOnly ? "flex-[1_1_16rem]" : "min-w-0 flex-1"}`}
@@ -487,7 +514,7 @@ export default function PartResults({
                             )}
                         </PartHeader>
                     </div>
-                    {!readOnly && showBranchStockInHeader && (
+                    {!readOnly && showBranchMetaInHeader && (
                         <div className="w-full min-w-0">
                             {renderStockSummary()}
                         </div>
@@ -618,15 +645,30 @@ export default function PartResults({
                                 <span className="text-[11px] font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">
                                     Ποσότητα
                                 </span>
-                                {!showReducedDetails &&
-                                    (!readOnly || !canSeeBranchStock || !myStockBranchCode) && (
-                                    <span
-                                        className={`text-[10px] font-medium tabular-nums ${qty > availableStock
-                                            ? "text-red-600 dark:text-red-400"
-                                            : "text-gray-400 dark:text-gray-500"}`}
-                                    >
-                                        {isOutOfStock ? "Μη διαθέσιμο" : `Διαθ.: ${availableStock}`}
+                                {showReducedDetails &&
+                                canSeeBranchStock &&
+                                myStockBranchCode ? (
+                                    <span className="min-w-0 text-[10px] font-medium text-gray-500 [overflow-wrap:anywhere] dark:text-gray-400">
+                                        Θέση{" "}
+                                        <span className="font-semibold text-gray-700 dark:text-gray-200">
+                                            {myStockLocation || "—"}
+                                        </span>
                                     </span>
+                                ) : (
+                                    !showReducedDetails &&
+                                    (!readOnly ||
+                                        !canSeeBranchStock ||
+                                        !myStockBranchCode) && (
+                                        <span
+                                            className={`text-[10px] font-medium tabular-nums ${qty > availableStock
+                                                ? "text-red-600 dark:text-red-400"
+                                                : "text-gray-400 dark:text-gray-500"}`}
+                                        >
+                                            {isOutOfStock
+                                                ? "Μη διαθέσιμο"
+                                                : `Διαθ.: ${availableStock}`}
+                                        </span>
+                                    )
                                 )}
                             </div>
 
