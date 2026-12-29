@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useCallback, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useMemo, useRef, useState, type DragEvent } from "react";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
@@ -12,9 +12,11 @@ import ItemCodeBadge from "@/components/ui/item-code-badge";
 import ItemForensicsButton from "@/components/stock/item-forensics-button";
 import ItemForensicsDrawer from "@/components/stock/item-forensics-drawer";
 import { stockTableLayout } from "@/components/stock/stock-table-layout";
+import { Modal } from "@/components/ui/modal";
 import QuantitySelect from "@/components/ui/quantity-select";
 import {
     ChevronDown,
+    GripVertical,
     ListChevronsDownUp,
     ListChevronsUpDown,
     Loader2,
@@ -48,6 +50,12 @@ type SupplierBasketGroup = {
 };
 
 type DeleteTarget = "baskets" | { supplierKey: string; rowId?: string };
+type BasketLineSource = { basketId: string; supplierKey: string };
+type MoveLineSelection = { source: BasketLineSource; destinationKey: string };
+
+function isMoveDestination(source: BasketLineSource, group: SupplierBasketGroup) {
+    return source.supplierKey !== group.key && /^[1-9]\d*$/.test(group.trdr);
+}
 
 function DeleteSelectedButton({
     count,
@@ -167,6 +175,10 @@ export default function CompanyStockRequestsClient() {
     const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(new Set());
     const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
     const isDeleting = deleteTarget !== null;
+    const [draggedLine, setDraggedLine] = useState<BasketLineSource | null>(null);
+    const [dropSupplierKey, setDropSupplierKey] = useState<string | null>(null);
+    const [moveSelection, setMoveSelection] = useState<MoveLineSelection | null>(null);
+    const [movingLineId, setMovingLineId] = useState<string | null>(null);
     const [updatingBasketIds, setUpdatingBasketIds] = useState<Set<string>>(
         new Set()
     );
@@ -206,6 +218,9 @@ export default function CompanyStockRequestsClient() {
         setExpandedRowIds(new Set());
         setSelectedSupplierKeys(new Set());
         setSelectedRowIds(new Set());
+        setDraggedLine(null);
+        setDropSupplierKey(null);
+        setMoveSelection(null);
         await refreshRows();
     }, [refreshRows]);
 
@@ -269,8 +284,92 @@ export default function CompanyStockRequestsClient() {
         supplierGroups.length > 0 && selectedGroups.length === supplierGroups.length;
     const basketActionsDisabled =
         isDeleting ||
+        movingLineId !== null ||
         sendingSupplierKeys.size > 0 ||
         updatingBasketIds.size > 0;
+    const moveDestinations = moveSelection
+        ? allSupplierGroups.filter((group) => isMoveDestination(moveSelection.source, group))
+        : [];
+    const closeMoveSelection = useCallback(() => {
+        if (movingLineId === null) setMoveSelection(null);
+    }, [movingLineId]);
+
+    const clearLineDrag = () => {
+        setDraggedLine(null);
+        setDropSupplierKey(null);
+    };
+
+    const handleMoveLine = async (source: BasketLineSource, destination: SupplierBasketGroup) => {
+        if (basketActionsDisabled || !isMoveDestination(source, destination)) return;
+
+        const row = allSupplierGroups
+            .find((group) => group.key === source.supplierKey)
+            ?.rows.find((item) => item.BASKETID === source.basketId);
+        const basketId = Number(source.basketId);
+        const quantity = row ? getSupplierBasketQuantity(row) : 0;
+        if (!row || !Number.isSafeInteger(basketId) || basketId <= 0 ||
+            !Number.isSafeInteger(quantity) || quantity <= 0) {
+            toast.error("Η γραμμή καλαθιού δεν είναι διαθέσιμη για μεταφορά.");
+            return;
+        }
+
+        setMovingLineId(source.basketId);
+        try {
+            await updateStockRequest({
+                action: "UPDATE",
+                basketId,
+                qty: String(quantity),
+                trdr: destination.trdr,
+            });
+            const refreshed = await refreshAfterBasketChange();
+            const saved = refreshed?.find((item) => item.BASKETID === source.basketId);
+            if (!saved || normalizedValue(saved.TRDR) !== destination.trdr ||
+                getSupplierBasketQuantity(saved) !== quantity) {
+                toast.error("Δεν επιβεβαιώθηκε η μεταφορά της γραμμής στο SoftOne.");
+                return;
+            }
+
+            setExpandedSupplierKeys((current) => new Set(current).add(destination.key));
+            setMoveSelection(null);
+            toast.success(`Η γραμμή μεταφέρθηκε στο καλάθι του προμηθευτή ${destination.name}.`);
+        } catch (error) {
+            await refreshAfterBasketChange();
+            toast.error(error instanceof Error ? error.message : "Αποτυχία μεταφοράς γραμμής.");
+        } finally {
+            setMovingLineId(null);
+        }
+    };
+
+    const handleLineDragStart = (event: DragEvent<HTMLButtonElement>, source: BasketLineSource) => {
+        if (basketActionsDisabled) {
+            event.preventDefault();
+            return;
+        }
+        event.dataTransfer.effectAllowed = "move";
+        event.dataTransfer.setData("text/plain", source.basketId);
+        setDraggedLine(source);
+    };
+
+    const handleSupplierDragOver = (event: DragEvent<HTMLElement>, group: SupplierBasketGroup) => {
+        if (basketActionsDisabled || !draggedLine || !isMoveDestination(draggedLine, group)) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = "move";
+        setDropSupplierKey(group.key);
+    };
+
+    const handleSupplierDragLeave = (event: DragEvent<HTMLElement>, supplierKey: string) => {
+        if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+        setDropSupplierKey((current) => current === supplierKey ? null : current);
+    };
+
+    const handleSupplierDrop = (event: DragEvent<HTMLElement>, group: SupplierBasketGroup) => {
+        if (!draggedLine || !isMoveDestination(draggedLine, group)) return;
+        event.preventDefault();
+        clearLineDrag();
+        if (event.dataTransfer.getData("text/plain") === draggedLine.basketId) {
+            void handleMoveLine(draggedLine, group);
+        }
+    };
 
     const toggleAllSupplierBaskets = () => {
         const expand = !areAllSupplierBasketsExpanded;
@@ -678,6 +777,12 @@ export default function CompanyStockRequestsClient() {
                                 const isSupplierSending = sendingSupplierKeys.has(
                                     group.key
                                 );
+                                const canDropLine = !basketActionsDisabled && draggedLine !== null &&
+                                    isMoveDestination(draggedLine, group);
+                                const isDropTarget = canDropLine && dropSupplierKey === group.key;
+                                const hasMoveDestination = allSupplierGroups.some((supplier) =>
+                                    supplier.key !== group.key && /^[1-9]\d*$/.test(supplier.trdr)
+                                );
                                 const selectedLines = group.rows.filter((row) =>
                                     selectedRowIds.has(row.BASKETID)
                                 );
@@ -696,7 +801,14 @@ export default function CompanyStockRequestsClient() {
                                 return (
                                 <section
                                     key={group.key}
-                                    className={`rounded-xl border border-l-4 border-gray-200 border-l-amber-500 bg-white shadow-theme-xs transition-shadow dark:border-gray-800 dark:border-l-amber-500 dark:bg-gray-900 ${isSupplierExpanded
+                                    onDragOver={(event) => handleSupplierDragOver(event, group)}
+                                    onDragLeave={(event) => handleSupplierDragLeave(event, group.key)}
+                                    onDrop={(event) => handleSupplierDrop(event, group)}
+                                    className={`rounded-xl border border-l-4 border-gray-200 border-l-amber-500 bg-white shadow-theme-xs transition-shadow dark:border-gray-800 dark:border-l-amber-500 dark:bg-gray-900 ${isDropTarget
+                                        ? "ring-2 ring-brand-500"
+                                        : canDropLine
+                                        ? "ring-1 ring-brand-500/30"
+                                        : isSupplierExpanded
                                         ? "shadow-theme-md ring-1 ring-brand-500/25 dark:ring-brand-500/30"
                                         : "hover:shadow-theme-sm"
                                     }`}
@@ -775,7 +887,7 @@ export default function CompanyStockRequestsClient() {
                                                     onClick={() =>
                                                         void handleSubmitSupplierBasket(group)
                                                     }
-                                                    disabled={isDeleting || isSupplierSending || !group.trdr || group.rows.some((row) => updatingBasketIds.has(row.BASKETID))}
+                                                    disabled={isDeleting || movingLineId !== null || isSupplierSending || !group.trdr || group.rows.some((row) => updatingBasketIds.has(row.BASKETID))}
                                                     title={
                                                         group.trdr
                                                             ? "Αποστολή καλαθιού προμηθευτή στο SoftOne"
@@ -803,7 +915,7 @@ export default function CompanyStockRequestsClient() {
                                     >
                                         <table className={`w-full min-w-[900px] table-fixed text-xs xl:text-sm ${stockTableLayout.table}`}>
                                             <colgroup>
-                                                <col className="w-20" />
+                                                <col className="w-28" />
                                                 <col className={stockTableLayout.code} />
                                                 <col />
                                                 <col className="w-32" />
@@ -862,10 +974,11 @@ export default function CompanyStockRequestsClient() {
                                                         updatingBasketIds.has(row.BASKETID);
                                                     const requestedQuantity =
                                                         getSupplierBasketQuantity(row);
+                                                    const moveSource = { basketId: row.BASKETID, supplierKey: group.key };
 
                                                     return (
                                                         <Fragment key={row.BASKETID}>
-                                                            <tr className="align-top transition hover:bg-gray-50/70 dark:hover:bg-white/[0.02]">
+                                                            <tr className={`align-top transition hover:bg-gray-50/70 dark:hover:bg-white/[0.02] ${draggedLine?.basketId === row.BASKETID ? "opacity-50" : ""}`}>
                                                                 <td className="px-3 py-4">
                                                                     <div className="flex items-center gap-1">
                                                                         <DataTableSelectionCheckbox
@@ -887,6 +1000,23 @@ export default function CompanyStockRequestsClient() {
                                                                                 strokeWidth={2.25}
                                                                                 className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180" : ""}`}
                                                                             />
+                                                                        </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            draggable={!basketActionsDisabled && hasMoveDestination}
+                                                                            disabled={basketActionsDisabled || !hasMoveDestination}
+                                                                            onDragStart={(event) => handleLineDragStart(event, moveSource)}
+                                                                            onDragEnd={clearLineDrag}
+                                                                            onClick={() => setMoveSelection({ source: moveSource, destinationKey: "" })}
+                                                                            aria-label={`Μεταφορά γραμμής ${row.ITEM_CODE || row.MTRL} σε άλλο καλάθι`}
+                                                                            title="Σύρετε ή πατήστε για μεταφορά σε άλλο καλάθι"
+                                                                            className="inline-flex h-8 w-8 shrink-0 cursor-grab items-center justify-center rounded-full text-gray-400 transition hover:bg-brand-50 hover:text-brand-600 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-brand-500/10 dark:hover:text-brand-300"
+                                                                        >
+                                                                            {movingLineId === row.BASKETID ? (
+                                                                                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                                                                            ) : (
+                                                                                <GripVertical className="h-4 w-4" aria-hidden="true" />
+                                                                            )}
                                                                         </button>
                                                                     </div>
                                                                 </td>
@@ -919,6 +1049,7 @@ export default function CompanyStockRequestsClient() {
                                                                             }
                                                                             disabled={
                                                                                 isDeleting ||
+                                                                                movingLineId !== null ||
                                                                                 isUpdatingQuantity ||
                                                                                 isSupplierSending
                                                                             }
@@ -1015,6 +1146,56 @@ export default function CompanyStockRequestsClient() {
                         </div>
                     )}
                 </DataTable>
+            )}
+            {moveSelection && (
+                <Modal isOpen onClose={closeMoveSelection} className="mx-4 max-w-md p-6">
+                    <form
+                        role="dialog"
+                        aria-modal="true"
+                        aria-labelledby="company-stock-line-move-title"
+                        className="space-y-4"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            const destination = moveDestinations.find(
+                                (group) => group.key === moveSelection.destinationKey
+                            );
+                            if (destination) void handleMoveLine(moveSelection.source, destination);
+                        }}
+                    >
+                        <h2 id="company-stock-line-move-title" className="pr-10 text-lg font-semibold text-gray-900 dark:text-white">
+                            Μεταφορά γραμμής καλαθιού
+                        </h2>
+                        <label className="block space-y-2 text-sm font-medium text-gray-700 dark:text-gray-300">
+                            <span>Καλάθι προορισμού</span>
+                            <select
+                                value={moveSelection.destinationKey}
+                                onChange={(event) => setMoveSelection({
+                                    ...moveSelection,
+                                    destinationKey: event.target.value,
+                                })}
+                                disabled={basketActionsDisabled}
+                                className="block h-10 w-full rounded-xl border border-gray-300 bg-white px-3 text-gray-700 dark:border-gray-700 dark:bg-gray-900 dark:text-gray-200"
+                            >
+                                <option value="">Επιλέξτε προμηθευτή</option>
+                                {moveDestinations.map((group) => (
+                                    <option key={group.key} value={group.key}>
+                                        {group.name} ({group.code})
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
+                        <div className="flex justify-end">
+                            <button
+                                type="submit"
+                                disabled={basketActionsDisabled || !moveDestinations.some((group) => group.key === moveSelection.destinationKey)}
+                                className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand-600 px-4 text-sm font-semibold text-white hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
+                            >
+                                {movingLineId !== null && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                                Μεταφορά
+                            </button>
+                        </div>
+                    </form>
+                </Modal>
             )}
             {selectedForensicsItem && currentBranchCode && can("statistics") && (
                 <ItemForensicsDrawer

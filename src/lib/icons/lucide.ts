@@ -29,6 +29,7 @@ export {
   Filter,
   FolderOpen,
   GitCompareArrows,
+  GripVertical,
   Handshake,
   Layers2,
   LayoutDashboard,
