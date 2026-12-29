@@ -5,7 +5,9 @@ import PageBreadcrumb from "@/components/template-components/common/PageBreadCru
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
 import DataTableHeader from "@/components/ui/data-table/data-table-header";
+import DataTableMobileToolsMenu from "@/components/ui/data-table/data-table-mobile-tools-menu";
 import DataTableSearchBar from "@/components/ui/data-table/data-table-search-bar";
+import DataTableSelectionCheckbox from "@/components/ui/data-table/data-table-selection-checkbox";
 import ItemCodeBadge from "@/components/ui/item-code-badge";
 import ItemForensicsButton from "@/components/stock/item-forensics-button";
 import ItemForensicsDrawer from "@/components/stock/item-forensics-drawer";
@@ -18,6 +20,7 @@ import {
     Loader2,
     Send,
     ShoppingCart,
+    Trash2,
 } from "@/lib/icons/lucide";
 import type { IStockRequestListRow } from "@/lib/interface";
 import {
@@ -124,6 +127,10 @@ export default function CompanyStockRequestsClient() {
         new Set()
     );
     const [expandedRowIds, setExpandedRowIds] = useState<Set<string>>(new Set());
+    const [selectedSupplierKeys, setSelectedSupplierKeys] = useState<Set<string>>(
+        new Set()
+    );
+    const [deletingBaskets, setDeletingBaskets] = useState(false);
     const [updatingBasketIds, setUpdatingBasketIds] = useState<Set<string>>(
         new Set()
     );
@@ -161,6 +168,7 @@ export default function CompanyStockRequestsClient() {
         setRows([]);
         setExpandedSupplierKeys(new Set());
         setExpandedRowIds(new Set());
+        setSelectedSupplierKeys(new Set());
         await refreshRows();
     }, [refreshRows]);
 
@@ -216,14 +224,110 @@ export default function CompanyStockRequestsClient() {
 
     const areAllSupplierBasketsExpanded =
         supplierGroups.length > 0 &&
-        supplierGroups.every((group) => expandedSupplierKeys.has(group.key));
+        supplierGroups.every((group) =>
+            expandedSupplierKeys.has(group.key) &&
+            group.rows.every((row) => expandedRowIds.has(row.BASKETID))
+        );
+    const selectedGroups = supplierGroups.filter((group) =>
+        selectedSupplierKeys.has(group.key)
+    );
+    const areAllVisibleBasketsSelected =
+        supplierGroups.length > 0 && selectedGroups.length === supplierGroups.length;
+    const basketActionsDisabled =
+        deletingBaskets ||
+        sendingSupplierKeys.size > 0 ||
+        updatingBasketIds.size > 0;
 
     const toggleAllSupplierBaskets = () => {
-        setExpandedSupplierKeys(
-            areAllSupplierBasketsExpanded
-                ? new Set()
-                : new Set(supplierGroups.map((group) => group.key))
-        );
+        const expand = !areAllSupplierBasketsExpanded;
+
+        setExpandedSupplierKeys((current) => {
+            const next = new Set(current);
+            for (const group of supplierGroups) {
+                if (expand) next.add(group.key);
+                else next.delete(group.key);
+            }
+            return next;
+        });
+        setExpandedRowIds((current) => {
+            const next = new Set(current);
+            for (const group of supplierGroups) {
+                for (const row of group.rows) {
+                    if (expand) next.add(row.BASKETID);
+                    else next.delete(row.BASKETID);
+                }
+            }
+            return next;
+        });
+    };
+
+    const setBasketsSelected = (groups: SupplierBasketGroup[], selected: boolean) => {
+        setSelectedSupplierKeys((current) => {
+            const next = new Set(current);
+            for (const group of groups) {
+                if (selected) next.add(group.key);
+                else next.delete(group.key);
+            }
+            return next;
+        });
+    };
+
+    const handleDeleteSelectedBaskets = async () => {
+        if (basketActionsDisabled || selectedGroups.length === 0) return;
+
+        const basketRows = selectedGroups.flatMap((group) => group.rows);
+        const basketIds = basketRows.map((row) => Number(row.BASKETID));
+        if (basketIds.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
+            toast.error("Μη έγκυρο αναγνωριστικό καλαθιού.");
+            return;
+        }
+
+        if (!window.confirm(
+            `Διαγραφή επιλεγμένων καλαθιών προμηθευτών (${selectedGroups.length} καλάθια, ${basketRows.length} γραμμές);`
+        )) return;
+
+        setDeletingBaskets(true);
+        try {
+            const results = await Promise.allSettled(
+                basketRows.map((row, index) =>
+                    updateStockRequest({
+                        action: "DELETE",
+                        basketId: basketIds[index],
+                        qty: String(getSupplierBasketQuantity(row) || 1),
+                    })
+                )
+            );
+            const deletedIds = new Set(
+                basketRows
+                    .filter((_, index) => results[index].status === "fulfilled")
+                    .map((row) => row.BASKETID)
+            );
+            setRows((current) => current.filter((row) => !deletedIds.has(row.BASKETID)));
+            setExpandedRowIds((current) =>
+                new Set([...current].filter((id) => !deletedIds.has(id)))
+            );
+            const deletedGroups = selectedGroups.filter((group) =>
+                group.rows.every((row) => deletedIds.has(row.BASKETID))
+            );
+            setBasketsSelected(deletedGroups, false);
+
+            await refreshAfterBasketChange();
+
+            const failedCount = basketRows.length - deletedIds.size;
+            if (failedCount > 0) {
+                toast.error(
+                    `${failedCount} ${failedCount === 1 ? "γραμμή δεν διαγράφηκε" : "γραμμές δεν διαγράφηκαν"}.`
+                );
+            } else {
+                toast.success(
+                    selectedGroups.length === 1
+                        ? "Το καλάθι προμηθευτή διαγράφηκε."
+                        : `Διαγράφηκαν ${selectedGroups.length} καλάθια προμηθευτών.`
+                );
+            }
+        } finally {
+            setDeletingBaskets(false);
+        }
     };
 
     const toggleSupplierBasket = (supplierKey: string) => {
@@ -345,6 +449,11 @@ export default function CompanyStockRequestsClient() {
                 setRows((currentRows) =>
                     currentRows.filter((row) => !submittedIds.has(row.BASKETID))
                 );
+                setSelectedSupplierKeys((currentKeys) => {
+                    const nextKeys = new Set(currentKeys);
+                    nextKeys.delete(group.key);
+                    return nextKeys;
+                });
                 setExpandedSupplierKeys((currentKeys) => {
                     const nextKeys = new Set(currentKeys);
                     nextKeys.delete(group.key);
@@ -374,6 +483,23 @@ export default function CompanyStockRequestsClient() {
         [currentBranchCode, refreshAfterBasketChange, submitSupplierBasketOrder]
     );
 
+    const deleteSelectedAction = (
+        <button
+            type="button"
+            onClick={() => void handleDeleteSelectedBaskets()}
+            disabled={basketActionsDisabled || selectedGroups.length === 0}
+            className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-red-200 bg-white px-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 dark:border-red-500/30 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600 lg:w-auto"
+        >
+            {deletingBaskets ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+            )}
+            Διαγραφή επιλεγμένων
+            {selectedGroups.length > 0 ? ` (${selectedGroups.length})` : ""}
+        </button>
+    );
+
     return (
         <div className="flex min-h-[calc(100dvh-8rem)] min-w-0 max-w-full flex-col md:min-h-[calc(100dvh-9rem)] xl:h-[calc(100dvh-9rem)] xl:min-h-0 xl:overflow-hidden">
             <div className="shrink-0">
@@ -388,8 +514,16 @@ export default function CompanyStockRequestsClient() {
             ) : (
                 <DataTable className="flex min-h-[420px] min-w-0 max-w-full flex-1 flex-col">
                     <DataTableHeader
+                        className="relative z-40"
                         title={(
                             <span className="flex items-center gap-2">
+                                <DataTableSelectionCheckbox
+                                    ariaLabel="Επιλογή όλων των ορατών καλαθιών"
+                                    checked={areAllVisibleBasketsSelected}
+                                    indeterminate={selectedGroups.length > 0 && !areAllVisibleBasketsSelected}
+                                    onCheckedChange={(checked) => setBasketsSelected(supplierGroups, checked)}
+                                    disabled={deletingBaskets || supplierGroups.length === 0}
+                                />
                                 <button
                                     type="button"
                                     onClick={toggleAllSupplierBaskets}
@@ -431,15 +565,23 @@ export default function CompanyStockRequestsClient() {
                             </div>
                         )}
                         action={(
-                            <DataTableSearchBar
-                                compact
-                                value={searchTerm}
-                                onChange={setSearchTerm}
-                                onRefresh={loadRows}
-                                isRefreshing={loading}
-                                refreshDisabled={loading}
-                                placeholder="Αναζήτηση προμηθευτή, είδους ή καλαθιού..."
-                            />
+                            <div className="flex min-w-0 items-center gap-2 lg:flex-wrap lg:justify-end">
+                                <div className="hidden flex-wrap gap-2 lg:flex">
+                                    {deleteSelectedAction}
+                                </div>
+                                <DataTableSearchBar
+                                    compact
+                                    value={searchTerm}
+                                    onChange={setSearchTerm}
+                                    onRefresh={loadRows}
+                                    isRefreshing={loading}
+                                    refreshDisabled={loading || basketActionsDisabled}
+                                    placeholder="Αναζήτηση προμηθευτή, είδους ή καλαθιού..."
+                                />
+                                <DataTableMobileToolsMenu ariaLabel="Ενέργειες καλαθιών">
+                                    {deleteSelectedAction}
+                                </DataTableMobileToolsMenu>
+                            </div>
                         )}
                     />
 
@@ -482,33 +624,35 @@ export default function CompanyStockRequestsClient() {
                                             : "rounded-b-xl"
                                         }`}
                                     >
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                toggleSupplierBasket(group.key)
-                                            }
-                                            aria-expanded={isSupplierExpanded}
-                                            aria-controls={`supplier-basket-${group.key}`}
-                                            aria-label={
-                                                isSupplierExpanded
-                                                    ? `Απόκρυψη γραμμών ${group.name}`
-                                                    : `Προβολή γραμμών ${group.name}`
-                                            }
-                                            title={
-                                                isSupplierExpanded
-                                                    ? "Απόκρυψη γραμμών"
-                                                    : "Προβολή γραμμών"
-                                            }
-                                            className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 ${isSupplierExpanded
-                                                ? "bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300"
-                                                : "text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-300"
-                                            }`}
-                                        >
-                                            <ChevronDown
-                                                strokeWidth={2.25}
-                                                className={`size-5 transition-transform ${isSupplierExpanded ? "rotate-180" : ""}`}
+                                        <div className="flex items-center gap-2">
+                                            <DataTableSelectionCheckbox
+                                                ariaLabel={`Επιλογή καλαθιού ${group.name}`}
+                                                checked={selectedSupplierKeys.has(group.key)}
+                                                onCheckedChange={(checked) => setBasketsSelected([group], checked)}
+                                                disabled={deletingBaskets || isSupplierSending}
                                             />
-                                        </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => toggleSupplierBasket(group.key)}
+                                                aria-expanded={isSupplierExpanded}
+                                                aria-controls={`supplier-basket-${group.key}`}
+                                                aria-label={
+                                                    isSupplierExpanded
+                                                        ? `Απόκρυψη γραμμών ${group.name}`
+                                                        : `Προβολή γραμμών ${group.name}`
+                                                }
+                                                title={isSupplierExpanded ? "Απόκρυψη γραμμών" : "Προβολή γραμμών"}
+                                                className={`inline-flex size-9 shrink-0 items-center justify-center rounded-lg transition focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-500/30 ${isSupplierExpanded
+                                                    ? "bg-brand-50 text-brand-600 dark:bg-brand-500/10 dark:text-brand-300"
+                                                    : "text-gray-400 hover:bg-gray-100 hover:text-gray-600 dark:hover:bg-gray-800 dark:hover:text-gray-300"
+                                                }`}
+                                            >
+                                                <ChevronDown
+                                                    strokeWidth={2.25}
+                                                    className={`size-5 transition-transform ${isSupplierExpanded ? "rotate-180" : ""}`}
+                                                />
+                                            </button>
+                                        </div>
 
                                         <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                                             <div className="min-w-0">
@@ -538,7 +682,7 @@ export default function CompanyStockRequestsClient() {
                                                     onClick={() =>
                                                         void handleSubmitSupplierBasket(group)
                                                     }
-                                                    disabled={isSupplierSending || !group.trdr || group.rows.some((row) => updatingBasketIds.has(row.BASKETID))}
+                                                    disabled={deletingBaskets || isSupplierSending || !group.trdr || group.rows.some((row) => updatingBasketIds.has(row.BASKETID))}
                                                     title={
                                                         group.trdr
                                                             ? "Αποστολή καλαθιού προμηθευτή στο SoftOne"
@@ -658,6 +802,7 @@ export default function CompanyStockRequestsClient() {
                                                                                 )
                                                                             }
                                                                             disabled={
+                                                                                deletingBaskets ||
                                                                                 isUpdatingQuantity ||
                                                                                 isSupplierSending
                                                                             }
