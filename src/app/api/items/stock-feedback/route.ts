@@ -88,10 +88,24 @@ export async function POST(req: NextRequest) {
         )) as StockFeedbackResponse;
 
         if (!data?.success) {
+            // SoftOne reports failures in `error` / `errorcode`, not `message`.
+            const erp = data as StockFeedbackResponse & { error?: unknown; errorcode?: unknown };
+            const erpMessage = [erp?.message, erp?.error, erp?.errorcode]
+                .map((value) => (value == null ? "" : String(value).trim()))
+                .find(Boolean);
+
+            console.error("[items/stock-feedback] ERP returned success=false", {
+                branch,
+                days,
+                error: erp?.error,
+                errorcode: erp?.errorcode,
+                message: erp?.message,
+            });
+
             return NextResponse.json(
                 {
                     success: false,
-                    message: data?.message ?? 'Σφάλμα εφαρμογής από το ERP.',
+                    message: erpMessage || 'Σφάλμα εφαρμογής από το ERP.',
                     totalcount: data?.totalcount ?? 0,
                     rows: data?.rows ?? [],
                 },

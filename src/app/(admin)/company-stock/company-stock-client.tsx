@@ -33,6 +33,7 @@ import type {
 } from "@/lib/interface";
 import {
   AlertCircle,
+  CalendarDays,
   Loader2,
   Package,
   RefreshCw,
@@ -137,10 +138,11 @@ export default function CompanyStockClient() {
     () => formatBranchLabel(currentBranchCode),
     [currentBranchCode]
   );
-  const [days, setDays] = useState<number>(1);
+  // No period until the user picks one (no ERP call on open).
+  const [days, setDays] = useState<number | null>(null);
   const [rows, setRows] = useState<ICompanyStockRow[]>([]);
   const [itemSearchRows, setItemSearchRows] = useState<ICompanyStockRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useSessionState("company-stock-search", "");
   const [quantities, setQuantities] = useState<Record<string, number>>({});
@@ -182,6 +184,12 @@ export default function CompanyStockClient() {
 
   const loadRows = useCallback(async () => {
     const requestId = ++loadRequestId.current;
+
+    if (days == null) {
+      setRows([]);
+      setLoading(false);
+      return;
+    }
 
     try {
       const data = await fetchCompanyStock({ days });
@@ -286,10 +294,12 @@ export default function CompanyStockClient() {
   }, [loadSupplierBaskets]);
 
   const refreshRows = useCallback(() => {
+    if (days == null) return;
+
     setLoading(true);
     setError("");
     void loadRows();
-  }, [loadRows]);
+  }, [days, loadRows]);
 
   const handleDaysChange = useCallback((nextDays: number) => {
     setLoading(true);
@@ -746,7 +756,11 @@ export default function CompanyStockClient() {
           <DataTableHeader
             className="shrink-0"
             title="Πωλήσεις και Κεντρικό Απόθεμα"
-            description={`${filteredRows.length} από ${availableRows.length} είδη · ${formatDaysLabel(days)}`}
+            description={
+              days == null
+                ? "Επιλέξτε περίοδο για να φορτωθούν οι πωλήσεις"
+                : `${filteredRows.length} από ${availableRows.length} είδη · ${formatDaysLabel(days)}`
+            }
             collapseDescriptionOnMobile
             action={(
               <SalesPeriodSearchToolbar
@@ -761,7 +775,7 @@ export default function CompanyStockClient() {
                   onRefresh: refreshRows,
                   isRefreshing: loading,
                   isSubmitting: searchingItems,
-                  refreshDisabled: loading,
+                  refreshDisabled: loading || days == null,
                   submitDisabled: loading,
                   placeholder: "Κωδικός ή περιγραφή · Enter για ERP...",
                 }}
@@ -789,6 +803,13 @@ export default function CompanyStockClient() {
                   Νέα προσπάθεια
                 </button>
               )}
+            />
+          ) : days == null && filteredRows.length === 0 ? (
+            <DataTableEmptyState
+              className="min-h-0 flex-1"
+              icon={<CalendarDays className="h-7 w-7" />}
+              title="Επιλέξτε περίοδο"
+              description="Ορίστε την περίοδο από το πεδίο «Περίοδος» για να φορτωθούν τα αποτελέσματα. Μπορείτε επίσης να πατήσετε «Αναζήτηση ERP» για συγκεκριμένα είδη."
             />
           ) : filteredRows.length === 0 ? (
             <DataTableEmptyState
@@ -1061,9 +1082,9 @@ export default function CompanyStockClient() {
       </div>
       {selectedForensicsItem ? (
         <ItemForensicsDrawer
-          key={`${selectedForensicsItem.MTRL}-${days}-ALL`}
+          key={`${selectedForensicsItem.MTRL}-${days ?? 1}-ALL`}
           item={selectedForensicsItem}
-          days={days}
+          days={days ?? 1}
           branch="ALL"
           onClose={closeForensicsDrawer}
         />

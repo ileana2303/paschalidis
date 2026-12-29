@@ -10,7 +10,8 @@ import {
 } from "@/lib/utils/date";
 
 type SalesPeriodDayPickerProps = {
-  days: number;
+  /** `null` = no period chosen yet (nothing highlighted, calendar opens on today). */
+  days: number | null;
   onDaysChange: (days: number) => void;
   onDateSelect?: () => void;
 };
@@ -27,11 +28,14 @@ export default function SalesPeriodDayPicker({
   onDaysChange,
   onDateSelect,
 }: SalesPeriodDayPickerProps) {
-  const selected = useMemo(() => getAthensDateDaysAgo(days), [days]);
-  const [month, setMonth] = useState<Date>(() => selected);
+  const selected = useMemo(
+    () => (days == null ? undefined : getAthensDateDaysAgo(days)),
+    [days]
+  );
+  const [month, setMonth] = useState<Date>(() => selected ?? new Date());
 
   useEffect(() => {
-    setMonth(selected);
+    if (selected) setMonth(selected);
   }, [selected]);
 
   return (

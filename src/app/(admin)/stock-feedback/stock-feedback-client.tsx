@@ -11,6 +11,7 @@ import { stockTableLayout } from "@/components/stock/stock-table-layout";
 import QuantityControl from "@/components/ui/quantity-control";
 import {
   AlertCircle,
+  CalendarDays,
   ExternalLink,
   Loader2,
   Package,
@@ -117,10 +118,12 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
     ],
     [currentBranchCode]
   );
-  const [days, setDays] = useState<number>(1);
+  // Standalone page: no period until the user picks one (no ERP call on open).
+  // Embedded homepage widget keeps auto-loading the last day.
+  const [days, setDays] = useState<number | null>(embedded ? 1 : null);
   const [rows, setRows] = useState<IStockFeedbackRow[]>([]);
   const [itemSearchRows, setItemSearchRows] = useState<IStockFeedbackRow[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(embedded);
   const [error, setError] = useState("");
   const [summaryRows, setSummaryRows] = useState<IStockRequestListRow[]>([]);
   const [summaryLoading, setSummaryLoading] = useState(true);
@@ -168,6 +171,12 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
   );
 
   const loadRows = useCallback(async () => {
+    if (days == null) {
+      setRows([]);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     setError("");
 
@@ -597,7 +606,11 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
                 <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
               </Link>
             ) : "Έλεγχος Αποθέματος - Πίνακας Τελευταίων Πωλήσεων"}
-            description={`${filteredRows.length} από ${availableRows.length} είδη · ${formatDaysLabel(days)}`}
+            description={
+              days == null
+                ? "Επιλέξτε περίοδο για να φορτωθούν οι πωλήσεις"
+                : `${filteredRows.length} από ${availableRows.length} είδη · ${formatDaysLabel(days)}`
+            }
             collapseDescriptionOnMobile
             action={(
               <SalesPeriodSearchToolbar
@@ -612,7 +625,7 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
                   onRefresh: loadRows,
                   isRefreshing: loading,
                   isSubmitting: searchingItems,
-                  refreshDisabled: loading,
+                  refreshDisabled: loading || days == null,
                   submitDisabled: loading,
                   placeholder: "Κωδικός ή περιγραφή · Enter για ERP...",
                 }}
@@ -622,6 +635,12 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
 
           {loading ? (
             <TableSkeleton />
+          ) : days == null && filteredRows.length === 0 ? (
+            <DataTableEmptyState
+              icon={<CalendarDays className="h-7 w-7" />}
+              title="Επιλέξτε περίοδο"
+              description="Ορίστε την περίοδο από το πεδίο «Περίοδος» για να φορτωθούν τα αποτελέσματα. Μπορείτε επίσης να πατήσετε «Αναζήτηση ERP» για συγκεκριμένα είδη."
+            />
           ) : filteredRows.length === 0 ? (
             <DataTableEmptyState
               icon={<Package className="h-7 w-7" />}
@@ -890,9 +909,9 @@ export default function StockFeedbackClient({ embedded = false }: { embedded?: b
       </div>
       {selectedForensicsItem ? (
         <ItemForensicsDrawer
-          key={`${selectedForensicsItem.MTRL}-${days}-${currentBranchCode}`}
+          key={`${selectedForensicsItem.MTRL}-${days ?? 1}-${currentBranchCode}`}
           item={selectedForensicsItem}
-          days={days}
+          days={days ?? 1}
           branch={currentBranchCode}
           onClose={closeForensicsDrawer}
         />

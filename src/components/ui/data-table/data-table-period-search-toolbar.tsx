@@ -9,7 +9,8 @@ type SearchBarProps = ComponentProps<typeof DataTableSearchBar>;
 type DataTablePeriodSearchToolbarProps = {
   periodLabel?: string;
   periodAriaLabel?: string;
-  days: number;
+  /** `null` = no period chosen yet. */
+  days: number | null;
   dayOptions: readonly number[];
   formatDayLabel: (days: number) => string;
   onDaysChange: (days: number) => void;
@@ -47,12 +48,17 @@ export default function DataTablePeriodSearchToolbar({
     />
   ) : (
     <select
-      value={days}
+      value={days ?? ""}
       onChange={(event) => onDaysChange(Number(event.target.value))}
       disabled={periodDisabled}
       aria-label={periodAriaLabel}
       className={periodSelectClass}
     >
+      {days == null ? (
+        <option value="" disabled>
+          Επιλέξτε περίοδο
+        </option>
+      ) : null}
       {dayOptions.map((option) => (
         <option key={option} value={option}>
           {formatDayLabel(option)}
@@ -93,12 +99,17 @@ export default function DataTablePeriodSearchToolbar({
             />
           ) : (
             <select
-              value={days}
+              value={days ?? ""}
               onChange={(event) => onDaysChange(Number(event.target.value))}
               disabled={periodDisabled}
               aria-label={periodAriaLabel}
               className="min-w-[110px] border-0 bg-transparent text-xs font-semibold text-gray-700 outline-none focus:ring-0 disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-200"
             >
+              {days == null ? (
+                <option value="" disabled>
+                  Επιλέξτε περίοδο
+                </option>
+              ) : null}
               {dayOptions.map((option) => (
                 <option key={option} value={option}>
                   {formatDayLabel(option)}

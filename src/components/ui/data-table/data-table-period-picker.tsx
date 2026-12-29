@@ -6,13 +6,16 @@ import { Dropdown } from "@/components/ui/dropdown/Dropdown";
 import { ChevronDown } from "@/lib/icons/lucide";
 
 type DataTablePeriodPickerProps = {
-  days: number;
+  /** `null` = no period chosen yet. */
+  days: number | null;
   dayOptions: readonly number[];
   formatDayLabel: (days: number) => string;
   onDaysChange: (days: number) => void;
   disabled?: boolean;
   ariaLabel?: string;
   selectClassName?: string;
+  /** Button text while no period is chosen. */
+  placeholder?: string;
 };
 
 export default function DataTablePeriodPicker({
@@ -23,10 +26,11 @@ export default function DataTablePeriodPicker({
   disabled = false,
   ariaLabel = "Ημέρες δεδομένων πωλήσεων",
   selectClassName = "",
+  placeholder = "Επιλέξτε περίοδο",
 }: DataTablePeriodPickerProps) {
   const [open, setOpen] = useState(false);
   const listboxId = useId();
-  const presetValues = new Set(dayOptions);
+  const presetValues = new Set<number>(dayOptions);
 
   const close = useCallback(() => setOpen(false), []);
 
@@ -54,7 +58,9 @@ export default function DataTablePeriodPicker({
         }}
         className={`dropdown-toggle inline-flex min-w-0 max-w-full cursor-pointer items-center gap-1 border-0 bg-transparent font-semibold normal-case text-gray-700 outline-none focus-visible:ring-2 focus-visible:ring-brand-500 disabled:cursor-not-allowed disabled:opacity-60 dark:text-gray-200 ${selectClassName}`}
       >
-        <span className="truncate">{formatDayLabel(days)}</span>
+        <span className="truncate">
+          {days == null ? placeholder : formatDayLabel(days)}
+        </span>
         <ChevronDown
           aria-hidden="true"
           className={`h-3.5 w-3.5 shrink-0 opacity-60 transition ${open ? "rotate-180" : ""}`}
@@ -70,7 +76,7 @@ export default function DataTablePeriodPicker({
         <div id={listboxId} role="dialog" aria-label={ariaLabel} className="p-2">
           <div className="grid grid-cols-2 gap-1.5">
             {dayOptions.map((option) => {
-              const selected = days === option && presetValues.has(days);
+              const selected = days != null && days === option && presetValues.has(days);
 
               return (
                 <button
