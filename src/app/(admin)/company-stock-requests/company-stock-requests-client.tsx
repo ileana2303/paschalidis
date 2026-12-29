@@ -47,6 +47,40 @@ type SupplierBasketGroup = {
     requestedQty: number;
 };
 
+type DeleteTarget = "baskets" | { supplierKey: string; rowId?: string };
+
+function DeleteSelectedButton({
+    count,
+    disabled,
+    loading,
+    onClick,
+    label,
+    className,
+}: {
+    count: number;
+    disabled: boolean;
+    loading: boolean;
+    onClick: () => void;
+    label: string;
+    className: string;
+}) {
+    return (
+        <button
+            type="button"
+            onClick={onClick}
+            disabled={disabled || count === 0}
+            className={`inline-flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-red-200 bg-white px-3 font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 dark:border-red-500/30 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600 ${className}`}
+        >
+            {loading ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+            )}
+            {label}{count > 0 ? ` (${count})` : ""}
+        </button>
+    );
+}
+
 function normalizedValue(value: string | null | undefined) {
     return String(value ?? "").trim();
 }
@@ -130,7 +164,9 @@ export default function CompanyStockRequestsClient() {
     const [selectedSupplierKeys, setSelectedSupplierKeys] = useState<Set<string>>(
         new Set()
     );
-    const [deletingBaskets, setDeletingBaskets] = useState(false);
+    const [selectedRowIds, setSelectedRowIds] = useState<Set<string>>(new Set());
+    const [deleteTarget, setDeleteTarget] = useState<DeleteTarget | null>(null);
+    const isDeleting = deleteTarget !== null;
     const [updatingBasketIds, setUpdatingBasketIds] = useState<Set<string>>(
         new Set()
     );
@@ -169,6 +205,7 @@ export default function CompanyStockRequestsClient() {
         setExpandedSupplierKeys(new Set());
         setExpandedRowIds(new Set());
         setSelectedSupplierKeys(new Set());
+        setSelectedRowIds(new Set());
         await refreshRows();
     }, [refreshRows]);
 
@@ -234,7 +271,7 @@ export default function CompanyStockRequestsClient() {
     const areAllVisibleBasketsSelected =
         supplierGroups.length > 0 && selectedGroups.length === supplierGroups.length;
     const basketActionsDisabled =
-        deletingBaskets ||
+        isDeleting ||
         sendingSupplierKeys.size > 0 ||
         updatingBasketIds.size > 0;
 
@@ -272,21 +309,34 @@ export default function CompanyStockRequestsClient() {
         });
     };
 
-    const handleDeleteSelectedBaskets = async () => {
-        if (basketActionsDisabled || selectedGroups.length === 0) return;
+    const setLinesSelected = (lines: IStockRequestListRow[], selected: boolean) => {
+        setSelectedRowIds((current) => {
+            const next = new Set(current);
+            for (const row of lines) {
+                if (selected) next.add(row.BASKETID);
+                else next.delete(row.BASKETID);
+            }
+            return next;
+        });
+    };
 
-        const basketRows = selectedGroups.flatMap((group) => group.rows);
+    const deleteRows = async (
+        basketRows: IStockRequestListRow[],
+        target: DeleteTarget,
+        confirmation: string,
+        successMessage: string
+    ) => {
+        if (basketActionsDisabled || basketRows.length === 0) return;
+
         const basketIds = basketRows.map((row) => Number(row.BASKETID));
         if (basketIds.some((id) => !Number.isSafeInteger(id) || id <= 0)) {
             toast.error("Μη έγκυρο αναγνωριστικό καλαθιού.");
             return;
         }
 
-        if (!window.confirm(
-            `Διαγραφή επιλεγμένων καλαθιών προμηθευτών (${selectedGroups.length} καλάθια, ${basketRows.length} γραμμές);`
-        )) return;
+        if (!window.confirm(confirmation)) return;
 
-        setDeletingBaskets(true);
+        setDeleteTarget(target);
         try {
             const results = await Promise.allSettled(
                 basketRows.map((row, index) =>
@@ -306,7 +356,10 @@ export default function CompanyStockRequestsClient() {
             setExpandedRowIds((current) =>
                 new Set([...current].filter((id) => !deletedIds.has(id)))
             );
-            const deletedGroups = selectedGroups.filter((group) =>
+            setSelectedRowIds((current) =>
+                new Set([...current].filter((id) => !deletedIds.has(id)))
+            );
+            const deletedGroups = allSupplierGroups.filter((group) =>
                 group.rows.every((row) => deletedIds.has(row.BASKETID))
             );
             setBasketsSelected(deletedGroups, false);
@@ -319,16 +372,37 @@ export default function CompanyStockRequestsClient() {
                     `${failedCount} ${failedCount === 1 ? "γραμμή δεν διαγράφηκε" : "γραμμές δεν διαγράφηκαν"}.`
                 );
             } else {
-                toast.success(
-                    selectedGroups.length === 1
-                        ? "Το καλάθι προμηθευτή διαγράφηκε."
-                        : `Διαγράφηκαν ${selectedGroups.length} καλάθια προμηθευτών.`
-                );
+                toast.success(successMessage);
             }
         } finally {
-            setDeletingBaskets(false);
+            setDeleteTarget(null);
         }
     };
+
+    const handleDeleteSelectedBaskets = () => {
+        const basketRows = selectedGroups.flatMap((group) => group.rows);
+        return deleteRows(
+            basketRows,
+            "baskets",
+            `Διαγραφή επιλεγμένων καλαθιών προμηθευτών (${selectedGroups.length} καλάθια, ${basketRows.length} γραμμές);`,
+            selectedGroups.length === 1
+                ? "Το καλάθι προμηθευτή διαγράφηκε."
+                : `Διαγράφηκαν ${selectedGroups.length} καλάθια προμηθευτών.`
+        );
+    };
+
+    const handleDeleteBasketLines = (
+        group: SupplierBasketGroup,
+        lines: IStockRequestListRow[],
+        rowId?: string
+    ) => deleteRows(
+        lines,
+        { supplierKey: group.key, rowId },
+        rowId
+            ? `Διαγραφή γραμμής #${rowId} από το καλάθι του προμηθευτή ${group.name};`
+            : `Διαγραφή επιλεγμένων γραμμών από το καλάθι του προμηθευτή ${group.name} (${lines.length});`,
+        lines.length === 1 ? "Η γραμμή διαγράφηκε." : `Διαγράφηκαν ${lines.length} γραμμές.`
+    );
 
     const toggleSupplierBasket = (supplierKey: string) => {
         setExpandedSupplierKeys((currentKeys) => {
@@ -449,6 +523,9 @@ export default function CompanyStockRequestsClient() {
                 setRows((currentRows) =>
                     currentRows.filter((row) => !submittedIds.has(row.BASKETID))
                 );
+                setSelectedRowIds((current) =>
+                    new Set([...current].filter((id) => !submittedIds.has(id)))
+                );
                 setSelectedSupplierKeys((currentKeys) => {
                     const nextKeys = new Set(currentKeys);
                     nextKeys.delete(group.key);
@@ -484,20 +561,14 @@ export default function CompanyStockRequestsClient() {
     );
 
     const deleteSelectedAction = (
-        <button
-            type="button"
+        <DeleteSelectedButton
+            count={selectedGroups.length}
             onClick={() => void handleDeleteSelectedBaskets()}
-            disabled={basketActionsDisabled || selectedGroups.length === 0}
-            className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-red-200 bg-white px-3 text-sm font-semibold text-red-600 transition hover:bg-red-50 disabled:cursor-not-allowed disabled:border-gray-200 disabled:text-gray-300 dark:border-red-500/30 dark:bg-gray-900 dark:text-red-400 dark:hover:bg-red-500/10 dark:disabled:border-gray-700 dark:disabled:text-gray-600 lg:w-auto"
-        >
-            {deletingBaskets ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-            ) : (
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-            )}
-            Διαγραφή επιλεγμένων
-            {selectedGroups.length > 0 ? ` (${selectedGroups.length})` : ""}
-        </button>
+            disabled={basketActionsDisabled}
+            loading={deleteTarget === "baskets"}
+            label="Διαγραφή επιλεγμένων"
+            className="h-10 w-full text-sm lg:w-auto"
+        />
     );
 
     return (
@@ -522,7 +593,7 @@ export default function CompanyStockRequestsClient() {
                                     checked={areAllVisibleBasketsSelected}
                                     indeterminate={selectedGroups.length > 0 && !areAllVisibleBasketsSelected}
                                     onCheckedChange={(checked) => setBasketsSelected(supplierGroups, checked)}
-                                    disabled={deletingBaskets || supplierGroups.length === 0}
+                                    disabled={isDeleting || supplierGroups.length === 0}
                                 />
                                 <button
                                     type="button"
@@ -609,6 +680,14 @@ export default function CompanyStockRequestsClient() {
                                 const isSupplierSending = sendingSupplierKeys.has(
                                     group.key
                                 );
+                                const selectedLines = group.rows.filter((row) =>
+                                    selectedRowIds.has(row.BASKETID)
+                                );
+                                const allLinesSelected = selectedLines.length === group.rows.length;
+                                const lineDeleteTarget = deleteTarget !== "baskets" &&
+                                    deleteTarget?.supplierKey === group.key
+                                    ? deleteTarget
+                                    : null;
 
                                 return (
                                 <section
@@ -629,7 +708,7 @@ export default function CompanyStockRequestsClient() {
                                                 ariaLabel={`Επιλογή καλαθιού ${group.name}`}
                                                 checked={selectedSupplierKeys.has(group.key)}
                                                 onCheckedChange={(checked) => setBasketsSelected([group], checked)}
-                                                disabled={deletingBaskets || isSupplierSending}
+                                                disabled={isDeleting || isSupplierSending}
                                             />
                                             <button
                                                 type="button"
@@ -677,12 +756,22 @@ export default function CompanyStockRequestsClient() {
                                                         {group.requestedQty}
                                                     </strong>
                                                 </span>
+                                                {isSupplierExpanded ? (
+                                                    <DeleteSelectedButton
+                                                        count={selectedLines.length}
+                                                        disabled={basketActionsDisabled}
+                                                        loading={lineDeleteTarget !== null && lineDeleteTarget.rowId === undefined}
+                                                        onClick={() => void handleDeleteBasketLines(group, selectedLines)}
+                                                        label="Διαγραφή επιλεγμένων γραμμών"
+                                                        className="h-8 text-xs"
+                                                    />
+                                                ) : null}
                                                 <button
                                                     type="button"
                                                     onClick={() =>
                                                         void handleSubmitSupplierBasket(group)
                                                     }
-                                                    disabled={deletingBaskets || isSupplierSending || !group.trdr || group.rows.some((row) => updatingBasketIds.has(row.BASKETID))}
+                                                    disabled={isDeleting || isSupplierSending || !group.trdr || group.rows.some((row) => updatingBasketIds.has(row.BASKETID))}
                                                     title={
                                                         group.trdr
                                                             ? "Αποστολή καλαθιού προμηθευτή στο SoftOne"
@@ -710,15 +799,24 @@ export default function CompanyStockRequestsClient() {
                                     >
                                         <table className={`w-full min-w-[900px] table-fixed text-xs xl:text-sm ${stockTableLayout.table}`}>
                                             <colgroup>
-                                                <col className="w-14" />
+                                                <col className="w-20" />
                                                 <col className={stockTableLayout.code} />
                                                 <col />
                                                 <col className="w-32" />
                                                 <col className="w-44" />
+                                                <col className="w-16" />
                                             </colgroup>
                                             <thead className="border-b border-gray-200 bg-gray-50 text-[11px] uppercase tracking-wide text-gray-500 dark:border-gray-800 dark:bg-gray-950 dark:text-gray-400">
                                                 <tr>
-                                                    <th className="px-3 py-3" />
+                                                    <th className="px-3 py-3">
+                                                        <DataTableSelectionCheckbox
+                                                            ariaLabel={`Επιλογή όλων των γραμμών του καλαθιού ${group.name}`}
+                                                            checked={allLinesSelected}
+                                                            indeterminate={selectedLines.length > 0 && !allLinesSelected}
+                                                            onCheckedChange={(checked) => setLinesSelected(group.rows, checked)}
+                                                            disabled={isDeleting || isSupplierSending}
+                                                        />
+                                                    </th>
                                                     <th className="px-3 py-3 text-left font-semibold">
                                                         Κωδικός
                                                     </th>
@@ -730,6 +828,9 @@ export default function CompanyStockRequestsClient() {
                                                     </th>
                                                     <th className="px-3 py-3 text-left font-semibold">
                                                         Ημερομηνία
+                                                    </th>
+                                                    <th scope="col" className="px-3 py-3">
+                                                        <span className="sr-only">Ενέργειες</span>
                                                     </th>
                                                 </tr>
                                             </thead>
@@ -746,33 +847,29 @@ export default function CompanyStockRequestsClient() {
                                                     return (
                                                         <Fragment key={row.BASKETID}>
                                                             <tr className="align-top transition hover:bg-gray-50/70 dark:hover:bg-white/[0.02]">
-                                                                <td className="px-3 py-4 text-center">
-                                                                    <button
-                                                                        type="button"
-                                                                        onClick={() =>
-                                                                            toggleRowExpanded(
-                                                                                row.BASKETID
-                                                                            )
-                                                                        }
-                                                                        aria-expanded={isExpanded}
-                                                                        aria-controls={`company-stock-request-${row.BASKETID}`}
-                                                                        aria-label={
-                                                                            isExpanded
-                                                                                ? "Απόκρυψη λεπτομερειών"
-                                                                                : "Εμφάνιση λεπτομερειών"
-                                                                        }
-                                                                        title={
-                                                                            isExpanded
-                                                                                ? "Απόκρυψη λεπτομερειών"
-                                                                                : "Εμφάνιση λεπτομερειών"
-                                                                        }
-                                                                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
-                                                                    >
-                                                                        <ChevronDown
-                                                                            strokeWidth={2.25}
-                                                                            className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                                                                <td className="px-3 py-4">
+                                                                    <div className="flex items-center gap-1">
+                                                                        <DataTableSelectionCheckbox
+                                                                            ariaLabel={`Επιλογή γραμμής ${row.ITEM_CODE || row.MTRL} (#${row.BASKETID})`}
+                                                                            checked={selectedRowIds.has(row.BASKETID)}
+                                                                            onCheckedChange={(checked) => setLinesSelected([row], checked)}
+                                                                            disabled={isDeleting || isSupplierSending}
                                                                         />
-                                                                    </button>
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => toggleRowExpanded(row.BASKETID)}
+                                                                            aria-expanded={isExpanded}
+                                                                            aria-controls={`company-stock-request-${row.BASKETID}`}
+                                                                            aria-label={isExpanded ? "Απόκρυψη λεπτομερειών" : "Εμφάνιση λεπτομερειών"}
+                                                                            title={isExpanded ? "Απόκρυψη λεπτομερειών" : "Εμφάνιση λεπτομερειών"}
+                                                                            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-gray-400 transition hover:bg-gray-100 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-brand-500/20 dark:text-gray-500 dark:hover:bg-gray-800 dark:hover:text-gray-300"
+                                                                        >
+                                                                            <ChevronDown
+                                                                                strokeWidth={2.25}
+                                                                                className={`h-4 w-4 transition-transform ${isExpanded ? "rotate-180" : ""}`}
+                                                                            />
+                                                                        </button>
+                                                                    </div>
                                                                 </td>
                                                                 <td className="px-3 py-4">
                                                                     {can("statistics") && row.MTRL ? (
@@ -802,7 +899,7 @@ export default function CompanyStockRequestsClient() {
                                                                                 )
                                                                             }
                                                                             disabled={
-                                                                                deletingBaskets ||
+                                                                                isDeleting ||
                                                                                 isUpdatingQuantity ||
                                                                                 isSupplierSending
                                                                             }
@@ -817,6 +914,22 @@ export default function CompanyStockRequestsClient() {
                                                                 <td className="px-3 py-4 text-gray-500">
                                                                     {formatDateTime(row.INS_DATE)}
                                                                 </td>
+                                                                <td className="px-3 py-4 text-center">
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => void handleDeleteBasketLines(group, [row], row.BASKETID)}
+                                                                        disabled={basketActionsDisabled}
+                                                                        aria-label={`Διαγραφή γραμμής ${row.ITEM_CODE || row.MTRL} (#${row.BASKETID})`}
+                                                                        title="Διαγραφή γραμμής"
+                                                                        className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-gray-400 transition hover:bg-red-50 hover:text-red-500 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-red-500/10 dark:hover:text-red-400"
+                                                                    >
+                                                                        {lineDeleteTarget?.rowId === row.BASKETID ? (
+                                                                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                                                                        ) : (
+                                                                            <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                                                                        )}
+                                                                    </button>
+                                                                </td>
                                                             </tr>
 
                                                             {isExpanded ? (
@@ -824,7 +937,7 @@ export default function CompanyStockRequestsClient() {
                                                                     id={`company-stock-request-${row.BASKETID}`}
                                                                     className="bg-gray-50/70 dark:bg-gray-950/40"
                                                                 >
-                                                                    <td colSpan={5} className="px-5 py-3">
+                                                                    <td colSpan={6} className="px-5 py-3">
                                                                         <div className="ml-10 grid grid-cols-2 gap-3 rounded-xl border border-gray-100 bg-white p-4 dark:border-gray-800 dark:bg-white/[0.03] sm:grid-cols-5">
                                                                             <div>
                                                                                 <div className="text-[10px] text-gray-400">
