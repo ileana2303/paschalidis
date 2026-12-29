@@ -60,9 +60,9 @@ export default function ReferenceManagementClient({
   const query = useSuffixListQuery({});
   const { mutateAsync: saveRows } = useSaveSuffixMutation();
   const isGroup = kind === "groups";
-  const canEdit = useCan()(
-    isGroup ? "group-management" : "b2b-management"
-  );
+  const canEditB2B = useCan()("b2b-management");
+  // Groups are a Soft1 file now: the group page is read-only.
+  const canEdit = !isGroup && canEditB2B;
   const title = isGroup ? "Διαχείριση Group" : "Διαχείριση B2B";
   const idLabel = isGroup ? "ZGROUP_ID" : "ZB2B_ID";
   const codeLabel = isGroup ? "ZGROUP_CODE" : "ZB2B_CODE";
@@ -86,17 +86,10 @@ export default function ReferenceManagementClient({
     setUpdatingCode(entry.code);
 
     try {
-      const response = isGroup
-        ? await saveRows({
-            kind: "GROUP",
-            rows: [
-              { ZGROUP_CODE: entry.code, IS_ACTIVE: nextActive },
-            ],
-          })
-        : await saveRows({
-            kind: "B2B",
-            rows: [{ ZB2B_CODE: entry.code, IS_ACTIVE: nextActive }],
-          });
+      const response = await saveRows({
+        kind: "B2B",
+        rows: [{ ZB2B_CODE: entry.code, IS_ACTIVE: nextActive }],
+      });
       const outcome = getSuffixSaveOutcome(response);
 
       if (outcome.saved > 0) await query.refetch();
@@ -194,7 +187,7 @@ export default function ReferenceManagementClient({
               className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 text-sm font-semibold text-white transition hover:bg-brand-600"
             >
               <Plus className="h-4 w-4" />
-              Νέο {isGroup ? "Group" : "B2B"}
+              Νέο B2B
             </button>
             )
           }
@@ -387,10 +380,9 @@ export default function ReferenceManagementClient({
         )}
       </DataTable>
 
-      {creating || editingRecord ? (
+      {canEdit && (creating || editingRecord) ? (
         <ReferenceEditModal
-          key={editingRecord ? `${kind}-${editingRecord.code}` : `${kind}-new`}
-          kind={kind}
+          key={editingRecord ? `b2b-${editingRecord.code}` : "b2b-new"}
           record={editingRecord ?? undefined}
           onClose={() => {
             setCreating(false);

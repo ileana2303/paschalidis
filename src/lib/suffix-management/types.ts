@@ -1,5 +1,5 @@
 export type SoftOneFlag = 0 | 1;
-export type SuffixSaveKind = "SUFIX" | "GROUP" | "B2B";
+export type SuffixSaveKind = "SUFIX" | "B2B";
 
 export interface SuffixRow {
   SOSUFIX: string;
@@ -108,17 +108,6 @@ export type SuffixSaveRow = {
   SOSUFIX: string;
 } & Partial<SuffixSaveFields>;
 
-export interface GroupSaveFields {
-  ZGROUP_NAME: string;
-  DESCR: string;
-  SORT_ORDER: number;
-  IS_ACTIVE: SoftOneFlag;
-}
-
-export type GroupSaveRow = {
-  ZGROUP_CODE: string;
-} & Partial<GroupSaveFields>;
-
 export interface B2BSaveFields {
   ZB2B_NAME: string;
   DESCR: string;
@@ -132,13 +121,12 @@ export type B2BSaveRow = {
 
 export type SuffixSaveRoutePayload =
   | { kind?: "SUFIX"; rows: SuffixSaveRow[] }
-  | { kind: "GROUP"; rows: GroupSaveRow[] }
   | { kind: "B2B"; rows: B2BSaveRow[] };
 
 export interface SuffixSaveRequest {
   clientID: string;
   kind: SuffixSaveKind;
-  rows: Array<SuffixSaveRow | GroupSaveRow | B2BSaveRow>;
+  rows: Array<SuffixSaveRow | B2BSaveRow>;
 }
 
 export interface SuffixSaveErrorItem {

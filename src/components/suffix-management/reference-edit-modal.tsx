@@ -8,11 +8,7 @@ import { Modal } from "@/components/ui/modal";
 import { useSaveSuffixMutation } from "@/hooks/queries/useSuffixManagementQuery";
 import { AlertCircle, Check, Loader2 } from "@/lib/icons/lucide";
 import { getSuffixSaveOutcome } from "@/lib/suffix-management/save-result";
-import type {
-  B2BSaveRow,
-  GroupSaveRow,
-  SoftOneFlag,
-} from "@/lib/suffix-management/types";
+import type { B2BSaveRow, SoftOneFlag } from "@/lib/suffix-management/types";
 
 export type ReferenceEditRecord = {
   id: number;
@@ -24,7 +20,6 @@ export type ReferenceEditRecord = {
 };
 
 type ReferenceEditModalProps = {
-  kind: "groups" | "b2b";
   record?: ReferenceEditRecord;
   onClose: () => void;
   onSaved: () => void | Promise<unknown>;
@@ -42,16 +37,14 @@ const INPUT_CLASS_NAME =
   "h-11 w-full rounded-lg border border-gray-300 bg-transparent px-3 py-2.5 text-sm text-gray-800 outline-none transition focus:border-brand-400 focus:ring-2 focus:ring-brand-500/10 disabled:cursor-not-allowed disabled:bg-gray-100 disabled:text-gray-500 dark:border-gray-700 dark:bg-gray-900 dark:text-white/90 dark:disabled:bg-gray-800";
 
 export default function ReferenceEditModal({
-  kind,
   record,
   onClose,
   onSaved,
 }: ReferenceEditModalProps) {
-  const isGroup = kind === "groups";
   const isCreating = !record;
-  const entityLabel = isGroup ? "Group" : "B2B";
-  const codeField = isGroup ? "ZGROUP_CODE" : "ZB2B_CODE";
-  const nameField = isGroup ? "ZGROUP_NAME" : "ZB2B_NAME";
+  const entityLabel = "B2B";
+  const codeField = "ZB2B_CODE";
+  const nameField = "ZB2B_NAME";
   const [form, setForm] = useState<FormState>(() => ({
     code: record?.code ?? "",
     name: record?.name ?? "",
@@ -102,40 +95,20 @@ export default function ReferenceEditModal({
 
     try {
       setSaveError("");
-      let response;
+      const row: B2BSaveRow = { ZB2B_CODE: code };
 
-      if (isGroup) {
-        const row: GroupSaveRow = { ZGROUP_CODE: code };
-
-        if (isCreating || form.name !== record.name) row.ZGROUP_NAME = form.name;
-        if (isCreating || form.description !== record.description) {
-          row.DESCR = form.description;
-        }
-        if (isCreating || form.sortOrder !== String(record.sortOrder)) {
-          row.SORT_ORDER = sortOrder;
-        }
-        if (isCreating || form.isActive !== record.isActive) {
-          row.IS_ACTIVE = form.isActive;
-        }
-
-        response = await saveRows({ kind: "GROUP", rows: [row] });
-      } else {
-        const row: B2BSaveRow = { ZB2B_CODE: code };
-
-        if (isCreating || form.name !== record.name) row.ZB2B_NAME = form.name;
-        if (isCreating || form.description !== record.description) {
-          row.DESCR = form.description;
-        }
-        if (isCreating || form.sortOrder !== String(record.sortOrder)) {
-          row.SORT_ORDER = sortOrder;
-        }
-        if (isCreating || form.isActive !== record.isActive) {
-          row.IS_ACTIVE = form.isActive;
-        }
-
-        response = await saveRows({ kind: "B2B", rows: [row] });
+      if (isCreating || form.name !== record.name) row.ZB2B_NAME = form.name;
+      if (isCreating || form.description !== record.description) {
+        row.DESCR = form.description;
+      }
+      if (isCreating || form.sortOrder !== String(record.sortOrder)) {
+        row.SORT_ORDER = sortOrder;
+      }
+      if (isCreating || form.isActive !== record.isActive) {
+        row.IS_ACTIVE = form.isActive;
       }
 
+      const response = await saveRows({ kind: "B2B", rows: [row] });
       const outcome = getSuffixSaveOutcome(response);
 
       if (outcome.saved > 0) await onSaved();

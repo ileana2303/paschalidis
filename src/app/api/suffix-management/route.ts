@@ -54,10 +54,12 @@ const LIST_PATHS = [
   "/supplier-price-catalog-upload",
 ] as const;
 
-/** Pages that may save each kind; company stock assigns suffix suppliers. */
+/**
+ * Pages that may save each kind; company stock assigns suffix suppliers.
+ * Groups are a Soft1 file and are read-only here.
+ */
 const SAVE_PATHS: Record<SuffixSaveKind, readonly string[]> = {
   SUFIX: ["/suffix-management", "/company-stock"],
-  GROUP: ["/group-management"],
   B2B: ["/b2b-management"],
 };
 
@@ -125,14 +127,6 @@ const SUFIX_SAVE_FIELDS = [
   "IS_ACTIVE",
 ] as const;
 
-const GROUP_SAVE_FIELDS = [
-  "ZGROUP_CODE",
-  "ZGROUP_NAME",
-  "DESCR",
-  "SORT_ORDER",
-  "IS_ACTIVE",
-] as const;
-
 const B2B_SAVE_FIELDS = [
   "ZB2B_CODE",
   "ZB2B_NAME",
@@ -146,11 +140,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isSaveKind(value: unknown): value is SuffixSaveKind {
-  return value === "SUFIX" || value === "GROUP" || value === "B2B";
+  return value === "SUFIX" || value === "B2B";
 }
 
 function getSaveFields(kind: SuffixSaveKind): readonly string[] {
-  if (kind === "GROUP") return GROUP_SAVE_FIELDS;
   if (kind === "B2B") return B2B_SAVE_FIELDS;
   return SUFIX_SAVE_FIELDS;
 }
@@ -235,7 +228,7 @@ export async function PATCH(req: NextRequest) {
 
     const kind = body.kind ?? "SUFIX";
     if (!isSaveKind(kind)) {
-      return jsonError("Το kind πρέπει να είναι SUFIX, GROUP ή B2B.", 400);
+      return jsonError("Το kind πρέπει να είναι SUFIX ή B2B.", 400);
     }
     if (!canAccessAnyPath(session, SAVE_PATHS[kind])) {
       return jsonError(FORBIDDEN_MESSAGE, 403);
