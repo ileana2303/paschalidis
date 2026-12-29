@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import toast from "react-hot-toast";
 import Checkbox from "@/components/template-components/form/input/Checkbox";
 import Label from "@/components/template-components/form/Label";
+import { SuffixItemsPanel } from "@/components/suffix-management/suffix-items";
 import { Modal } from "@/components/ui/modal";
 import { useSearchSuppliersMutation } from "@/hooks/queries/useApiMutations";
 import {
@@ -551,6 +552,11 @@ export default function SuffixEditModal({
             }}
             disabled={busy}
           />
+        </section>
+
+        <section className="mt-7">
+          <SectionTitle>Είδη επιθέματος</SectionTitle>
+          <SuffixItemsPanel sufix={record.SOSUFIX} />
         </section>
 
         <div className="mt-7 flex flex-col-reverse gap-3 border-t border-gray-100 pt-5 dark:border-gray-800 sm:flex-row sm:items-center sm:justify-between">

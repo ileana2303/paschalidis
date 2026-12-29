@@ -186,3 +186,74 @@ export interface SyncMtrGroupFromSuffixErrorResponse {
 export type SyncMtrGroupFromSuffixResponse =
   | SyncMtrGroupFromSuffixSuccessResponse
   | SyncMtrGroupFromSuffixErrorResponse;
+
+/**
+ * SqlData SUFIX_ITEMS. ZGROUP wins over SUFIX/MODE when given.
+ * All values arrive as text and NULL fields are omitted.
+ */
+export type SuffixItemsMode = "COUNT" | "LIST";
+
+export interface SuffixItemsRequest {
+  service: "SqlData";
+  clientID: string;
+  appId: "1305";
+  SqlName: "SUFIX_ITEMS";
+  SUFIX: string;
+  ZGROUP: string;
+  MODE: SuffixItemsMode;
+}
+
+/** Route body: give `sufix` or `zgroup`. */
+export type SuffixItemsParams =
+  | { sufix: string; mode: SuffixItemsMode; zgroup?: never }
+  | { zgroup: string; sufix?: never; mode?: never };
+
+/** COUNT row for one suffix, and each row of a ZGROUP lookup. */
+export interface SuffixItemsSummaryRow {
+  SUFIX?: string;
+  SUFIX_NAME?: string;
+  ZGROUP_CODE?: string;
+  MTRGROUP?: string;
+  ZB2B_CODE?: string;
+  EIDI?: string;
+  ME_YPOLOIPO?: string;
+  XORIS_XONDRIKI?: string;
+  TEMACHIA?: string;
+}
+
+/**
+ * LIST row: one item. Store balances arrive as YP<store> columns (YP1000,
+ * YP1006, ...), so the row also stays open to keys not listed here.
+ */
+export interface SuffixItemsListRow {
+  [column: string]: string | undefined;
+  MTRL?: string;
+  ITEM_CODE?: string;
+  ITEM_DESCR?: string;
+  ITEM_OMOIO?: string;
+  GROUP_CODE?: string;
+  MTRGROUP?: string;
+  TOTAL_AVAIL?: string;
+  NET_QTY_AVAILABLE?: string;
+  PRICE_WHOLE?: string;
+  PRICE_RETAIL?: string;
+  STANDCOST?: string;
+  PRICEW01?: string;
+  PRICEW05?: string;
+  STATUS_LABEL?: string;
+}
+
+export interface SuffixItemsSuccessResponse<Row> {
+  success: true;
+  totalcount: number;
+  rows: Row[];
+}
+
+export interface SuffixItemsErrorResponse {
+  success: false;
+  error?: string;
+}
+
+export type SuffixItemsResponse<Row> =
+  | SuffixItemsSuccessResponse<Row>
+  | SuffixItemsErrorResponse;

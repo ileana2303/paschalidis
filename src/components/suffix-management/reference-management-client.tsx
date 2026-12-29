@@ -5,6 +5,7 @@ import toast from "react-hot-toast";
 import ReferenceEditModal, {
   type ReferenceEditRecord,
 } from "@/components/suffix-management/reference-edit-modal";
+import { GroupSuffixesModal } from "@/components/suffix-management/suffix-items";
 import PageBreadcrumb from "@/components/template-components/common/PageBreadCrumb";
 import DataTable from "@/components/ui/data-table/data-table";
 import DataTableEmptyState from "@/components/ui/data-table/data-table-empty-state";
@@ -57,13 +58,14 @@ export default function ReferenceManagementClient({
   const [editingRecord, setEditingRecord] =
     useState<ReferenceEditRecord | null>(null);
   const [updatingCode, setUpdatingCode] = useState("");
+  const [viewingGroup, setViewingGroup] = useState("");
   const query = useSuffixListQuery({});
   const { mutateAsync: saveRows } = useSaveSuffixMutation();
   const isGroup = kind === "groups";
   const canEditB2B = useCan()("b2b-management");
   // Groups are a Soft1 file now: the group page is read-only.
   const canEdit = !isGroup && canEditB2B;
-  const title = isGroup ? "Διαχείριση Group" : "Διαχείριση B2B";
+  const title = isGroup ? "Groups" : "Διαχείριση B2B";
   const idLabel = isGroup ? "ZGROUP_ID" : "ZB2B_ID";
   const codeLabel = isGroup ? "ZGROUP_CODE" : "ZB2B_CODE";
   const errorMessage =
@@ -297,15 +299,40 @@ export default function ReferenceManagementClient({
                 {entries.map((entry) => (
                   <tr
                     key={entry.id}
-                    className="transition hover:bg-gray-50/80 dark:hover:bg-white/[0.02]"
+                    onClick={
+                      isGroup && entry.code
+                        ? () => setViewingGroup(entry.code)
+                        : undefined
+                    }
+                    title={
+                      isGroup && entry.code
+                        ? `Επιθέματα του ${entry.code}`
+                        : undefined
+                    }
+                    className={`transition hover:bg-gray-50/80 dark:hover:bg-white/[0.02] ${
+                      isGroup && entry.code ? "cursor-pointer" : ""
+                    }`}
                   >
                     <td className="whitespace-nowrap px-3 py-2 font-mono font-semibold text-gray-900 dark:text-white">
                       {entry.id}
                     </td>
                     <td className="px-3 py-2">
-                      <span className="block truncate" title={entry.code || undefined}>
-                        {entry.code || "—"}
-                      </span>
+                      {isGroup && entry.code ? (
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.stopPropagation();
+                            setViewingGroup(entry.code);
+                          }}
+                          className="block max-w-full truncate font-semibold text-brand-600 hover:underline dark:text-brand-400"
+                        >
+                          {entry.code}
+                        </button>
+                      ) : (
+                        <span className="block truncate" title={entry.code || undefined}>
+                          {entry.code || "—"}
+                        </span>
+                      )}
                     </td>
                     <td className="px-3 py-2">
                       <span
@@ -389,6 +416,14 @@ export default function ReferenceManagementClient({
             setEditingRecord(null);
           }}
           onSaved={() => query.refetch()}
+        />
+      ) : null}
+
+      {viewingGroup ? (
+        <GroupSuffixesModal
+          key={viewingGroup}
+          zgroup={viewingGroup}
+          onClose={() => setViewingGroup("")}
         />
       ) : null}
     </div>

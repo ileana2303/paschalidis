@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import ReferenceManagementClient from "@/components/suffix-management/reference-management-client";
 
-const title = "Διαχείριση Group";
+const title = "Groups";
 
 export const metadata: Metadata = {
   title: `${title} | Oval`,

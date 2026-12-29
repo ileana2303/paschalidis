@@ -7,6 +7,7 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import {
+  fetchSuffixItems,
   fetchSuffixList,
   saveSuffixRows,
   syncMtrGroupFromSuffix,
@@ -56,5 +57,34 @@ export function useSaveSuffixMutation() {
 export function useSyncMtrGroupFromSuffixMutation() {
   return useMutation({
     mutationFn: (sufix: string) => syncMtrGroupFromSuffix(sufix),
+  });
+}
+
+const suffixItemsQueryRoot = ["suffix-management", "items"] as const;
+
+/** One suffix: COUNT summary. */
+export function useSuffixItemsSummaryQuery(sufix: string, enabled = true) {
+  return useQuery({
+    queryKey: [...suffixItemsQueryRoot, "COUNT", sufix] as const,
+    queryFn: () => fetchSuffixItems({ sufix, mode: "COUNT" }),
+    enabled: enabled && Boolean(sufix),
+  });
+}
+
+/** One suffix: every item, largest balance first. */
+export function useSuffixItemsListQuery(sufix: string, enabled = true) {
+  return useQuery({
+    queryKey: [...suffixItemsQueryRoot, "LIST", sufix] as const,
+    queryFn: () => fetchSuffixItems({ sufix, mode: "LIST" }),
+    enabled: enabled && Boolean(sufix),
+  });
+}
+
+/** One group: every suffix it holds, each with its summary. */
+export function useGroupSuffixesQuery(zgroup: string, enabled = true) {
+  return useQuery({
+    queryKey: [...suffixItemsQueryRoot, "ZGROUP", zgroup] as const,
+    queryFn: () => fetchSuffixItems({ zgroup }),
+    enabled: enabled && Boolean(zgroup),
   });
 }

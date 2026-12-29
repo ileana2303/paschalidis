@@ -6,12 +6,18 @@ import type {
   SuffixListSuccessResponse,
   SuffixSaveResponse,
   SuffixSaveRoutePayload,
+  SuffixItemsListRow,
+  SuffixItemsParams,
+  SuffixItemsResponse,
+  SuffixItemsSuccessResponse,
+  SuffixItemsSummaryRow,
   SyncMtrGroupFromSuffixResponse,
   SyncMtrGroupFromSuffixSuccessResponse,
 } from "@/lib/suffix-management/types";
 
 const LIST_FALLBACK_ERROR = "Αποτυχία φόρτωσης των suffix.";
 const SAVE_FALLBACK_ERROR = "Η αποθήκευση δεν ολοκληρώθηκε.";
+const ITEMS_FALLBACK_ERROR = "Αποτυχία φόρτωσης των ειδών.";
 const SYNC_FALLBACK_ERROR = "Ο συγχρονισμός ομάδων ειδών δεν ολοκληρώθηκε.";
 
 function getSuffixError(error: unknown, fallbackMessage: string): Error {
@@ -80,5 +86,30 @@ export async function syncMtrGroupFromSuffix(
     return data;
   } catch (error) {
     throw getSuffixError(error, SYNC_FALLBACK_ERROR);
+  }
+}
+
+/** SUFIX_ITEMS: a suffix summary (COUNT), its items (LIST) or a group's suffixes. */
+export async function fetchSuffixItems(
+  params: SuffixItemsParams & { mode: "LIST" }
+): Promise<SuffixItemsSuccessResponse<SuffixItemsListRow>>;
+export async function fetchSuffixItems(
+  params: SuffixItemsParams
+): Promise<SuffixItemsSuccessResponse<SuffixItemsSummaryRow>>;
+export async function fetchSuffixItems(
+  params: SuffixItemsParams
+): Promise<SuffixItemsSuccessResponse<SuffixItemsListRow | SuffixItemsSummaryRow>> {
+  try {
+    const { data } = await httpClient.post<
+      SuffixItemsResponse<SuffixItemsListRow | SuffixItemsSummaryRow>
+    >("/api/suffix-management/items", params);
+
+    if (data.success !== true) {
+      throw new Error(data.error?.trim() || ITEMS_FALLBACK_ERROR);
+    }
+
+    return data;
+  } catch (error) {
+    throw getSuffixError(error, ITEMS_FALLBACK_ERROR);
   }
 }

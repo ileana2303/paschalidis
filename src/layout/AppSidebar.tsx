@@ -142,7 +142,7 @@ const navItems: NavItem[] = [
       },
       {
         icon: UsersRound,
-        name: "Διαχείριση Group",
+        name: "Groups",
         path: "/group-management",
       },
       {
